@@ -135,3 +135,66 @@ revoke truncate, references, trigger on public.items, public.groups, public.grou
 revoke execute on function public.add_owner_member() from public, anon, authenticated;
 revoke execute on function public.is_member(uuid) from anon;
 revoke execute on function public.join_group(text) from anon;
+
+-- 6. רשימת מורשים: רק כתובות מייל ברשימה יכולות לגבות, לסנכרן ולשתף.
+--    את המנהל הראשון מוסיפים ידנית: insert into public.allowed_users (email, is_admin) values ('you@example.com', true);
+create table if not exists public.allowed_users (
+  email text primary key check (email = lower(email) and position('@' in email) > 1),
+  is_admin boolean not null default false,
+  added_by uuid default auth.uid(),
+  added_at timestamptz not null default now()
+);
+alter table public.allowed_users enable row level security;
+create or replace function public.is_allowed() returns boolean language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.allowed_users where email = lower(coalesce(auth.jwt() ->> 'email', '')));
+$$;
+create or replace function public.is_admin() returns boolean language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.allowed_users where email = lower(coalesce(auth.jwt() ->> 'email', '')) and is_admin);
+$$;
+revoke all on function public.is_allowed() from public, anon;
+revoke all on function public.is_admin() from public, anon;
+grant execute on function public.is_allowed() to authenticated;
+grant execute on function public.is_admin() to authenticated;
+drop policy if exists allowed_select on public.allowed_users;
+create policy allowed_select on public.allowed_users for select to authenticated using (public.is_admin() or email = lower(coalesce(auth.jwt() ->> 'email', '')));
+drop policy if exists allowed_insert on public.allowed_users;
+create policy allowed_insert on public.allowed_users for insert to authenticated with check (public.is_admin());
+drop policy if exists allowed_delete on public.allowed_users;
+create policy allowed_delete on public.allowed_users for delete to authenticated using (public.is_admin() and email <> lower(coalesce(auth.jwt() ->> 'email', '')));
+grant select, insert, delete on public.allowed_users to authenticated;
+revoke all on public.allowed_users from anon;
+-- וכל מדיניות נתונים דורשת גם is_allowed():
+drop policy if exists items_owner on public.items;
+create policy items_owner on public.items for all to authenticated using (owner = auth.uid() and public.is_allowed()) with check (owner = auth.uid() and public.is_allowed());
+drop policy if exists groups_select on public.groups;
+create policy groups_select on public.groups for select to authenticated using (public.is_allowed() and (public.is_member(id) or owner = auth.uid()));
+drop policy if exists groups_insert on public.groups;
+create policy groups_insert on public.groups for insert to authenticated with check (owner = auth.uid() and public.is_allowed());
+drop policy if exists members_select on public.group_members;
+create policy members_select on public.group_members for select to authenticated using (public.is_allowed() and public.is_member(group_id));
+drop policy if exists shared_select on public.shared;
+create policy shared_select on public.shared for select to authenticated using (public.is_allowed() and public.is_member(group_id));
+drop policy if exists shared_insert on public.shared;
+create policy shared_insert on public.shared for insert to authenticated with check (owner = auth.uid() and public.is_allowed() and public.is_member(group_id));
+create or replace function public.join_group(code text) returns public.groups language plpgsql security definer set search_path = public as $$
+declare g public.groups;
+begin
+  if auth.uid() is null or not public.is_allowed() then raise exception 'not allowed'; end if;
+  select * into g from public.groups where join_code = lower(trim(code));
+  if g.id is null then raise exception 'invalid code'; end if;
+  insert into public.group_members (group_id, user_id, display_name)
+  values (g.id, auth.uid(), coalesce(auth.jwt() -> 'user_metadata' ->> 'full_name', auth.jwt() ->> 'email')) on conflict do nothing;
+  return g;
+end $$;
+revoke all on function public.join_group(text) from public, anon;
+grant execute on function public.join_group(text) to authenticated;
+drop policy if exists photos_own on storage.objects;
+create policy photos_own on storage.objects for all to authenticated
+  using (bucket_id = 'photos' and public.is_allowed() and (storage.foldername(name))[1] = auth.uid()::text)
+  with check (bucket_id = 'photos' and public.is_allowed() and (storage.foldername(name))[1] = auth.uid()::text);
+drop policy if exists photos_group_read on storage.objects;
+create policy photos_group_read on storage.objects for select to authenticated
+  using (bucket_id = 'photos' and public.is_allowed() and (storage.foldername(name))[1] = 'groups' and public.is_member(((storage.foldername(name))[2])::uuid));
+drop policy if exists photos_group_write on storage.objects;
+create policy photos_group_write on storage.objects for insert to authenticated
+  with check (bucket_id = 'photos' and public.is_allowed() and (storage.foldername(name))[1] = 'groups' and public.is_member(((storage.foldername(name))[2])::uuid));
