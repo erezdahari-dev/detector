@@ -668,7 +668,7 @@ function renderMore() {
 
 
 /* ---------- cloud sync & groups (Supabase) ---------- */
-let sb = null, me = null, myGroups = [], syncing = false, flushTimer = null, access = {allowed:false, admin:false, checked:false}, allowList = [];
+let sb = null, me = null, myGroups = [], syncing = false, flushTimer = null, access = {allowed:false, admin:false, checked:false}, allowList = [], requests = [], myRequest = null;
 const sbCfg = () => window.APP_CONFIG || {};
 function queueSync(store, id) {
   if (!sb) return;
@@ -726,7 +726,12 @@ async function checkAccess() {
   const [a, b] = await Promise.all([sb.rpc('is_allowed'), sb.rpc('is_admin')]);
   if (a.error) throw a.error;
   access = {allowed:!!a.data, admin:!!b.data, checked:true};
-  if (access.admin) { const {data} = await sb.from('allowed_users').select('email,is_admin,added_at').order('added_at'); allowList = data || []; }
+  if (access.admin) {
+    const [{data:al}, {data:rq}] = await Promise.all([sb.from('allowed_users').select('email,is_admin,added_at').order('added_at'), sb.from('access_requests').select('*').order('created_at')]);
+    allowList = al || []; const before = requests.length; requests = rq || [];
+    if (requests.length && requests.length !== before) toast(`🔔 ${requests.length} בקשות הצטרפות ממתינות (מסך "עוד")`, 3500);
+  }
+  if (!access.allowed) { const {data} = await sb.from('access_requests').select('*').eq('user_id', me.id).maybeSingle(); myRequest = data || null; }
 }
 async function fullSync(manual) {
   if (!sb || !me) return;
@@ -816,11 +821,12 @@ async function showGroupFeed(g) {
 function cloudHtml() {
   if (!sb) return '';
   if (!me) return `<h2 class="sec">חשבון ושיתוף</h2><div class="card"><p style="margin-top:0">התחברו כדי לגבות את הנתונים לענן, לסנכרן בין מכשירים ולשתף ממצאים עם קבוצת חברים.</p><label for="cMail">כניסה עם קישור במייל (בלי סיסמה)</label><div class="row"><input id="cMail" type="email" inputmode="email" autocomplete="email" placeholder="name@gmail.com" style="flex:1"><button class="pri" id="cMailOk">שלח קישור</button></div>${sbCfg().googleLogin ? '<button id="cIn" style="margin-top:8px">התחברות עם Google</button>' : ''}<p class="muted">הנתונים נשמרים בשרת באירופה. כל משתמש רואה רק את הנתונים שלו ואת מה שחברים שיתפו בקבוצה משותפת.</p></div>`;
-  if (access.checked && !access.allowed) return `<h2 class="sec">חשבון ושיתוף</h2><div class="card"><b>${esc(me.email || myName())}</b><p>החשבון הזה עוד לא מאושר לגיבוי ולשיתוף. בקשו ממנהל האפליקציה להוסיף את המייל הזה לרשימת המורשים.</p><p class="muted">בינתיים האפליקציה עובדת כרגיל, והנתונים נשמרים בטלפון.</p><div class="row"><button id="cRe">בדוק שוב</button><button id="cOut">התנתק</button></div></div>`;
+  if (access.checked && !access.allowed) return `<h2 class="sec">חשבון ושיתוף</h2><div class="card"><b>${esc(me.email || myName())}</b><p>החשבון הזה עוד לא מאושר לגיבוי ולשיתוף.</p>${myRequest ? `<p>✅ בקשת ההצטרפות נשלחה ב־${fmtDate(new Date(myRequest.created_at).getTime())} וממתינה לאישור המנהל.</p><div class="row"><button id="cRe">בדוק שוב</button><button id="rqCancel">בטל בקשה</button><button id="cOut">התנתק</button></div>` : `<label for="rqMsg">בקשת הצטרפות (מי אתם, מי הזמין אתכם)</label><textarea id="rqMsg" rows="2" maxlength="300" placeholder="למשל: אני יוסי, חבר של ערז מהשרון"></textarea><div class="row" style="margin-top:8px"><button class="pri" id="rqSend">בקש להצטרף</button><button id="cRe">בדוק שוב</button><button id="cOut">התנתק</button></div>`}<p class="muted">בינתיים האפליקציה עובדת כרגיל, והנתונים נשמרים בטלפון.</p></div>`;
   const pend = (D.meta.outbox || []).length;
-  const adminHtml = access.admin ? `<div class="card"><h3>משתמשים מורשים</h3>${allowList.map(u => `<div class="row" style="justify-content:space-between;margin-bottom:6px"><span>${esc(u.email)}${u.is_admin ? ' · מנהל' : ''}</span>${u.email === (me.email || '').toLowerCase() ? '' : `<button data-rm="${esc(u.email)}">הסר</button>`}</div>`).join('')}
+  const reqHtml = access.admin && requests.length ? `<div class="card" style="border-color:var(--acc)"><h3>🔔 בקשות הצטרפות (${requests.length})</h3>${requests.map(r => `<div style="margin-bottom:10px"><b>${esc(r.display_name || r.email)}</b><div class="muted">${esc(r.email)} · ${fmtDate(new Date(r.created_at).getTime())}</div>${r.message ? `<div>${esc(r.message)}</div>` : ''}<div class="row" style="margin-top:6px"><button class="pri" data-ok="${esc(r.email)}">אשר</button><button data-no="${esc(r.email)}">דחה</button></div></div>`).join('')}</div>` : '';
+  const adminHtml = reqHtml + (access.admin ? `<div class="card"><h3>משתמשים מורשים</h3>${allowList.map(u => `<div class="row" style="justify-content:space-between;margin-bottom:6px"><span>${esc(u.email)}${u.is_admin ? ' · מנהל' : ''}</span>${u.email === (me.email || '').toLowerCase() ? '' : `<button data-rm="${esc(u.email)}">הסר</button>`}</div>`).join('')}
       <label for="alMail">הוספת חבר (המייל שאיתו הוא מתחבר)</label><div class="row"><input id="alMail" type="email" inputmode="email" placeholder="friend@gmail.com" style="flex:1" autocapitalize="off"><button class="pri" id="alOk">הוסף</button></div>
-      <p class="muted">רק משתמשים ברשימה יכולים לגבות, לסנכרן ולשתף. הסרה חוסמת את הגישה מיד, אבל לא מוחקת את מה שהמשתמש כבר שמר.</p></div>` : '';
+      <p class="muted">רק משתמשים ברשימה יכולים לגבות, לסנכרן ולשתף. הסרה חוסמת את הגישה מיד, אבל לא מוחקת את מה שהמשתמש כבר שמר.</p></div>` : '');
   return `<h2 class="sec">חשבון ושיתוף</h2><div class="card"><b>${esc(myName())}</b><div class="muted">${D.meta.lastSync ? 'סונכרן לאחרונה: ' + fmtDate(D.meta.lastSync) : 'עוד לא סונכרן'}${pend ? ` · ${pend} ממתינים לשליחה` : ''}</div>
     <div class="row" style="margin-top:8px"><button id="cSync">סנכרן עכשיו</button><button id="cOut">התנתק</button></div></div>
     <div class="card"><h3>הקבוצות שלי</h3>${myGroups.map(g => `<button data-g="${esc(g.id)}" style="width:100%;margin-bottom:6px;text-align:start">👥 ${esc(g.name)}</button>`).join('') || '<p class="muted">אין עדיין קבוצות.</p>'}
@@ -832,7 +838,14 @@ function bindCloud() {
   if (!sb) return;
   const q = s => document.querySelector('#v-more ' + s);
   if (!me) { if (q('#cIn')) q('#cIn').onclick = signIn; q('#cMailOk').onclick = emailSignIn; return; }
-  if (access.checked && !access.allowed) { q('#cRe').onclick = () => fullSync(true); q('#cOut').onclick = signOut; return; }
+  if (access.checked && !access.allowed) {
+    q('#cRe').onclick = () => fullSync(true); q('#cOut').onclick = signOut;
+    if (q('#rqSend')) q('#rqSend').onclick = async () => { const {error} = await sb.from('access_requests').insert({email:(me.email || '').toLowerCase(), display_name:myName().slice(0, 100), message:q('#rqMsg').value.trim().slice(0, 300) || null}); if (error) return toast(error.code === '23505' ? 'כבר נשלחה בקשה מהמייל הזה' : 'השליחה נכשלה: ' + error.message, 4000); await checkAccess(); renderMore(); toast('הבקשה נשלחה למנהל'); };
+    if (q('#rqCancel')) q('#rqCancel').onclick = async () => { await sb.from('access_requests').delete().eq('user_id', me.id); await checkAccess(); renderMore(); };
+    return;
+  }
+  document.querySelectorAll('#v-more button[data-ok]').forEach(b => b.onclick = async () => { const email = b.dataset.ok; const {error} = await sb.from('allowed_users').insert({email}); if (error && error.code !== '23505') return toast(error.message); await sb.from('access_requests').delete().eq('email', email); await checkAccess(); renderMore(); toast(`${email} אושר`); });
+  document.querySelectorAll('#v-more button[data-no]').forEach(b => b.onclick = async () => { if (!(await ask(`לדחות את הבקשה של ${b.dataset.no}?`, 'דחה'))) return; await sb.from('access_requests').delete().eq('email', b.dataset.no); await checkAccess(); renderMore(); });
   const al = q('#alOk');
   if (al) {
     al.onclick = async () => { const email = q('#alMail').value.trim().toLowerCase(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return toast('כתובת המייל לא תקינה'); const {error} = await sb.from('allowed_users').insert({email}); if (error) return toast(error.code === '23505' ? 'המייל כבר ברשימה' : error.message); await checkAccess(); renderMore(); toast('נוסף. עכשיו אפשר לשלוח לו הזמנה לקבוצה.'); };

@@ -198,3 +198,22 @@ create policy photos_group_read on storage.objects for select to authenticated
 drop policy if exists photos_group_write on storage.objects;
 create policy photos_group_write on storage.objects for insert to authenticated
   with check (bucket_id = 'photos' and public.is_allowed() and (storage.foldername(name))[1] = 'groups' and public.is_member(((storage.foldername(name))[2])::uuid));
+
+-- 7. בקשות הצטרפות: משתמש לא מאושר שולח בקשה, והמנהל מאשר או דוחה
+create table if not exists public.access_requests (
+  email text primary key check (email = lower(email)),
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  display_name text check (char_length(display_name) <= 100),
+  message text check (char_length(message) <= 300),
+  created_at timestamptz not null default now()
+);
+alter table public.access_requests enable row level security;
+drop policy if exists req_insert on public.access_requests;
+create policy req_insert on public.access_requests for insert to authenticated
+  with check (user_id = auth.uid() and email = lower(coalesce(auth.jwt() ->> 'email', '')) and not public.is_allowed());
+drop policy if exists req_select on public.access_requests;
+create policy req_select on public.access_requests for select to authenticated using (user_id = auth.uid() or public.is_admin());
+drop policy if exists req_delete on public.access_requests;
+create policy req_delete on public.access_requests for delete to authenticated using (user_id = auth.uid() or public.is_admin());
+grant select, insert, delete on public.access_requests to authenticated;
+revoke all on public.access_requests from anon;
