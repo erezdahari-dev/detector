@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-AoIrJSU20cJCGDry7aXY3sT7Wiv+MV1fZpd7qhx83eg=' https://unpkg.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://code.jquery.com https://www.govmap.gov.il https://*.govmap.gov.il; style-src 'self' 'unsafe-inline' https://unpkg.com https://fonts.googleapis.com https://*.govmap.gov.il; font-src https://fonts.gstatic.com data:; img-src 'self' https: data: blob:; media-src 'self' blob:; connect-src 'self' https: wss:; frame-src https://*.govmap.gov.il; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-9YLvA3lnJ/qmnPZjZTEAoNylHmGyMYvuLahN+D1Ki8U=' https://unpkg.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://code.jquery.com https://www.govmap.gov.il https://*.govmap.gov.il; style-src 'self' 'unsafe-inline' https://unpkg.com https://fonts.googleapis.com https://*.govmap.gov.il; font-src https://fonts.gstatic.com data:; img-src 'self' https: data: blob:; media-src 'self' blob:; connect-src 'self' https: wss:; frame-src https://*.govmap.gov.il; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ILDetect</title>
 <meta name="theme-color" content="#1f4d3a">
@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700&display=swap" rel="stylesheet">
+<link id="fontCss" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700&display=swap" rel="stylesheet" media="print">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f6f4ee,#121614);--card:light-dark(#fff,#1c2320);--ink:light-dark(#1b211e,#e9eee9);--mute:light-dark(#5d6a63,#9fb0a6);--line:light-dark(#dcd8cc,#2c3631);--green:#1f4d3a;--acc:#d9822b;--accB:#b05f17;--red:#c0392b}
 *{box-sizing:border-box;min-width:0}
@@ -263,6 +263,7 @@ if (TR) {
   const pr = window.prompt.bind(window); window.prompt = (m, d) => pr(T(m), d);
 }
 const $ = s => document.querySelector(s);
+{ const fc = document.getElementById('fontCss'); if (fc) { if (fc.sheet) fc.media = 'all'; else fc.addEventListener('load', () => fc.media = 'all'); } }
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ic = n => `<svg class="ic" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -462,7 +463,7 @@ function setBase(sat) { baseIsSat = sat; (sat ? baseOsm : baseSat).remove(); (sa
 baseOsm.addTo(map);
 const layers = {pois:L.layerGroup().addTo(map), finds:L.layerGroup().addTo(map), zones:L.layerGroup().addTo(map), track:L.layerGroup().addTo(map), view:L.layerGroup().addTo(map)};
 let heat = null, heatOn = false;
-const junkLayer = L.layerGroup();
+const junkLayer = L.layerGroup(), cvs = L.canvas({padding:.3});
 const showJunkLayer = () => { const on = map.getZoom() >= 17; if (on && !map.hasLayer(junkLayer)) junkLayer.addTo(map); else if (!on && map.hasLayer(junkLayer)) junkLayer.remove(); };
 map.on('zoomend', () => showJunkLayer());
 const dot = (color, size = 16, txt = '') => L.divIcon({className:'', iconSize:[size, size], iconAnchor:[size / 2, size / 2], html:`<div style="width:${size}px;height:${size}px;border-radius:50%;background:${color};border:2px solid #fff;box-shadow:0 1px 4px #0006;display:grid;place-items:center;font-size:${size * .55}px;color:#fff">${txt}</div>`});
@@ -479,10 +480,11 @@ function drawMap() {
     L.marker([p.lat, p.lng], {title:p.name, alt:p.name, icon:dot('#1f4d3a', 26, POI_ICON[p.type] || '•')})
       .bindPopup(`<b>${esc(p.name)}</b><br><span class="muted">${esc(p.type)}</span><br>${esc(p.notes || '')}<br><button data-act="digpoi" data-id="${esc(p.id)}">⛏ חפירה כאן</button> <button data-act="navpoi" data-id="${esc(p.id)}">🧭 נווט</button> <button data-act="delpoi" data-id="${esc(p.id)}">מחק</button>`).addTo(layers.pois);
   }
-  junkLayer.clearLayers();
+  junkLayer.clearLayers(); const many = D.finds.filter(f => !isJunk(f)).length > 300;
   for (const f of D.finds) {
-    if (isJunk(f)) { L.marker([f.lat, f.lng], {title:f.cat, alt:f.cat, icon:dot(f.cat === NOISE ? '#b2bec3' : '#7f8c8d', 10)}).on('click', () => showFind(f.id)).addTo(junkLayer); continue; }
+    if (isJunk(f)) { L.circleMarker([f.lat, f.lng], {renderer:cvs, radius:4, color:'#fff', weight:1, fillColor:f.cat === NOISE ? '#b2bec3' : '#7f8c8d', fillOpacity:.95}).on('click', () => showFind(f.id)).addTo(junkLayer); continue; }
     const c = f.cat === OLD ? '#c0392b' : '#d9822b';
+    if (many) { L.circleMarker([f.lat, f.lng], {renderer:cvs, radius:8, color:'#fff', weight:2, fillColor:c, fillOpacity:1}).on('click', () => showFind(f.id)).addTo(layers.finds); continue; }
     L.marker([f.lat, f.lng], {title:f.title || f.cat, alt:f.title || f.cat, icon:dot(c, 26, f.cat === OLD ? '!' : '★')}).on('click', () => showFind(f.id)).addTo(layers.finds);
   }
   showJunkLayer();
@@ -686,17 +688,19 @@ function showFind(id) {
   if ($('#askg')) $('#askg').onclick = () => { closeSheet(); shareFindToGroup(f, true); };
   if ($('#shg')) $('#shg').onclick = () => shareFindToGroup(f);
 }
+let findsShown = 60;
 const CAT_IC = {'מטבע':'🪙','תכשיט':'💍','כפתור / סיכה':'🔘','כלי / חלק מתכת':'🔧','תרמיל / קליע':'🎯','אולי עתיק — לדווח':'🏺','פסולת':'🗑','אות שווא':'∅','אחר':'❔'};
 function renderFinds() {
   const all = [...D.finds].sort((a, b) => b.ts - a.ts), junkN = all.filter(isJunk).length;
-  const list = showJunk ? all : all.filter(f => !isJunk(f));
+  const list = showJunk ? all : all.filter(f => !isJunk(f)), page = list.slice(0, findsShown);
   const v = $('#v-finds');
   v.innerHTML = logTabs('finds') + `<div class="row" style="justify-content:space-between"><h2 class="sec">הממצאים שלי (${list.length})</h2>${junkN ? `<button id="tJunk" style="min-height:36px">${showJunk ? 'הסתר' : 'הצג'} פסולת (${junkN})</button>` : ''}</div>` + (list.length ? '' : '<div class="card muted">עדיין אין ממצאים. במפה לוחצים על "חפירה" כשמוצאים משהו.</div>') +
-    `<div class="gal">${list.map(f => `<button class="gcard find${isJunk(f) ? ' junk' : ''}" data-id="${esc(f.id)}">
-      ${f.photo ? `<img src="${photoUrl(f)}" alt="">` : `<div class="gph" aria-hidden="true">${CAT_IC[f.cat] || '🪙'}</div>`}
+    `<div class="gal">${page.map(f => `<button class="gcard find${isJunk(f) ? ' junk' : ''}" data-id="${esc(f.id)}">
+      ${f.photo ? `<img src="${photoUrl(f)}" alt="" loading="lazy" decoding="async">` : `<div class="gph" aria-hidden="true">${CAT_IC[f.cat] || '🪙'}</div>`}
       <div class="gt"><h3>${esc(f.title || f.cat)}</h3>
       <div>${f.cat === OLD ? '<span class="chip old">לדווח</span>' : ''}${f.vdi != null ? `<span class="chip">VDI ${esc(f.vdi)}</span>` : ''}${f.depth != null ? `<span class="chip">${esc(f.depth)} ס״מ</span>` : ''}</div>
-      <div class="muted" style="font-size:12px">${fmtDate(f.ts)}</div></div></button>`).join('')}</div>`;
+      <div class="muted" style="font-size:12px">${fmtDate(f.ts)}</div></div></button>`).join('')}</div>${list.length > page.length ? `<button id="fMore" style="width:100%;margin:10px 0">הצג עוד (${list.length - page.length})</button>` : ''}`;
+  if ($('#fMore')) $('#fMore').onclick = () => { findsShown += 60; renderFinds(); };
   v.querySelectorAll('.find').forEach(el => el.onclick = () => showFind(el.dataset.id));
   if ($('#tJunk')) $('#tJunk').onclick = () => { showJunk = !showJunk; renderFinds(); };
   bindLogTabs(v);
@@ -2248,6 +2252,7 @@ function tour(i) {
 }
 function show(v) {
   document.querySelectorAll('.view').forEach(e => e.classList.toggle('on', e.id === 'v-' + v));
+  if (dirty.has(v) && RENDER[v] && v !== 'home' && v !== 'group' && v !== 'coll') { dirty.delete(v); RENDER[v](); } else dirty.delete(v);
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
   if (v === 'map') { setTimeout(() => map.invalidateSize(), 50); pollFriends(); if (sb && me && access.allowed && activeGroup) loadExtras(activeGroup).catch(() => {}); }
   if (v === 'group') renderGroup(true);
@@ -2258,7 +2263,9 @@ function show(v) {
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.v === v || (logV && b.dataset.v === 'finds')));
 }
 $('#nav').onclick = e => { const b = e.target.closest('button'); if (b) show(b.dataset.v); };
-function renderAll() { renderFinds(); renderTracks(); renderStats(); renderColl(); renderMore(); renderHome(); renderGroup(); }
+const RENDER = {finds:() => renderFinds(), tracks:() => renderTracks(), stats:() => renderStats(), coll:() => renderColl(), more:() => renderMore(), home:() => renderHome(), group:() => renderGroup()};
+const dirty = new Set();
+function renderAll() { Object.keys(RENDER).forEach(k => dirty.add(k)); const v = document.querySelector('.view.on')?.id.slice(2); if (RENDER[v]) { dirty.delete(v); RENDER[v](); } }
 
 (async () => {
   try { dbh = await openDb(); await loadAll(); seeding = true; await seed(); await seed2(); await seed3(); await seed4(); await seed5(); await seed6(); await seed7(); seeding = false; }
