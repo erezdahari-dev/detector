@@ -325,3 +325,9 @@ revoke all on public.rsvps from anon;
 -- 12. v8: מסלולים משותפים לכיסוי קבוצתי ולאתגר החודשי
 alter table public.shared drop constraint if exists shared_kind_check;
 alter table public.shared add constraint shared_kind_check check (kind in ('find','site','poi','zone','event','lost','track'));
+
+-- 13. v9: העלאה יכול למחוק תמונה ששיתף בקבוצה; ניקוי מיקום חי שהסתיים
+drop policy if exists photos_group_delete on storage.objects;
+create policy photos_group_delete on storage.objects for delete to authenticated
+  using (bucket_id = 'photos' and (storage.foldername(name))[1] = 'groups' and owner_id = auth.uid()::text);
+update public.live_locations set lat = null, lng = null, acc = null, share_group = false where sharing = false;

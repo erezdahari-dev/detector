@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-wF90SG3Av36PldssxqYRclJRTRGFYyc4QKfvHiHuqLk=' https://unpkg.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://code.jquery.com https://www.govmap.gov.il https://*.govmap.gov.il; style-src 'self' 'unsafe-inline' https://unpkg.com https://fonts.googleapis.com https://*.govmap.gov.il; font-src https://fonts.gstatic.com data:; img-src 'self' https: data: blob:; media-src 'self' blob:; connect-src 'self' https: wss:; frame-src https://*.govmap.gov.il; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-n09hl029XA39h/myawpKZrZNwc2aP4oagHvursUqm2c=' https://unpkg.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://code.jquery.com https://www.govmap.gov.il https://*.govmap.gov.il; style-src 'self' 'unsafe-inline' https://unpkg.com https://fonts.googleapis.com https://*.govmap.gov.il; font-src https://fonts.gstatic.com data:; img-src 'self' https: data: blob:; media-src 'self' blob:; connect-src 'self' https: wss:; frame-src https://*.govmap.gov.il; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ILDetect</title>
 <meta name="theme-color" content="#1f4d3a">
@@ -908,7 +908,7 @@ function renderStats() {
 
 /* ---------- more ---------- */
 function renderMore() {
-  $('#v-more').innerHTML = `<h2 class="sec">מדריכים ועזרה</h2><div class="card"><div class="row"><button class="pri" id="mGuides">📚 כל המדריכים</button><button id="mTour">▶ סיור היכרות</button></div></div>` + cloudHtml() + profilesHtml() + gearHtml() + permitsHtml() + displayHtml() + offlineHtml() + exportHtml() + `<h2 class="sec">אתרים</h2>
+  $('#v-more').innerHTML = `<h2 class="sec">מדריכים ועזרה</h2><div class="card"><div class="row"><button class="pri" id="mGuides">📚 כל המדריכים</button><button id="mTour">▶ סיור היכרות</button></div><div class="row" style="margin-top:8px"><a href="terms.html" target="_blank" rel="noopener"><button>📄 תקנון</button></a><a href="privacy.html" target="_blank" rel="noopener"><button>🔒 מדיניות פרטיות</button></a></div></div>` + cloudHtml() + profilesHtml() + gearHtml() + permitsHtml() + displayHtml() + offlineHtml() + exportHtml() + `<h2 class="sec">אתרים</h2>
     ${D.sites.map(s => `<div class="card"><h3>${esc(s.name)}</h3><p class="muted">${esc(s.notes || '')}</p><div class="row">
       <button data-a="go" data-id="${esc(s.id)}">פתח במפה</button><a href="${waze(s.lat, s.lng)}" target="_blank" rel="noopener"><button class="acc">ניווט בווייז</button></a><button data-a="del" data-id="${esc(s.id)}">מחק</button></div></div>`).join('')}
     <h2 class="sec">שיתוף עם חברים</h2>
@@ -980,7 +980,7 @@ async function flush() {
     for (const e of ob) {
       const o = D[e.s].find(x => x.id === e.id);
       let row;
-      if (!o) row = {store:e.s, id:e.id, data:{}, deleted:true, updated:Date.now()};
+      if (!o) { row = {store:e.s, id:e.id, data:{}, deleted:true, updated:Date.now()}; if (e.s === 'finds' || e.s === 'permits') { try { await sb.storage.from('photos').remove([e.s === 'finds' ? `${me.id}/${e.id}.jpg` : `${me.id}/permit-${e.id}.jpg`]); } catch {} } }
       else {
         if ((e.s === 'finds' || e.s === 'permits') && o.photo && !o.photo_path) {
           const path = e.s === 'finds' ? `${me.id}/${o.id}.jpg` : `${me.id}/permit-${o.id}.jpg`;
@@ -1114,7 +1114,7 @@ async function showGroupFeed(g) {
 }
 function cloudHtml() {
   if (!sb) return '';
-  if (!me) return `<h2 class="sec">חשבון ושיתוף</h2><div class="card"><p style="margin-top:0">התחברו כדי לגבות את הנתונים לענן, לסנכרן בין מכשירים ולשתף ממצאים עם קבוצת חברים.</p><label for="cMail">כניסה עם קישור במייל (בלי סיסמה)</label><div class="row"><input id="cMail" type="email" inputmode="email" autocomplete="email" placeholder="name@gmail.com" style="flex:1"><button class="pri" id="cMailOk">שלח קישור</button></div>${sbCfg().googleLogin ? '<button id="cIn" style="margin-top:8px">התחברות עם Google</button>' : ''}<p class="muted">הנתונים נשמרים בשרת באירופה. כל משתמש רואה רק את הנתונים שלו ואת מה שחברים שיתפו בקבוצה משותפת.</p></div>`;
+  if (!me) return `<h2 class="sec">חשבון ושיתוף</h2><div class="card"><p style="margin-top:0">התחברו כדי לגבות את הנתונים לענן, לסנכרן בין מכשירים ולשתף ממצאים עם קבוצת חברים.</p><label style="display:flex;gap:10px;align-items:flex-start;color:var(--ink);margin:6px 0 10px"><input type="checkbox" id="cAgree" style="width:24px;min-height:24px;flex:none"${D.meta.consent ? ' checked' : ''}><span>קראתי ואני מסכים/ה ל<a href="terms.html" target="_blank" rel="noopener">תקנון</a> ול<a href="privacy.html" target="_blank" rel="noopener">מדיניות הפרטיות</a>, כולל שמירת המידע שלי בשרת בגרמניה.</span></label><label for="cMail">כניסה עם קישור במייל (בלי סיסמה)</label><div class="row"><input id="cMail" type="email" inputmode="email" autocomplete="email" placeholder="name@gmail.com" style="flex:1"><button class="pri" id="cMailOk">שלח קישור</button></div>${sbCfg().googleLogin ? '<button id="cIn" style="margin-top:8px">התחברות עם Google</button>' : ''}<p class="muted">הנתונים נשמרים בשרת באירופה. כל משתמש רואה רק את הנתונים שלו ואת מה שחברים שיתפו בקבוצה משותפת.</p></div>`;
   if (access.checked && !access.allowed) return `<h2 class="sec">חשבון ושיתוף</h2><div class="card"><b>${esc(me.email || myName())}</b><p>החשבון הזה עוד לא מאושר לגיבוי ולשיתוף.</p>${myRequest ? `<p>✅ בקשת ההצטרפות נשלחה ב־${fmtDate(new Date(myRequest.created_at).getTime())} וממתינה לאישור המנהל.</p><div class="row"><button id="cRe">בדוק שוב</button><button id="rqCancel">בטל בקשה</button><button id="cOut">התנתק</button></div>` : `<label for="rqMsg">בקשת הצטרפות (מי אתם, מי הזמין אתכם)</label><textarea id="rqMsg" rows="2" maxlength="300" placeholder="למשל: אני יוסי, חבר של ערז מהשרון"></textarea><div class="row" style="margin-top:8px"><button class="pri" id="rqSend">בקש להצטרף</button><button id="cRe">בדוק שוב</button><button id="cOut">התנתק</button></div>`}<p class="muted">בינתיים האפליקציה עובדת כרגיל, והנתונים נשמרים בטלפון.</p></div>`;
   const pend = (D.meta.outbox || []).length;
   const reqHtml = access.admin && requests.length ? `<div class="card" style="border-color:var(--acc)"><h3>🔔 בקשות הצטרפות (${requests.length})</h3>${requests.map(r => `<div style="margin-bottom:10px"><b>${esc(r.display_name || r.email)}</b><div class="muted">${esc(r.email)} · ${fmtDate(new Date(r.created_at).getTime())}</div>${r.message ? `<div>${esc(r.message)}</div>` : ''}<div class="row" style="margin-top:6px"><button class="pri" data-ok="${esc(r.email)}">אשר</button><button data-no="${esc(r.email)}">דחה</button></div></div>`).join('')}</div>` : '';
@@ -1128,7 +1128,8 @@ function cloudHtml() {
 function bindCloud() {
   if (!sb) return;
   const q = s => document.querySelector('#v-more ' + s);
-  if (!me) { if (q('#cIn')) q('#cIn').onclick = signIn; q('#cMailOk').onclick = emailSignIn; return; }
+  if (!me) { const agreed = async () => { if (!q('#cAgree').checked) { toast('צריך לאשר את התקנון ומדיניות הפרטיות', 3500); return false; } await setMeta('consent', {v:1, ts:Date.now()}); return true; };
+    if (q('#cIn')) q('#cIn').onclick = async () => { if (await agreed()) signIn(); }; q('#cMailOk').onclick = async () => { if (await agreed()) emailSignIn(); }; return; }
   if (access.checked && !access.allowed) {
     q('#cRe').onclick = () => fullSync(true); q('#cOut').onclick = signOut;
     if (q('#rqSend')) q('#rqSend').onclick = async () => { const {error} = await sb.from('access_requests').insert({email:(me.email || '').toLowerCase(), display_name:myName().slice(0, 100), message:q('#rqMsg').value.trim().slice(0, 300) || null}); if (error) return toast(error.code === '23505' ? 'כבר נשלחה בקשה מהמייל הזה' : 'השליחה נכשלה: ' + error.message, 4000); await checkAccess(); renderMore(); toast('הבקשה נשלחה למנהל'); };
@@ -1625,7 +1626,7 @@ async function renderGroup(fetchNow) {
     const loc = D.finds.find(x => x.id === it.data?.findId); if (loc) { const o = {...loc, title:cm.body.slice(0, 80), notes:[loc.notes, `זוהה ע״י ${data.solvedBy} בקבוצה`].filter(Boolean).join('\n')}; await put('finds', o); D.finds = D.finds.filter(x => x.id !== o.id).concat(o); renderAll(); }
     toast('✅ סומן כמזוהה ועודכן בממצא שלך'); renderGroup(true);
   });
-  v2.querySelectorAll('[data-rm]').forEach(b => b.onclick = async () => { if (!(await ask('להסיר את הממצא מהקבוצה?', 'הסר'))) return; await sb.from('shared').delete().eq('id', b.dataset.rm); renderGroup(true); });
+  v2.querySelectorAll('[data-rm]').forEach(b => b.onclick = async () => { if (!(await ask('להסיר את הממצא מהקבוצה?', 'הסר'))) return; const it = F.items.find(x => x.id === b.dataset.rm); await sb.from('shared').delete().eq('id', b.dataset.rm); if (it?.photo_path) { try { await sb.storage.from('photos').remove([it.photo_path]); } catch {} } renderGroup(true); });
 }
 function bindGroupManage(v, g) {
   const q = s => v.querySelector(s);
@@ -1846,7 +1847,7 @@ function checkDue() {
 setInterval(checkDue, 60000);
 async function endLive(quiet) {
   clearInterval(liveTimer); const had = !!D.meta.liveToken, s = D.meta.safety;
-  if (had && sb && me) { try { await sb.from('live_locations').update({sharing:false}).eq('user_id', me.id); await sb.from('live_tokens').delete().eq('user_id', me.id); } catch {} }
+  if (had && sb && me) { try { await sb.from('live_locations').update({sharing:false, share_group:false, lat:null, lng:null, acc:null}).eq('user_id', me.id); await sb.from('live_tokens').delete().eq('user_id', me.id); } catch {} }
   await setMeta('liveToken', null); await setMeta('safety', null);
   if (quiet) return had || !!s?.due;
   if (had || s?.due) setTimeout(() => { openSheet(`<h2>✅ חזרתם?</h2><p>שלחו לאיש הקשר שהכול בסדר. שיתוף המיקום הופסק והקישור כבר לא מציג מיקום.</p><div class="row"><button class="pri" id="bkS">שלח "חזרתי"</button><button id="bkX">סגור</button></div>`); $('#bkS').onclick = async () => { const t = 'סיימתי לחפש וחזרתי בשלום ✅'; if (!(await shareData({text:t}))) copy(t); closeSheet(); }; $('#bkX').onclick = closeSheet; }, 1200);
