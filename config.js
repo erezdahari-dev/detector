@@ -6,5 +6,7 @@ window.APP_CONFIG = {
   antiquitiesLayer: '246737',
   // Supabase: Project Settings → API → Project URL ו-anon public key
   supabaseUrl: 'https://vppizfcjayrshsdhsqes.supabase.co',
-  supabaseAnonKey: ''
+  supabaseAnonKey: '',
+  // להפוך ל-true רק אחרי שהוגדר Google כספק כניסה ב-Supabase
+  googleLogin: false
 };

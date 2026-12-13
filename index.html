@@ -736,6 +736,16 @@ async function initSb() {
   if (me) fullSync(); renderMore();
 }
 const signIn = () => sb.auth.signInWithOAuth({provider:'google', options:{redirectTo:location.origin + location.pathname}});
+async function emailSignIn() {
+  const inp = document.querySelector('#v-more #cMail'), email = inp.value.trim();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return toast('כתובת המייל לא תקינה');
+  const b = document.querySelector('#v-more #cMailOk'); b.disabled = true;
+  const {error} = await sb.auth.signInWithOtp({email, options:{emailRedirectTo:location.origin + location.pathname}});
+  b.disabled = false;
+  if (error) return toast('השליחה נכשלה: ' + error.message, 4000);
+  openSheet(`<h2>בדקו את המייל 📬</h2><p>שלחנו קישור כניסה אל <b>${esc(email)}</b>. פותחים אותו <b>באותו טלפון ובאותו דפדפן</b>.</p><p class="muted">לא הגיע? בודקים בתיקיית הספאם.</p><button id="mX">הבנתי</button>`);
+  $('#mX').onclick = closeSheet;
+}
 async function signOut() { if (!(await ask('להתנתק? הנתונים יישארו בטלפון.', 'התנתק', 'pri'))) return; await sb.auth.signOut(); me = null; myGroups = []; renderMore(); }
 const myName = () => me?.user_metadata?.full_name || me?.email || 'חבר';
 function pickGroup(title) {
@@ -796,7 +806,7 @@ async function showGroupFeed(g) {
 }
 function cloudHtml() {
   if (!sb) return '';
-  if (!me) return `<h2 class="sec">חשבון ושיתוף</h2><div class="card"><p style="margin-top:0">התחברו כדי לגבות את הנתונים לענן, לסנכרן בין מכשירים ולשתף ממצאים עם קבוצת חברים.</p><button class="pri" id="cIn">התחברות עם Google</button><p class="muted">הנתונים נשמרים בשרת באירופה. כל משתמש רואה רק את הנתונים שלו ואת מה שחברים שיתפו בקבוצה משותפת.</p></div>`;
+  if (!me) return `<h2 class="sec">חשבון ושיתוף</h2><div class="card"><p style="margin-top:0">התחברו כדי לגבות את הנתונים לענן, לסנכרן בין מכשירים ולשתף ממצאים עם קבוצת חברים.</p><label for="cMail">כניסה עם קישור במייל (בלי סיסמה)</label><div class="row"><input id="cMail" type="email" inputmode="email" autocomplete="email" placeholder="name@gmail.com" style="flex:1"><button class="pri" id="cMailOk">שלח קישור</button></div>${sbCfg().googleLogin ? '<button id="cIn" style="margin-top:8px">התחברות עם Google</button>' : ''}<p class="muted">הנתונים נשמרים בשרת באירופה. כל משתמש רואה רק את הנתונים שלו ואת מה שחברים שיתפו בקבוצה משותפת.</p></div>`;
   const pend = (D.meta.outbox || []).length;
   return `<h2 class="sec">חשבון ושיתוף</h2><div class="card"><b>${esc(myName())}</b><div class="muted">${D.meta.lastSync ? 'סונכרן לאחרונה: ' + fmtDate(D.meta.lastSync) : 'עוד לא סונכרן'}${pend ? ` · ${pend} ממתינים לשליחה` : ''}</div>
     <div class="row" style="margin-top:8px"><button id="cSync">סנכרן עכשיו</button><button id="cOut">התנתק</button></div></div>
@@ -808,7 +818,7 @@ function cloudHtml() {
 function bindCloud() {
   if (!sb) return;
   const q = s => document.querySelector('#v-more ' + s);
-  if (!me) { q('#cIn').onclick = signIn; return; }
+  if (!me) { if (q('#cIn')) q('#cIn').onclick = signIn; q('#cMailOk').onclick = emailSignIn; return; }
   q('#cSync').onclick = () => fullSync(true);
   q('#cOut').onclick = signOut;
   document.querySelectorAll('#v-more button[data-g]').forEach(b => b.onclick = () => showGroupFeed(myGroups.find(g => g.id === b.dataset.g)));
