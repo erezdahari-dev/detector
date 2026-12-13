@@ -8,5 +8,5 @@ window.APP_CONFIG = {
   supabaseUrl: 'https://vppizfcjayrshsdhsqes.supabase.co',
   supabaseAnonKey: '',
   // להפוך ל-true רק אחרי שהוגדר Google כספק כניסה ב-Supabase
-  googleLogin: false
+  googleLogin: true
 };
