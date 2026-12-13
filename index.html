@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-n09hl029XA39h/myawpKZrZNwc2aP4oagHvursUqm2c=' https://unpkg.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://code.jquery.com https://www.govmap.gov.il https://*.govmap.gov.il; style-src 'self' 'unsafe-inline' https://unpkg.com https://fonts.googleapis.com https://*.govmap.gov.il; font-src https://fonts.gstatic.com data:; img-src 'self' https: data: blob:; media-src 'self' blob:; connect-src 'self' https: wss:; frame-src https://*.govmap.gov.il; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-A8YbrCA3voPs/gppQ8b1O1DheYF1myqJRwQSje7AK/A=' https://unpkg.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://code.jquery.com https://www.govmap.gov.il https://*.govmap.gov.il; style-src 'self' 'unsafe-inline' https://unpkg.com https://fonts.googleapis.com https://*.govmap.gov.il; font-src https://fonts.gstatic.com data:; img-src 'self' https: data: blob:; media-src 'self' blob:; connect-src 'self' https: wss:; frame-src https://*.govmap.gov.il; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ILDetect</title>
 <meta name="theme-color" content="#1f4d3a">
@@ -216,12 +216,9 @@ body.glove .pad button{min-height:66px;font-size:28px}
 <input type="file" id="importFile" accept="application/json,.json" hidden>
 
 <script src="i18n.js"></script>
-<script src="guides.js"></script>
 <script src="config.js"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/proj4js/2.9.0/proj4.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
 <script>
 {
 /* ---------- languages ---------- */
@@ -493,7 +490,7 @@ function drawMap() {
 }
 function drawHeat() {
   if (heat) { map.removeLayer(heat); heat = null; }
-  if (!heatOn || !L.heatLayer) return;
+  if (!heatOn) return; if (!L.heatLayer) { ensureLib('heat').then(drawHeat).catch(() => toast('מפת החום לא נטענה')); return; }
   const pts = D.finds.filter(f => !isJunk(f)).map(f => [f.lat, f.lng, 1]);
   heat = L.heatLayer(pts, {radius:28, blur:20, minOpacity:.35}).addTo(map);
 }
@@ -1156,13 +1153,15 @@ const ITM = '+proj=tmerc +lat_0=31.7343936111111 +lon_0=35.2045169444444 +k=1.00
 const toItm = (lat, lng) => { const [x, y] = proj4('EPSG:4326', ITM, [lng, lat]); return {x, y}; };
 const govLink = () => 'https://www.govmap.gov.il/?lay=' + encodeURIComponent(CFG.antiquitiesLayer || '246737');
 let gmState = 'none', gmLoading = null, antiHit = false;
+const LIBS = {proj:['https://cdnjs.cloudflare.com/ajax/libs/proj4js/2.9.0/proj4.js', () => window.proj4], heat:['https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js', () => window.L && L.heatLayer], guides:['guides.js', () => window.GUIDES]}, libP = {};
+const ensureLib = k => LIBS[k][1]() ? Promise.resolve() : (libP[k] ||= loadScript(LIBS[k][0]).catch(e => { delete libP[k]; throw e; }));
 const loadScript = src => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('טעינה נכשלה: ' + src)); document.head.append(s); });
 function loadGov() {
   if (!CFG.govmapToken) return Promise.reject(new Error('אין עדיין מפתח GovMap'));
   if (gmLoading) return gmLoading;
   gmLoading = (async () => {
     if (!window.jQuery) await loadScript('https://code.jquery.com/jquery-3.7.1.min.js');
-    await loadScript('https://www.govmap.gov.il/govmap/api/govmap.api.js');
+    await loadScript('https://www.govmap.gov.il/govmap/api/govmap.api.js'); await ensureLib('proj');
     const c = pos ? toItm(pos.lat, pos.lng) : toItm(map.getCenter().lat, map.getCenter().lng);
     govmap.createMap('gm', {token:CFG.govmapToken, layers:[String(CFG.antiquitiesLayer)], showXY:false, identifyOnClick:true, isEmbeddedToggle:false, background:'3', layersMode:1, zoomButtons:true, center:c, level:9});
     gmState = 'ready';
@@ -1513,6 +1512,7 @@ function coinCatalog(onPick) {
 
 /* antiquities report */
 async function iaaReport(f) {
+  await ensureLib('proj').catch(() => {});
   const s = D.sites.find(x => x.id === f.siteId); let itm = '';
   try { const c = toItm(f.lat, f.lng); itm = `רשת ישראל החדשה: ${Math.round(c.x)}, ${Math.round(c.y)}`; } catch {}
   const text = `דיווח על ממצא אפשרי של עתיקה\nתאריך ושעה: ${new Date(f.ts).toLocaleString(LOC)}\nמיקום (WGS84): ${f.lat.toFixed(6)}, ${f.lng.toFixed(6)}\n${itm}\nקישור למפה: https://maps.google.com/?q=${f.lat.toFixed(6)},${f.lng.toFixed(6)}\nאזור: ${s?.name || '—'}\nתיאור: ${f.title || f.cat}${f.notes ? ' — ' + f.notes : ''}\nעומק משוער: ${f.depth != null ? f.depth + ' ס״מ' : '—'}\nהממצא: הושאר במקום / נאסף (למחוק את המיותר)\nשם ומספר טלפון למגע: `;
@@ -2341,7 +2341,8 @@ new MutationObserver(updLayersBtn).observe(lp, {subtree:true, attributes:true, a
 /* guides & tour */
 const L3 = o => (o && (o[LANG] || o.he)) || '';
 const MIN = {he:'דק׳ קריאה', en:'min read', ru:'мин чтения'};
-function guidesSheet() {
+async function guidesSheet() {
+  try { await ensureLib('guides'); } catch { return toast('המדריכים לא נטענו. בדקו חיבור.'); }
   const G = window.GUIDES || [], C = window.GUIDE_CATS || {};
   openSheet(`<div class="digHead"><h2>📚 מדריכים ועזרה</h2><button class="icb" id="gX" aria-label="סגור">${ic('x')}</button></div>
     <button class="acc" id="gTour" style="width:100%;margin:6px 0 4px">▶ סיור היכרות</button>
@@ -2349,7 +2350,8 @@ function guidesSheet() {
   $('#gX').onclick = closeSheet; $('#gTour').onclick = () => tour(0);
   document.querySelectorAll('[data-g]').forEach(b => b.onclick = () => showGuide(b.dataset.g));
 }
-function showGuide(id) {
+async function showGuide(id) {
+  await ensureLib('guides').catch(() => {});
   const G = window.GUIDES || [], g = G.find(x => x.id === id); if (!g) return;
   const same = G.filter(x => x.cat === g.cat), nx = same[same.indexOf(g) + 1];
   openSheet(`<div class="digHead"><button id="gBack" style="min-height:40px">› כל המדריכים</button><button class="icb" id="gX" aria-label="סגור">${ic('x')}</button></div>
@@ -2358,7 +2360,8 @@ function showGuide(id) {
   $('#gBack').onclick = guidesSheet; $('#gX').onclick = closeSheet; if ($('#gNext')) $('#gNext').onclick = () => showGuide(nx.id);
   $('#sheet > div').scrollTop = 0;
 }
-function tour(i) {
+async function tour(i) {
+  try { await ensureLib('guides'); } catch { return; }
   const T0 = window.TOUR || [], st = T0[i]; if (!st) return closeSheet();
   const [h, p] = st[LANG] || st.he, last = i === T0.length - 1;
   openSheet(`<div class="tour" data-notr><div class="ti" aria-hidden="true">${st.i}</div><h2>${esc(h)}</h2><p>${esc(p)}</p><div class="dots" aria-label="${i + 1}/${T0.length}">${T0.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div></div>
@@ -2400,7 +2403,16 @@ function renderAll() { Object.keys(RENDER).forEach(k => dirty.add(k)); const v =
     if (act === 'guides') setTimeout(() => guidesSheet(), 300);
   }
   try { if (!act && !localStorage.getItem('toured') && !D.finds.length) setTimeout(() => { if (!$('#sheet').classList.contains('on')) tour(0); }, 900); } catch {}
-  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    const had = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.register('sw.js').then(r => { setInterval(() => r.update().catch(() => {}), 3600000); }).catch(() => {});
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!had) return;
+      if (rec || $('#sheet').classList.contains('on')) { toast('🔄 גרסה חדשה מוכנה. היא תיטען בפתיחה הבאה.', 5000); return; }
+      try { if (sessionStorage.getItem('swReloaded')) return; sessionStorage.setItem('swReloaded', '1'); } catch {}
+      location.reload();
+    });
+  }
 })();
 }
 </script>
