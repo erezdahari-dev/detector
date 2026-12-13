@@ -242,6 +242,33 @@ async function seed4() {
   await setMeta('seed4', true); await loadAll();
 }
 
+
+async function seed5() {
+  if (D.meta.seed5) return;
+  const W = ' באזור הזה יש הרבה אתרי עתיקות מוכרזים (חורבות, כבשנים, מערות) — חובה לבדוק ב־GovMap (🏛) לפני כל חיפוש.';
+  const sites = [
+    {id:'rosh-haayin', name:'יער ראש העין', lat:32.0988349, lng:34.9822174, zoom:16, notes:'יער על גבעות, רקפות בחורף.' + W},
+    {id:'horshim', name:'יער חורשים', lat:32.145008, lng:34.971757, zoom:16, notes:'יער קק״ל עם שבילי אופניים, שולחנות ומקומות מדורה. אין שירותים.' + W},
+    {id:'ben-shemen', name:'יער בן שמן', lat:31.9469992, lng:34.9507802, zoom:15, notes:'יער גדול מאוד עם חניוני פיקניק רבים. אין שירותים.' + W}
+  ];
+  const pois = [
+    {siteId:'rosh-haayin', name:'מצפור אילן', type:'אזור מבטיח', lat:32.0988349, lng:34.9822174, notes:'נקודת תצפית ומקום עצירה.'},
+    {siteId:'rosh-haayin', name:'כניסה מרחוב ה׳ באייר', type:'חניה', lat:32.0969619, lng:34.9736176, notes:'שבילי הליכה ואזורי צל.'},
+    {siteId:'rosh-haayin', name:'חניון נחל רבה', type:'חניה', lat:32.1013547, lng:34.9694657, notes:''},
+    {siteId:'horshim', name:'יער חורשים — חניון', type:'חניה', lat:32.145008, lng:34.971757, notes:'שולחנות פיקניק ומקומות מדורה.'},
+    {siteId:'ben-shemen', name:'יער בן שמן — מרכז', type:'מקום ישיבה / פיקניק', lat:31.9469992, lng:34.9507802, notes:'אזור פיקניק ומנגלים.'}
+  ];
+  const zones = [
+    {name:'גן לאומי מגדל צדק', lat:32.0808533, lng:34.9570586, radius:500, notes:'גן לאומי ואתר עתיקות — אסור לחפש. הגבול משוער.'},
+    {name:'גן לאומי תל אפק', lat:32.1053092, lng:34.930512, radius:500, notes:'גן לאומי ואתר עתיקות — אסור לחפש. הגבול משוער.'},
+    {name:'גן לאומי מקורות הירקון', lat:32.1118487, lng:34.9135486, radius:500, notes:'גן לאומי — אסור לחפש. הגבול משוער.'}
+  ];
+  for (const s of sites) if (!D.sites.some(x => x.id === s.id)) await put('sites', s);
+  for (const p of pois) await put('pois', {id:uid(), ts:Date.now(), ...p});
+  for (const z of zones) await put('zones', {id:uid(), ...z});
+  await setMeta('seed5', true); await loadAll();
+}
+
 /* ---------- map ---------- */
 const map = L.map('map', {zoomControl:false, attributionControl:true}).setView([32.2879, 34.9275], 16);
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19, attribution:'© OpenStreetMap'}).addTo(map);
@@ -685,7 +712,7 @@ $('#nav').onclick = e => { const b = e.target.closest('button'); if (b) show(b.d
 function renderAll() { renderFinds(); renderTracks(); renderStats(); renderMore(); }
 
 (async () => {
-  try { dbh = await openDb(); await loadAll(); await seed(); await seed2(); await seed3(); await seed4(); }
+  try { dbh = await openDb(); await loadAll(); await seed(); await seed2(); await seed3(); await seed4(); await seed5(); }
   catch (e) { toast('האחסון בטלפון לא זמין: ' + e.message, 5000); return; }
   try { navigator.storage?.persist?.(); } catch {}
   renderSites(); goSite(); drawMap(); renderAll(); startGps();
