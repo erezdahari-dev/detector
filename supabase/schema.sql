@@ -296,3 +296,9 @@ end $$;
 revoke all on function public.bump_ai_usage() from public, anon;
 grant execute on function public.bump_ai_usage() to authenticated;
 -- פונקציית הזיהוי: supabase/functions/identify (דורשת סוד ANTHROPIC_API_KEY)
+
+-- 10. בקשת עזרה בזיהוי: בעל השיתוף יכול לעדכן את התוכן (לסמן "זוהה")
+create policy shared_update on public.shared for update to authenticated
+  using (owner = auth.uid() and public.is_allowed())
+  with check (owner = auth.uid() and public.is_allowed() and public.is_member(group_id));
+grant update (data) on public.shared to authenticated;
