@@ -355,28 +355,31 @@ map.on('popupopen', e => {
 });
 
 /* ---------- sites ---------- */
-function renderSites() {
-  const sel = $('#siteSel');
-  sel.innerHTML = D.sites.map(s => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('') + '<option value="__new">＋ אתר חדש (מרכז המפה)</option>';
-  sel.value = D.meta.site && D.sites.some(s => s.id === D.meta.site) ? D.meta.site : (D.sites[0]?.id || '__new');
+const REGIONS = ['צפון','מרכז','דרום'];
+const regionOf = s => s.region || (s.lat >= 32.45 ? 'צפון' : s.lat >= 31.75 ? 'מרכז' : 'דרום');
+function siteOptions(withNew) {
+  const cur = D.meta.site && D.sites.some(s => s.id === D.meta.site) ? D.meta.site : '';
+  return `<option value="" disabled${cur ? '' : ' selected'}>📍 בחרו מיקום…</option>` + REGIONS.map(r => { const ss = D.sites.filter(s => regionOf(s) === r).sort((a, b) => a.name.localeCompare(b.name, 'he')); return ss.length ? `<optgroup label="${r}">${ss.map(s => `<option value="${esc(s.id)}"${s.id === cur ? ' selected' : ''}>${esc(s.name)}</option>`).join('')}</optgroup>` : ''; }).join('') + (withNew ? '<option value="__new">＋ אתר חדש (מרכז המפה)</option>' : '');
 }
+function renderSites() { $('#siteSel').innerHTML = siteOptions(true); }
 async function setSite(id) { await setMeta('site', id); renderSites(); goSite(); conds = null; renderHome(); drawCoverage(); }
 $('#siteSel').onchange = async e => {
   if (e.target.value === '__new') { renderSites(); return newSite(); }
   await setMeta('site', e.target.value); goSite(); conds = null; renderHome(); drawCoverage();
 };
-function goSite() { const s = D.sites.find(x => x.id === D.meta.site); if (s) map.setView([s.lat, s.lng], s.zoom || 16); }
+function goSite() { const s = D.sites.find(x => x.id === D.meta.site); if (s) map.setView([s.lat, s.lng], s.zoom || 16); else map.setView([31.8, 35.0], 8); }
 function newSite() {
   const c = map.getCenter();
   openSheet(`<h2>אתר חיפוש חדש</h2><p class="muted">האתר יישמר במרכז המפה הנוכחי. הזיזו את המפה קודם אם צריך.</p>
     <label for="sN">שם האתר</label><input id="sN" placeholder="למשל: חוף פולג">
+    <label for="sR">אזור</label><select id="sR">${REGIONS.map(r => `<option${r === regionOf({lat:c.lat}) ? ' selected' : ''}>${r}</option>`).join('')}</select>
     <label for="sNo">הערות</label><textarea id="sNo" rows="2"></textarea>
     <p class="muted">⚠ ודאו שהאתר אינו אתר עתיקות מוכרז או שמורת טבע.</p>
     <div class="row"><button class="pri" id="sOk">שמור</button><button id="sX">ביטול</button></div>`);
   $('#sX').onclick = closeSheet;
   $('#sOk').onclick = async () => {
     const name = $('#sN').value.trim(); if (!name) return toast('צריך שם לאתר');
-    const s = {id:uid(), name, lat:c.lat, lng:c.lng, zoom:map.getZoom(), notes:$('#sNo').value.trim()};
+    const s = {id:uid(), name, lat:c.lat, lng:c.lng, zoom:map.getZoom(), region:$('#sR').value, notes:$('#sNo').value.trim()};
     await put('sites', s); D.sites.push(s); await setMeta('site', s.id); renderSites(); closeSheet(); toast('האתר נשמר');
   };
 }
@@ -1183,9 +1186,9 @@ async function renderHome() {
   const good = D.finds.filter(f => !isJunk(f)).sort((a, b) => b.ts - a.ts);
   const sess = rec ? (() => { const fs = D.finds.filter(f => f.ts >= rec.start); return `<div class="card" style="border-color:var(--acc)"><b>🔴 יציאה פעילה</b><div class="muted">⏱ ${fmtDur(Date.now() - rec.start)} · 👣 ${fmtKm(rec.distance)} · ⛏ ${fs.length} · 💰 ${fs.filter(f => !isJunk(f)).length}</div><div class="row" style="margin-top:8px"><button class="pri" id="hMap">למפה</button><button id="hDig">⛏ חפירה</button></div></div>`; })() : '';
   v.innerHTML = `<div class="hero"><div class="muted">היעד שלי</div>
-      <select id="hSite" aria-label="אתר">${D.sites.map(s => `<option value="${esc(s.id)}"${s.id === D.meta.site ? ' selected' : ''}>${esc(s.name)}</option>`).join('')}</select>
+      <select id="hSite" aria-label="אתר">${siteOptions(false)}</select>
       ${site?.notes ? `<div class="muted" style="font-size:14px">${esc(site.notes)}</div>` : ''}
-      <div id="hCond"><div class="tip">טוען מזג אוויר…</div></div>
+      <div id="hCond">${site ? '<div class="tip">טוען מזג אוויר…</div>' : '<div class="tip">👆 בחרו מיקום כדי לראות מזג אוויר, ציון יום ותנאים.</div>'}</div>
       <button class="go" id="hGo">${rec ? '🔴 המשך יציאה' : '▶ התחל יציאה'}</button>
       ${pr ? `<div class="muted" style="font-size:13px;margin-top:6px">גלאי: ${esc(pr.name)}</div>` : ''}</div>
     ${sess}
@@ -1196,7 +1199,7 @@ async function renderHome() {
     <div id="hGroup"></div>
     <div class="grid2" style="margin-top:12px"><div class="card"><div class="big">${good.length}</div><div class="muted">ממצאים</div></div><div class="card"><div class="big">${fmtKm(D.tracks.reduce((a, t) => a + t.distance, 0))}</div><div class="muted">נסרקו</div></div></div>`;
   $('#hSite').onchange = e => setSite(e.target.value);
-  $('#hGo').onclick = startSession; $('#qDig').onclick = () => { show('map'); digSheet(); }; $('#qNav').onclick = pickNavTarget; $('#qCat').onclick = () => coinCatalog(); $('#qSos').onclick = uxoSheet; $('#hAll').onclick = () => show('finds');
+  $('#hGo').onclick = () => { if (!D.meta.site || !D.sites.some(s => s.id === D.meta.site)) { toast('קודם בוחרים מיקום'); $('#hSite').focus(); try { $('#hSite').showPicker(); } catch {} return; } startSession(); }; $('#qDig').onclick = () => { show('map'); digSheet(); }; $('#qNav').onclick = pickNavTarget; $('#qCat').onclick = () => coinCatalog(); $('#qSos').onclick = uxoSheet; $('#hAll').onclick = () => show('finds');
   if ($('#hMap')) { $('#hMap').onclick = () => show('map'); $('#hDig').onclick = () => { show('map'); digSheet(); }; }
   v.querySelectorAll('[data-f]').forEach(el => el.onclick = () => showFind(el.dataset.f));
   if (site) loadConds(site).then(c => { if ($('#hCond') && D.meta.site === site.id) $('#hCond').innerHTML = condsHtml(c); }).catch(e => { console.warn('conditions', e); if ($('#hCond')) $('#hCond').innerHTML = '<div class="tip">אין חיבור — מזג האוויר לא נטען.</div>'; });
@@ -1699,6 +1702,7 @@ function renderAll() { renderFinds(); renderTracks(); renderStats(); renderColl(
   catch (e) { toast('האחסון בטלפון לא זמין: ' + e.message, 5000); return; }
   try { navigator.storage?.persist?.(); } catch {}
   setBase(!!D.meta.sat);
+  if (D.meta.site) { D.meta.lastSite = D.meta.site; } D.meta.site = null;
   renderSites(); goSite(); drawMap(); renderAll(); startGps();
   initSb().catch(e => console.warn('supabase', e));
   show('home');
