@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-wODFfgijfz1T9ZSSQwdLo+veG8w0GdDsWIco3TnPZeY=' https://unpkg.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://code.jquery.com https://www.govmap.gov.il https://*.govmap.gov.il; style-src 'self' 'unsafe-inline' https://unpkg.com https://fonts.googleapis.com https://*.govmap.gov.il; font-src https://fonts.gstatic.com data:; img-src 'self' https: data: blob:; media-src 'self' blob:; connect-src 'self' https: wss:; frame-src https://*.govmap.gov.il; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-uS9O1QGShy6m7yDnXgEMspfF7FxhEHW5TW6wEIDPAKc=' https://unpkg.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://code.jquery.com https://www.govmap.gov.il https://*.govmap.gov.il; style-src 'self' 'unsafe-inline' https://unpkg.com https://fonts.googleapis.com https://*.govmap.gov.il; font-src https://fonts.gstatic.com data:; img-src 'self' https: data: blob:; media-src 'self' blob:; connect-src 'self' https: wss:; frame-src https://*.govmap.gov.il; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ILDetect</title>
 <meta name="theme-color" content="#1f4d3a">
@@ -69,7 +69,11 @@ nav button.on{color:light-dark(var(--green),#8fd9b3);font-weight:700}
 .sheet>div{background:var(--card);width:100%;max-height:92dvh;overflow-y:auto;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
 .sheet h2{margin:0 0 6px;font-size:20px}
 .toast{position:fixed;z-index:3000;left:50%;transform:translateX(-50%);bottom:90px;background:#222;color:#fff;padding:10px 16px;border-radius:10px;display:none;max-width:90%}
-.toast.on{display:block}
+.toast.on{display:flex}
+.toast{align-items:center;gap:12px}.toast button{min-height:36px;background:#fff;color:#222;border:0;font-weight:700;padding:0 14px;flex:none}
+.hud.car{cursor:pointer}
+.sumMap{width:100%;height:170px;background:var(--bg);border:1px solid var(--line);border-radius:12px;display:block}
+.sumGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}.sumGrid div{background:var(--bg);border-radius:12px;padding:8px;text-align:center}.sumGrid b{display:block;font-size:22px}
 h2.sec{font-size:18px;margin:6px 0 10px}
 .leaflet-container{font:inherit}
 .hero{background:var(--green);color:#fff;border-radius:18px;padding:16px;margin-bottom:12px}
@@ -256,7 +260,7 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ic = n => `<svg class="ic" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-const toast = (t, ms = 2600) => { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove('on'), ms); };
+const toast = (t, ms = 2600, act) => { const e = $('#toast'); e.textContent = t; if (act) { const b = document.createElement('button'); b.textContent = act.label; b.onclick = () => { e.classList.remove('on'); act.fn(); }; e.append(b); } e.classList.add('on'); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove('on'), ms); };
 const fmtDate = ts => new Date(ts).toLocaleString(LOC, {day:'numeric', month:'numeric', year:'2-digit', hour:'2-digit', minute:'2-digit'});
 const fmtDur = ms => { const m = Math.round(ms / 60000); return m < 60 ? m + ' דק׳' : Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0') + ' שע׳'; };
 const fmtKm = m => m < 1000 ? Math.round(m) + ' מ׳' : (m / 1000).toFixed(2) + ' ק״מ';
@@ -452,6 +456,9 @@ function setBase(sat) { baseIsSat = sat; (sat ? baseOsm : baseSat).remove(); (sa
 baseOsm.addTo(map);
 const layers = {pois:L.layerGroup().addTo(map), finds:L.layerGroup().addTo(map), zones:L.layerGroup().addTo(map), track:L.layerGroup().addTo(map), view:L.layerGroup().addTo(map)};
 let heat = null, heatOn = false;
+const junkLayer = L.layerGroup();
+const showJunkLayer = () => { const on = map.getZoom() >= 17; if (on && !map.hasLayer(junkLayer)) junkLayer.addTo(map); else if (!on && map.hasLayer(junkLayer)) junkLayer.remove(); };
+map.on('zoomend', () => showJunkLayer());
 const dot = (color, size = 16, txt = '') => L.divIcon({className:'', iconSize:[size, size], iconAnchor:[size / 2, size / 2], html:`<div style="width:${size}px;height:${size}px;border-radius:50%;background:${color};border:2px solid #fff;box-shadow:0 1px 4px #0006;display:grid;place-items:center;font-size:${size * .55}px;color:#fff">${txt}</div>`});
 const POI_ICON = {'חניה':'P','אזור מבטיח':'★','לבדוק שוב':'?','מקום ישיבה / פיקניק':'☘','סכנה / מכשול':'!','אחר':'•'};
 
@@ -464,12 +471,15 @@ function drawMap() {
   for (const p of D.pois) {
     if (p.poly) { L.polygon(p.poly, {color:'#2e86de', weight:2, dashArray:'6 4', fillOpacity:.06}).bindPopup(() => areaPopup(p)).addTo(layers.pois); continue; }
     L.marker([p.lat, p.lng], {title:p.name, alt:p.name, icon:dot('#1f4d3a', 26, POI_ICON[p.type] || '•')})
-      .bindPopup(`<b>${esc(p.name)}</b><br><span class="muted">${esc(p.type)}</span><br>${esc(p.notes || '')}<br><button data-act="navpoi" data-id="${esc(p.id)}">🧭 נווט</button> <button data-act="delpoi" data-id="${esc(p.id)}">מחק</button>`).addTo(layers.pois);
+      .bindPopup(`<b>${esc(p.name)}</b><br><span class="muted">${esc(p.type)}</span><br>${esc(p.notes || '')}<br><button data-act="digpoi" data-id="${esc(p.id)}">⛏ חפירה כאן</button> <button data-act="navpoi" data-id="${esc(p.id)}">🧭 נווט</button> <button data-act="delpoi" data-id="${esc(p.id)}">מחק</button>`).addTo(layers.pois);
   }
+  junkLayer.clearLayers();
   for (const f of D.finds) {
-    const c = isJunk(f) ? '#7f8c8d' : f.cat === OLD ? '#c0392b' : '#d9822b';
-    L.marker([f.lat, f.lng], {title:f.title || f.cat, alt:f.title || f.cat, icon:dot(c, 18)}).on('click', () => showFind(f.id)).addTo(layers.finds);
+    if (isJunk(f)) { L.marker([f.lat, f.lng], {title:f.cat, alt:f.cat, icon:dot(f.cat === NOISE ? '#b2bec3' : '#7f8c8d', 10)}).on('click', () => showFind(f.id)).addTo(junkLayer); continue; }
+    const c = f.cat === OLD ? '#c0392b' : '#d9822b';
+    L.marker([f.lat, f.lng], {title:f.title || f.cat, alt:f.title || f.cat, icon:dot(c, 26, f.cat === OLD ? '!' : '★')}).on('click', () => showFind(f.id)).addTo(layers.finds);
   }
+  showJunkLayer();
   drawHeat();
 }
 function drawHeat() {
@@ -478,10 +488,12 @@ function drawHeat() {
   const pts = D.finds.filter(f => !isJunk(f)).map(f => [f.lat, f.lng, 1]);
   heat = L.heatLayer(pts, {radius:28, blur:20, minOpacity:.35}).addTo(map);
 }
+map.on('contextmenu', e => { if (pickMode || drawing) return; digSheet({lat:e.latlng.lat, lng:e.latlng.lng}); });
 map.on('popupopen', e => {
   const el = e.popup.getElement();
   el.querySelectorAll('button[data-act]').forEach(b => b.onclick = async () => {
     if (b.dataset.act === 'grid') { gridArea = gridArea === b.dataset.id ? null : b.dataset.id; drawGrid(); }
+    if (b.dataset.act === 'digpoi') { const p = D.pois.find(x => x.id === b.dataset.id); map.closePopup(); if (p) digSheet({lat:p.lat, lng:p.lng}); }
     if (b.dataset.act === 'navpoi') { const p = D.pois.find(x => x.id === b.dataset.id); if (p) navTo(p); }
     if (b.dataset.act === 'delpoi') await removeItem('pois', b.dataset.id, 'למחוק את הנקודה?');
     if (b.dataset.act === 'delzone') await removeItem('zones', b.dataset.id, 'למחוק את האזור האסור?');
@@ -524,7 +536,7 @@ let pos = null, meMarker = null, accCircle = null, follow = false, watchId = nul
 const inZones = new Set();
 function startGps() {
   if (!('geolocation' in navigator)) return toast('המכשיר לא תומך ב־GPS');
-  let gpsWarned = 0; watchId = navigator.geolocation.watchPosition(onPos, err => { if (err.code === 1) return toast('צריך לאשר לאפליקציה גישה למיקום בהגדרות הדפדפן', 4000); if (err.code === 3 && pos && Date.now() - pos.ts < 90000) return; if (Date.now() - gpsWarned > 120000) { gpsWarned = Date.now(); toast('אין קליטת GPS כרגע', 4000); } }, {enableHighAccuracy:true, maximumAge:2000, timeout:20000});
+  let gpsWarned = 0; watchId = navigator.geolocation.watchPosition(onPos, err => { if (err.code === 1) return toast('צריך לאשר לאפליקציה גישה למיקום בהגדרות הדפדפן', 4000); if (pos && Date.now() - pos.ts < 90000) return; if (Date.now() - gpsWarned > 120000) { gpsWarned = Date.now(); toast('אין קליטת GPS כרגע', 4000); } }, {enableHighAccuracy:true, maximumAge:2000, timeout:20000});
 }
 function onPos(p) {
   pos = {lat:p.coords.latitude, lng:p.coords.longitude, acc:p.coords.accuracy, ts:p.timestamp};
@@ -571,14 +583,15 @@ function addTrackPoint() {
   if (last) { const d = hav([last[0], last[1]], p); if (d < 3) return; rec.distance += d; }
   rec.points.push([pos.lat, pos.lng, pos.ts]); recLine.addLatLng(p); drawCoverage(); pushLive();
 }
-function updHud() { if (!rec) return; const fs = D.finds.filter(f => f.ts >= rec.start), n = fs.filter(f => !isJunk(f)).length; $('#hud').textContent = `⏱ ${fmtDur(Date.now() - rec.start)} · 👣 ${fmtKm(rec.distance)} · ⛏ ${fs.length} · 💰 ${n}` + hudArea() + sunHud(); if ($('#v-home').classList.contains('on')) renderHome(); }
+$('#hud').onclick = () => { if (rec?.car) navTo({name:'🚗 הרכב', lat:rec.car[0], lng:rec.car[1]}); };
+function updHud() { if (!rec) return; $('#hud').classList.toggle('car', !!rec.car); $('#hud').setAttribute('role', 'button'); $('#hud').setAttribute('aria-label', 'נווט לרכב'); const fs = D.finds.filter(f => f.ts >= rec.start), n = fs.filter(f => !isJunk(f)).length; $('#hud').textContent = `⏱ ${fmtDur(Date.now() - rec.start)} · 👣 ${fmtKm(rec.distance)} · ⛏ ${fs.length} · 💰 ${n}` + hudArea() + sunHud(); if ($('#v-home').classList.contains('on')) renderHome(); }
 async function stopTrack() {
   clearInterval(recTimer); rec.end = Date.now();
   try { await wakeLock?.release(); } catch {} wakeLock = null;
-  const t = rec; rec = null; endLive();
+  const t = rec; rec = null; await setMeta('lastCar', t.car || (t.points[0] ? [t.points[0][0], t.points[0][1]] : null)); const safe = await endLive(true);
   $('#bTrack').innerHTML = '<svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>התחל מעקב'; $('#bTrack').className = 'pri'; $('#hud').classList.remove('on');
-  if (t.points.length < 2) { toast('המסלול קצר מדי ולא נשמר'); layers.track.clearLayers(); drawCoverage(); renderHome(); return; }
-  await put('tracks', t); D.tracks.push(t); drawCoverage(); renderAll(); toast(`המסלול נשמר: ${fmtKm(t.distance)} ב־${fmtDur(t.end - t.start)}`); checkBadges();
+  if (t.points.length < 2) { toast('המסלול קצר מדי ולא נשמר'); layers.track.clearLayers(); drawCoverage(); renderHome(); outingSummary(t, safe, false); return; }
+  await put('tracks', t); D.tracks.push(t); drawCoverage(); renderAll(); checkBadges(); outingSummary(t, safe, true);
 }
 document.addEventListener('visibilitychange', async () => { if (rec && document.visibilityState === 'visible' && !wakeLock) { try { wakeLock = await navigator.wakeLock?.request('screen'); } catch {} } });
 
@@ -606,7 +619,7 @@ let pickMode = null;
 
 function findForm(existing, pre) {
   const f = existing || pre || {};
-  const where = existing ? 'המיקום השמור' : pos && pos.acc < 50 ? `המיקום שלי (דיוק ±${Math.round(pos.acc)} מ׳)` : 'מרכז המפה (אין GPS מדויק)';
+  const where = existing ? 'המיקום השמור' : pre?.at ? 'הנקודה שנבחרה במפה' : pos && pos.acc < 50 ? `המיקום שלי (דיוק ±${Math.round(pos.acc)} מ׳)` : 'מרכז המפה (אין GPS מדויק)';
   openSheet(`<h2>${existing ? 'עריכת ממצא' : 'ממצא חדש'}</h2><p class="muted">ייקלט ב: ${esc(where)}</p>
     <label for="fP">תמונה</label><input type="file" id="fP" accept="image/*" capture="environment">
     <div class="row" style="justify-content:space-between"><label for="fT">מה זה?</label><button id="fCat" style="min-height:34px">📖 מהקטלוג</button></div><input id="fT" value="${esc(f.title || '')}" placeholder="למשל: 10 אגורות 1985">
@@ -631,7 +644,7 @@ function findForm(existing, pre) {
     $('#fOk').disabled = true;
     const file = $('#fP').files[0];
     const c = map.getCenter();
-    const o = existing ? {...existing} : {id:uid(), ts:Date.now(), siteId:D.meta.site, lat:pos && pos.acc < 50 ? pos.lat : c.lat, lng:pos && pos.acc < 50 ? pos.lng : c.lng};
+    const o = existing ? {...existing} : pre?.at ? {id:uid(), ts:Date.now(), siteId:D.meta.site, lat:pre.at.lat, lng:pre.at.lng} : {id:uid(), ts:Date.now(), siteId:D.meta.site, lat:pos && pos.acc < 50 ? pos.lat : c.lat, lng:pos && pos.acc < 50 ? pos.lng : c.lng};
     o.status = $('#fSt').value; o.era = $('#fEra').value; o.value = $('#fVal').value === '' ? null : +$('#fVal').value; o.storage = $('#fSto').value.trim();
     if (!existing) { const pr = activeProfile(); o.profileId = pr?.id || null; o.profileName = pr?.name || ''; }
     Object.assign(o, {title:$('#fT').value.trim(), cat:$('#fC').value, metal:$('#fM').value, notes:$('#fN').value.trim(),
@@ -814,9 +827,39 @@ const BADGES = [
   {id:'sites3', i:'🧭', t:'חוקר', d:'ממצאים ב־3 אתרים שונים', ok:() => new Set(D.finds.map(f => f.siteId)).size >= 3},
   {id:'honest', i:'🏛', t:'אזרח טוב', d:'סימנתם פריט לדיווח לרשות העתיקות', ok:() => D.finds.some(f => f.cat === OLD)},
 ];
+async function undoDig(o) { await del('finds', o.id); try { await rawDel('audio', o.id); } catch {} D.finds = D.finds.filter(x => x.id !== o.id); drawMap(); renderAll(); updHud(); toast('↩ בוטל'); }
+function outingSummary(t, safe, saved) {
+  $('#toast').classList.remove('on');
+  const fs = D.finds.filter(f => f.ts >= t.start && f.ts <= t.end), good = fs.filter(f => !isJunk(f)), junk = fs.filter(f => f.cat === JUNK).length, noise = fs.filter(f => f.cat === NOISE).length;
+  const best = good.slice().sort((a, b) => (b.value || 0) - (a.value || 0) || (b.photo ? 1 : 0) - (a.photo ? 1 : 0) || b.ts - a.ts)[0];
+  const site = D.sites.find(s => s.id === t.siteId);
+  const pts = (t.points || []).map(p => [p[0], p[1]]).concat(fs.map(f => [f.lat, f.lng]));
+  let svg = '';
+  if (pts.length > 1) {
+    const la = pts.map(p => p[0]), ln = pts.map(p => p[1]), kx = Math.cos(la[0] * Math.PI / 180);
+    const x0 = Math.min(...ln), x1 = Math.max(...ln), y0 = Math.min(...la), y1 = Math.max(...la), W = 300, H = 160, pad = 12;
+    const sc = Math.min((W - 2 * pad) / Math.max(1e-6, (x1 - x0) * kx), (H - 2 * pad) / Math.max(1e-6, y1 - y0));
+    const P = ([a, b]) => [(pad + ((b - x0) * kx) * sc + (W - 2 * pad - (x1 - x0) * kx * sc) / 2).toFixed(1), (H - pad - (a - y0) * sc - (H - 2 * pad - (y1 - y0) * sc) / 2).toFixed(1)];
+    const line = (t.points || []).map(p => P(p).join(',')).join(' ');
+    svg = `<svg class="sumMap" viewBox="0 0 ${W} ${H}" role="img" aria-label="מפת המסלול">${line ? `<polyline points="${line}" fill="none" stroke="#d9822b" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>` : ''}${fs.map(f => { const [x, y] = P([f.lat, f.lng]); return `<circle cx="${x}" cy="${y}" r="${isJunk(f) ? 3 : 6}" fill="${isJunk(f) ? '#7f8c8d' : f.cat === OLD ? '#c0392b' : '#1f4d3a'}" stroke="#fff" stroke-width="1.5"/>`; }).join('')}${t.points?.[0] ? (() => { const [x, y] = P(t.points[0]); return `<text x="${x}" y="${y}" font-size="16" text-anchor="middle" dominant-baseline="middle">🚗</text>`; })() : ''}</svg>`;
+  }
+  openSheet(`<h2>🏁 סיכום יציאה${site ? ' · ' + esc(site.name) : ''}</h2>
+    ${svg}
+    <div class="sumGrid"><div><b>${fmtDur(t.end - t.start)}</b>זמן</div><div><b>${fmtKm(t.distance)}</b>מרחק</div><div><b>${fs.length}</b>חפירות</div><div><b>${good.length}</b>ממצאים</div><div><b>${junk}</b>פסולת</div><div><b>${noise}</b>שווא</div></div>
+    ${best ? `<div class="card" role="button" id="osBest" style="display:flex;gap:10px;align-items:center">${best.photo ? `<img src="${photoUrl(best)}" alt="" style="width:64px;height:64px;object-fit:cover;border-radius:10px">` : `<div class="gph" style="width:64px;height:64px;border-radius:10px;font-size:30px;display:grid;place-items:center;background:var(--bg)">${CAT_IC[best.cat] || '🪙'}</div>`}<div><div class="muted" style="font-size:13px">הממצא של היום</div><b>${esc(best.title || best.cat)}</b>${best.vdi != null ? `<div class="muted">VDI ${esc(best.vdi)}${best.depth != null ? ' · ' + esc(best.depth) + ' ס״מ' : ''}</div>` : ''}</div></div>` : '<p class="muted">היום בלי ממצאים, וזה חלק מהתחביב. הנתונים נשמרו ויעזרו בפעם הבאה.</p>'}
+    ${t.badges?.length ? `<p>🏆 הישגים חדשים: ${t.badges.map(esc).join(', ')}</p>` : ''}
+    ${saved ? '' : '<p class="muted">המסלול היה קצר מדי ולא נשמר, אבל החפירות נשמרו ביומן.</p>'}
+    <div class="row">${saved ? '<button class="acc" id="osSh">📲 שתף</button>' : ''}${safe ? '<button class="pri" id="osSafe">✅ שלח "חזרתי"</button>' : ''}<button id="osLog">ליומן</button><button id="osX">סגור</button></div>`);
+  if ($('#osSh')) $('#osSh').onclick = () => shareTrack(t);
+  if ($('#osSafe')) $('#osSafe').onclick = async () => { const m = 'סיימתי לחפש וחזרתי בשלום ✅'; if (!(await shareData({text:m}))) copy(m); $('#osSafe').disabled = true; $('#osSafe').textContent = '✔ נשלח'; };
+  if ($('#osBest')) $('#osBest').onclick = () => showFind(best.id);
+  $('#osLog').onclick = () => { closeSheet(); show('finds'); };
+  $('#osX').onclick = closeSheet;
+}
 function checkBadges() {
   const got = new Set(D.meta.badges || []); const nw = BADGES.filter(b => !got.has(b.id) && b.ok());
   if (!nw.length) return; nw.forEach(b => got.add(b.id)); setMeta('badges', [...got]);
+  if (rec) { rec.badges = (rec.badges || []).concat(nw.map(b => b.i + ' ' + b.t)); renderStats(); return; }
   setTimeout(() => toast(`🏆 הישג חדש: ${nw.map(b => b.t).join(', ')}`, 3500), 900); renderStats();
 }
 function renderStats() {
@@ -1210,8 +1253,9 @@ function startSession() {
   if (rec) { show('map'); return; }
   const ps = profiles(), site = D.sites.find(s => s.id === D.meta.site);
   openSheet(`<h2>יציאה ל${esc(site?.name || 'שטח')}</h2>
-    <label for="ssP">גלאי</label>${ps.length ? `<select id="ssP">${ps.map(p => `<option value="${esc(p.id)}"${p.id === D.meta.activeProfile ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}</select>` : '<p class="muted">אין פרופיל גלאי. אפשר להוסיף במסך "עוד" — מפת הכיסוי תשתמש ברוחב סריקה של 1.2 מ׳.</p>'}
-    <h3 style="margin:14px 0 6px">ציוד</h3>${gear().map((g, i) => `<label style="display:flex;gap:10px;align-items:center;color:var(--ink);margin:6px 0"><input type="checkbox" data-gc="${i}" style="width:24px;min-height:24px"> ${esc(g)}</label>`).join('')}
+    <label for="ssP">גלאי</label>${ps.length ? `<select id="ssP">${ps.map(p => `<option value="${esc(p.id)}"${p.id === D.meta.activeProfile ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}</select>` : '<p class="muted" style="margin:4px 0">בחרו את הגלאי שלכם (אפשר לדייק את ההגדרות אחר כך במסך "עוד"):</p>'}
+    ${ps.length ? '' : `<select id="ssQ" aria-label="דגם הגלאי"><option value="">בחרו דגם…</option>${Object.entries(DETECTORS).map(([b, ms]) => `<optgroup label="${esc(b)}">${ms.map(m => `<option>${esc(b + ' ' + m)}</option>`).join('')}</optgroup>`).join('')}</select>`}
+    <div class="row" style="justify-content:space-between;margin:14px 0 6px"><h3 style="margin:0">ציוד</h3><button id="ssAll" style="min-height:36px">✔ סמן הכל</button></div>${gear().map((g, i) => `<label style="display:flex;gap:10px;align-items:center;color:var(--ink);margin:6px 0"><input type="checkbox" data-gc="${i}" style="width:24px;min-height:24px"${(D.meta.gearChecked || []).includes(g) ? ' checked' : ''}> ${esc(g)}</label>`).join('')}
     ${permitWarn(site)}
     <h3 style="margin:14px 0 6px">בטיחות</h3>
     <label for="ssDue">אחזור עד</label><input id="ssDue" type="time" value="${dueDefault()}">
@@ -1219,9 +1263,12 @@ function startSession() {
     <p class="muted">⚠ לפני שמתחילים: לבדוק ב־🏛 שהאזור אינו אתר עתיקות מוכרז.</p>
     <button class="go" id="ssGo">▶ יוצאים לדרך</button><button id="ssX" style="width:100%;margin-top:8px">ביטול</button>`);
   $('#ssX').onclick = closeSheet;
+  $('#ssAll').onclick = () => document.querySelectorAll('[data-gc]').forEach(c => c.checked = true);
   $('#ssGo').onclick = async () => {
     const left = [...document.querySelectorAll('[data-gc]')].filter(c => !c.checked).length;
     if (left && !(await ask(`${left} פריטים ברשימה לא סומנו. לצאת בכל זאת?`, 'יוצאים', 'pri'))) return startSession();
+    await setMeta('gearChecked', [...document.querySelectorAll('[data-gc]')].filter(c => c.checked).map(c => gear()[+c.dataset.gc]));
+    if ($('#ssQ') && $('#ssQ').value) { const model = $('#ssQ').value, o = {id:uid(), model, program:PROGRAMS[1], sens:'גבוהה', disc:DISC[1], coil:'11″', sweep:1.2, name:model.split(' ').slice(1).join(' ') || model}; await setMeta('profiles', profiles().concat(o)); await setMeta('activeProfile', o.id); }
     if ($('#ssP')) await setMeta('activeProfile', $('#ssP').value);
     const due = dueFromInput($('#ssDue').value), live = $('#ssLive')?.checked;
     await setMeta('safety', {due, live, site:site?.name || ''});
@@ -1252,11 +1299,15 @@ function vdiHint(v, pid) {
   const by = {}; near.forEach(f => by[f.cat] = (by[f.cat] || 0) + 1);
   return 'לפי היומן שלך (±2): ' + Object.entries(by).sort((a, b) => b[1] - a[1]).map(([c, n]) => `${c} ×${n}`).join(' · ');
 }
-function digSheet() {
+function digSheet(at) {
+  if (!at || typeof at.lat !== 'number') at = null;
   const pr = activeProfile(); let depth = null, note = '';
+  const here = at || (pos && pos.acc < 50 ? {lat:pos.lat, lng:pos.lng} : null);
+  const rep = here ? D.finds.filter(f => Date.now() - f.ts < 7 * 86400000 && hav([f.lat, f.lng], [here.lat, here.lng]) <= 3).sort((a, b) => b.ts - a.ts)[0] : null;
   openSheet(`<div class="digHead"><h2>${ic('pickaxe')} חפירה ${pr ? `<span class="muted" style="font-size:14px">· ${esc(pr.name)}</span>` : ''}</h2><button id="dX" class="icb" aria-label="סגור">${ic('x')}</button></div>
     <div class="digBox"><output id="dVo" aria-live="polite" aria-label="VDI">—</output><span class="muted">VDI</span></div>
     <input id="dV" type="hidden" value="">
+    ${at ? '<p class="muted" style="margin:2px 0;font-size:13px">📍 בנקודה שנבחרה במפה</p>' : ''}${rep ? `<p style="margin:2px 0;font-size:13px;color:var(--accB)">↺ כבר חפרת כאן: ${rep.vdi != null ? 'VDI ' + esc(rep.vdi) + ' · ' : ''}${esc(rep.title || rep.cat)} · ${fmtDur(Date.now() - rep.ts)}</p>` : ''}
     <p class="muted" id="dHint" style="min-height:20px;margin:2px 0 6px;font-size:13px"></p>
     <div class="pad" id="dPad" role="group" aria-label="מקלדת VDI">${['1','2','3','4','5','6','7','8','9','±','0','⌫'].map(k => `<button data-k="${k}" aria-label="${k === '⌫' ? 'מחק' : k === '±' ? 'פלוס מינוס' : k}">${k === '⌫' ? ic('delete') : k}</button>`).join('')}</div>
     <div class="digDep chips" id="dDep"><span>עומק ס״מ</span>${[5,10,15,20,30,40].map(d => `<button data-d="${d}">${d}</button>`).join('')}</div>
@@ -1275,12 +1326,12 @@ function digSheet() {
   $('#dVoice').onclick = () => voiceLog(v => { if (v.vdi == null && vEl.value !== '' && vEl.value !== '-') v.vdi = +vEl.value; if (v.depth == null && depth != null) v.depth = depth; saveVoice(v, tone); });
   $('#dTone').onclick = async () => { const b = $('#dTone'); b.disabled = true; b.textContent = '🔴 מקליט… קרבו לרמקול'; try { tone = await recordTone(4); b.textContent = '✔ הצליל הוקלט'; } catch (e) { toast(e.name === 'NotAllowedError' ? 'צריך לאשר גישה למיקרופון' : e.message); b.textContent = '🔊 הקלט צליל'; } b.disabled = false; };
   const quick = async cat => {
-    const c = map.getCenter(), ok = pos && pos.acc < 50;
-    const o = {id:uid(), ts:Date.now(), siteId:D.meta.site, lat:ok ? pos.lat : c.lat, lng:ok ? pos.lng : c.lng, title:'', cat, metal:'לא ידוע', notes:note, vdi:vEl.value === '' || vEl.value === '-' ? null : +vEl.value, depth, profileId:pr?.id || null, profileName:pr?.name || ''};
-    await put('finds', o); D.finds.push(o); if (tone) await rawPut('audio', {id:o.id, blob:tone}); closeSheet(); drawMap(); renderAll(); updHud(); toast(cat === JUNK ? '🗑 נרשם. לזרוק לשקית!' : '∅ נרשם'); checkBadges();
+    const c = map.getCenter(), ll = here || {lat:c.lat, lng:c.lng};
+    const o = {id:uid(), ts:Date.now(), siteId:D.meta.site, lat:ll.lat, lng:ll.lng, title:'', cat, metal:'לא ידוע', notes:note, vdi:vEl.value === '' || vEl.value === '-' ? null : +vEl.value, depth, profileId:pr?.id || null, profileName:pr?.name || ''};
+    await put('finds', o); D.finds.push(o); if (tone) await rawPut('audio', {id:o.id, blob:tone}); closeSheet(); drawMap(); renderAll(); updHud(); toast(cat === JUNK ? '🗑 נרשם. לזרוק לשקית!' : '∅ נרשם', 6000, {label:'בטל', fn:() => undoDig(o)}); checkBadges();
   };
   $('#dJ').onclick = () => quick(JUNK); $('#dN').onclick = () => quick(NOISE);
-  $('#dF').onclick = () => { const pre = {vdi:vEl.value === '' || vEl.value === '-' ? null : +vEl.value, depth, notes:note, cat:'מטבע', audio:tone}; closeSheet(); findForm(null, pre); };
+  $('#dF').onclick = () => { const pre = {vdi:vEl.value === '' || vEl.value === '-' ? null : +vEl.value, depth, notes:note, cat:'מטבע', audio:tone, at:at || null}; closeSheet(); findForm(null, pre); };
 }
 $('#bDig').onclick = digSheet;
 
@@ -1306,8 +1357,9 @@ function updNav() {
 $('#navClose').onclick = () => { navT = null; $('#navOv').classList.remove('on'); window.removeEventListener('deviceorientationabsolute', onOrient); window.removeEventListener('deviceorientation', onOrient); };
 function pickNavTarget() {
   const here = pos ? [pos.lat, pos.lng] : [map.getCenter().lat, map.getCenter().lng];
-  const items = [...D.pois.map(p => ({name:p.name, lat:p.lat, lng:p.lng, sub:p.type})), ...D.finds.filter(f => !isJunk(f)).map(f => ({name:f.title || f.cat, lat:f.lat, lng:f.lng, sub:'ממצא · ' + fmtDate(f.ts)}))]
-    .map(x => ({...x, d:hav(here, [x.lat, x.lng])})).sort((a, b) => a.d - b.d).slice(0, 15);
+  const car = rec?.car || D.meta.lastCar;
+  const items = [...(car ? [{name:'🚗 הרכב', lat:car[0], lng:car[1], sub:'נקודת ההתחלה', d:0}] : []), ...D.pois.map(p => ({name:p.name, lat:p.lat, lng:p.lng, sub:p.type})), ...D.finds.filter(f => !isJunk(f)).map(f => ({name:f.title || f.cat, lat:f.lat, lng:f.lng, sub:'ממצא · ' + fmtDate(f.ts)}))]
+    .map(x => ({...x, d:hav(here, [x.lat, x.lng]), car:x.name === '🚗 הרכב'})).sort((a, b) => b.car - a.car || a.d - b.d).slice(0, 15);
   openSheet(`<h2>🧭 לאן לנווט?</h2>${items.map((x, i) => `<button data-ni="${i}" style="width:100%;margin-bottom:6px;text-align:start;display:flex;justify-content:space-between"><span>${esc(x.name)} <span class="muted">${esc(x.sub)}</span></span><span>${fmtKm(x.d)}</span></button>`).join('') || '<p class="muted">אין עדיין נקודות.</p>'}<button id="niX" style="width:100%">סגור</button>`);
   $('#niX').onclick = closeSheet;
   document.querySelectorAll('[data-ni]').forEach(b => b.onclick = () => { closeSheet(); navTo(items[+b.dataset.ni]); });
@@ -1748,10 +1800,11 @@ function checkDue() {
   $('#dueOk').onclick = closeSheet;
 }
 setInterval(checkDue, 60000);
-async function endLive() {
+async function endLive(quiet) {
   clearInterval(liveTimer); const had = !!D.meta.liveToken, s = D.meta.safety;
   if (had && sb && me) { try { await sb.from('live_locations').update({sharing:false}).eq('user_id', me.id); await sb.from('live_tokens').delete().eq('user_id', me.id); } catch {} }
   await setMeta('liveToken', null); await setMeta('safety', null);
+  if (quiet) return had || !!s?.due;
   if (had || s?.due) setTimeout(() => { openSheet(`<h2>✅ חזרתם?</h2><p>שלחו לאיש הקשר שהכול בסדר. שיתוף המיקום הופסק והקישור כבר לא מציג מיקום.</p><div class="row"><button class="pri" id="bkS">שלח "חזרתי"</button><button id="bkX">סגור</button></div>`); $('#bkS').onclick = async () => { const t = 'סיימתי לחפש וחזרתי בשלום ✅'; if (!(await shareData({text:t}))) copy(t); closeSheet(); }; $('#bkX').onclick = closeSheet; }, 1200);
 }
 
@@ -1987,7 +2040,7 @@ async function saveVoice(v, tone) {
     const o = {id:uid(), ts:Date.now(), siteId:D.meta.site, lat:ok ? pos.lat : c.lat, lng:ok ? pos.lng : c.lng, title:'', cat:v.cat, metal:v.metal || 'לא ידוע', notes:'🗣 ' + v.text, vdi:v.vdi, depth:v.depth, profileId:pr?.id || null, profileName:pr?.name || ''};
     await put('finds', o); D.finds.push(o); if (tone) await rawPut('audio', {id:o.id, blob:tone});
     closeSheet(); drawMap(); renderAll(); updHud(); checkBadges();
-    toast(`✔ נרשם: ${v.cat}${v.vdi != null ? ' · VDI ' + v.vdi : ''}${v.depth != null ? ' · ' + v.depth + ' ס״מ' : ''}`, 3500); return;
+    toast(`✔ נרשם: ${v.cat}${v.vdi != null ? ' · VDI ' + v.vdi : ''}${v.depth != null ? ' · ' + v.depth + ' ס״מ' : ''}`, 6000, {label:'בטל', fn:() => undoDig(o)}); return;
   }
   closeSheet(); findForm(null, {vdi:v.vdi, depth:v.depth, cat:v.cat === 'אחר' ? 'מטבע' : v.cat, notes:'🗣 ' + v.text, audio:tone || null});
 }
