@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-s0CIV45vhWfiqlpwEcleoKu38UZNUuwAJKZz3Pu1ZEs=' https://unpkg.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://code.jquery.com https://www.govmap.gov.il https://*.govmap.gov.il; style-src 'self' 'unsafe-inline' https://unpkg.com https://fonts.googleapis.com https://*.govmap.gov.il; font-src https://fonts.gstatic.com data:; img-src 'self' https: data: blob:; media-src 'self' blob:; connect-src 'self' https: wss:; frame-src https://*.govmap.gov.il; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-0+HdeTMLj0Mk08AbBFwfffmA02mX1wUajCyRctt7mP0=' https://unpkg.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://code.jquery.com https://www.govmap.gov.il https://*.govmap.gov.il; style-src 'self' 'unsafe-inline' https://unpkg.com https://fonts.googleapis.com https://*.govmap.gov.il; font-src https://fonts.gstatic.com data:; img-src 'self' https: data: blob:; media-src 'self' blob:; connect-src 'self' https: wss:; frame-src https://*.govmap.gov.il; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ILDetect</title>
 <meta name="theme-color" content="#1f4d3a">
@@ -40,7 +40,6 @@ main{position:relative;overflow:hidden}
 nav{display:grid;grid-template-columns:repeat(5,1fr);background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
 nav button{border:0;border-radius:0;background:none;font-size:13px;color:var(--mute);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:56px}
 nav button.on{color:light-dark(var(--green),#8fd9b3);font-weight:700}
-nav b{font-size:20px;line-height:1}
 .fab{position:absolute;z-index:500;display:flex;flex-direction:column;gap:8px;left:12px;bottom:16px}
 .fab button{box-shadow:0 2px 6px #0003;font-weight:500}
 .tools{position:absolute;z-index:500;right:12px;top:12px;display:flex;flex-direction:column;gap:8px}
@@ -104,10 +103,53 @@ h2.sec{font-size:18px;margin:6px 0 10px}
 body.night{filter:grayscale(1) sepia(1) saturate(6) hue-rotate(-40deg) brightness(.55) contrast(1.1)}
 body.glove button{min-height:60px;font-size:18px}body.glove .tools button{width:60px;font-size:24px}body.glove nav button{min-height:68px;font-size:15px}body.glove .fab button{min-height:64px;font-size:19px}body.glove .chips button{min-height:54px;padding:0 16px}
 #histBar{position:absolute;z-index:650;left:12px;right:72px;bottom:150px;background:var(--card);border-radius:12px;padding:6px 10px;box-shadow:0 2px 8px #0004;display:none;gap:8px;align-items:center}
+.ic{width:22px;height:22px;flex:none;vertical-align:middle}
+nav .ic{width:24px;height:24px}
+.tools .ic{width:22px;height:22px}
+.lp{position:absolute;z-index:620;right:72px;top:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 4px 16px #0005;padding:8px;display:grid;gap:6px;width:min(240px,calc(100vw - 96px))}
+.lp[hidden]{display:none}
+.lp button{display:flex;align-items:center;gap:10px;justify-content:flex-start;text-align:start;width:100%}
+.lp button.on{background:var(--green);color:#fff;border-color:var(--green)}
+.tools button.has{box-shadow:0 0 0 3px var(--accB),0 2px 6px #0003}
+.fab button{display:flex;align-items:center;gap:8px}
+.qa button i .ic{width:26px;height:26px}
+.sum{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;font-size:15px;margin:2px 0 4px}
+.sum b{font-size:17px}
+.score{display:inline-grid;place-items:center;min-width:34px;height:28px;border-radius:8px;color:#fff;font-weight:700;padding:0 6px}
+.hero details{margin-top:10px;background:#ffffff14;border-radius:12px;padding:8px 10px}
+.hero details summary{cursor:pointer;font-size:14px}
+.hrow{display:flex;gap:8px;margin-top:8px}.hrow button{flex:1;min-height:40px;font-size:14px;background:#2c6650;color:#fff;border-color:#3d7a62}
+.gal{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.gcard{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;cursor:pointer;text-align:start;padding:0;display:block;width:100%}
+.gcard img,.gcard .gph{width:100%;aspect-ratio:1;object-fit:cover;display:grid;place-items:center;font-size:44px;background:light-dark(#ece8dc,#26302b)}
+.gcard .gt{padding:8px 10px}.gcard h3{margin:0;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gcard.junk{opacity:.6}
+.gcard .chip{font-size:12px}
+details.set{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:10px;padding:0}
+details.set>summary{list-style:none;display:flex;align-items:center;gap:12px;padding:14px;font-weight:700;font-size:16px;cursor:pointer;min-height:52px}
+details.set>summary::-webkit-details-marker{display:none}
+details.set>summary::after{content:'›';margin-inline-start:auto;font-size:22px;color:var(--mute);transform:rotate(180deg);transition:transform .15s}
+details.set[open]>summary::after{transform:rotate(90deg)}
+details.set>summary .muted{font-weight:400}
+details.set>div{padding:0 12px 12px}
+details.set .card{border-color:var(--line);background:var(--bg)}
+details.set h2.sec{font-size:15px;color:var(--mute);margin:10px 0 6px}
+.digHead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.icb{width:44px;padding:0;display:grid;place-items:center}
+.digBox{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;background:var(--bg);border:2px solid var(--accB);border-radius:14px;padding:6px 14px;margin:6px 0}
+.digBox output{font-size:44px;font-weight:700;line-height:1.1;min-height:50px;letter-spacing:1px}
+.pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;direction:ltr}
+.pad button{min-height:54px;font-size:24px;font-weight:700}
+.digDep{display:flex;gap:6px;align-items:center;margin-top:8px;overflow-x:auto}.digDep span{font-size:14px;color:var(--mute);white-space:nowrap}.digDep button{min-height:42px;padding:0 10px;flex:1}
+.digDep button.on{background:var(--green);color:#fff}
+.digTools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}.digTools button{min-height:42px;font-size:14px;padding:0 6px;display:flex;align-items:center;justify-content:center;gap:6px}
+body.glove .pad button{min-height:66px;font-size:28px}
+@media (max-height:700px){.pad button{min-height:46px}.digBox output{font-size:36px;min-height:42px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true"><!-- Lucide icons, ISC license, https://lucide.dev --><symbol id="i-house" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><svg class="lucide lucide-house" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" /> <path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></symbol><symbol id="i-map" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><svg class="lucide lucide-map" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z" /> <path d="M15 5.764v15" /> <path d="M9 3.236v15" /></symbol><symbol id="i-book-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><svg class="lucide lucide-book-open" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M12 5v16" /> <path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z" /></symbol><symbol id="i-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><svg class="lucide lucide-users" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /> <path d="M16 3.128a4 4 0 0 1 0 7.744" /> <path d="M22 21v-2a4 4 0 0 0-3-3.87" /> <circle cx="9" cy="7" r="4" /></symbol><symbol id="i-settings" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><svg class="lucide lucide-settings" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" /> <circle cx="12" cy="12" r="3" /></symbol><symbol id="i-locate" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><svg class="lucide lucide-locate" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <line x1="2" x2="5" y1="12" y2="12" /> <line x1="19" x2="22" y1="12" y2="12" /> <line x1="12" x2="12" y1="2" y2="5" /> <line x1="12" x2="12" y1="19" y2="22" /> <circle cx="12" cy="12" r="7" /></symbol><symbol id="i-map-pin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><svg class="lucide lucide-map-pin" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" /> <circle cx="12" cy="10" r="3" /></symbol><symbol id="i-ban" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><svg class="lucide lucide-ban" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <circle cx="12" cy="12" r="10" /> <path d="M4.929 4.929 19.07 19.071" /></symbol><symbol id="i-triangle-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><svg class="lucide lucide-triangle-alert" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /> <path d="M12 9v4" /> <path d="M12 17h.01" /></symbol><symbol id="i-layers" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><svg class="lucide lucide-layers" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z" /> <path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12" /> <path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17" /></symbol><symbol id="i-flame" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><svg class="lucide lucide-flame" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4" /></symbol><symbol id="i-grid-3x3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><svg class="lucide lucide-grid-3x3" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <rect width="18" height="18" x="3" y="3" rx="2" /> <path d="M3 9h18" /> <path d="M3 15h18" /> <path d="M9 3v18" /> <path d="M15 3v18" /></symbol><symbol id="i-satellite" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><svg class="lucide lucide-satellite" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m13.5 6.5-3.148-3.148a1.205 1.205 0 0 0-1.704 0L6.352 5.648a1.205 1.205 0 0 0 0 1.704L9.5 10.5" /> <path d="M16.5 7.5 19 5" /> <path d="m17.5 10.5 3.148 3.148a1.205 1.205 0 0 1 0 1.704l-2.296 2.296a1.205 1.205 0 0 1-1.704 0L13.5 14.5" /> <path d="M9 21a6 6 0 0 0-6-6" /> <path d="M9.352 10.648a1.205 1.205 0 0 0 0 1.704l2.296 2.296a1.205 1.205 0 0 0 1.704 0l4.296-4.296a1.205 1.205 0 0 0 0-1.704l-2.296-2.296a1.205 1.205 0 0 0-1.704 0z" /></symbol><symbol id="i-scroll" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><svg class="lucide lucide-scroll" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M19 17V5a2 2 0 0 0-2-2H4" /> <path d="M8 21h12a2 2 0 0 0 2-2v-1a1 1 0 0 0-1-1H11a1 1 0 0 0-1 1v1a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v2a1 1 0 0 0 1 1h3" /></symbol><symbol id="i-landmark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><svg class="lucide lucide-landmark" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M10 18v-7" /> <path d="M11.119 2.205a2 2 0 0 1 1.762 0l7.84 3.846A.5.5 0 0 1 20.5 7h-17a.5.5 0 0 1-.22-.949z" /> <path d="M14 18v-7" /> <path d="M18 18v-7" /> <path d="M3 22h18" /> <path d="M6 18v-7" /></symbol><symbol id="i-pentagon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><svg class="lucide lucide-pentagon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M10.83 2.38a2 2 0 0 1 2.34 0l8 5.74a2 2 0 0 1 .73 2.25l-3.04 9.26a2 2 0 0 1-1.9 1.37H7.04a2 2 0 0 1-1.9-1.37L2.1 10.37a2 2 0 0 1 .73-2.25z" /></symbol><symbol id="i-pickaxe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><svg class="lucide lucide-pickaxe" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m14 13-8.381 8.38a1 1 0 0 1-3.001-3L11 9.999" /> <path d="M15.973 4.027A13 13 0 0 0 5.902 2.373c-1.398.342-1.092 2.158.277 2.601a19.9 19.9 0 0 1 5.822 3.024" /> <path d="M16.001 11.999a19.9 19.9 0 0 1 3.024 5.824c.444 1.369 2.26 1.676 2.603.278A13 13 0 0 0 20 8.069" /> <path d="M18.352 3.352a1.205 1.205 0 0 0-1.704 0l-5.296 5.296a1.205 1.205 0 0 0 0 1.704l2.296 2.296a1.205 1.205 0 0 0 1.704 0l5.296-5.296a1.205 1.205 0 0 0 0-1.704z" /></symbol><symbol id="i-compass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><svg class="lucide lucide-compass" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <circle cx="12" cy="12" r="10" /> <path d="m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z" /></symbol><symbol id="i-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><svg class="lucide lucide-play" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" /></symbol><symbol id="i-square" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><svg class="lucide lucide-square" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <rect width="18" height="18" x="3" y="3" rx="2" /></symbol><symbol id="i-coins" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><svg class="lucide lucide-coins" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M13.744 17.736a6 6 0 1 1-7.48-7.48" /> <path d="M15 6h1v4" /> <path d="m6.134 14.768.866-.5 2 3.464" /> <circle cx="16" cy="8" r="6" /></symbol><symbol id="i-delete" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><svg class="lucide lucide-delete" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M10 5a2 2 0 0 0-1.344.519l-6.328 5.74a1 1 0 0 0 0 1.481l6.328 5.741A2 2 0 0 0 10 19h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2z" /> <path d="m12 9 6 6" /> <path d="m18 9-6 6" /></symbol><symbol id="i-mic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><svg class="lucide lucide-mic" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M12 19v3" /> <path d="M19 10v2a7 7 0 0 1-14 0v-2" /> <rect x="9" y="2" width="6" height="13" rx="3" /></symbol><symbol id="i-audio-lines" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><svg class="lucide lucide-audio-lines" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M2 10v3" /> <path d="M6 6v11" /> <path d="M10 3v18" /> <path d="M14 8v7" /> <path d="M18 5v13" /> <path d="M22 10v3" /></symbol><symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><svg class="lucide lucide-x" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M18 6 6 18" /> <path d="m6 6 12 12" /></symbol><symbol id="i-trash-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><svg class="lucide lucide-trash-2" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M10 11v6" /> <path d="M14 11v6" /> <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" /> <path d="M3 6h18" /> <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></symbol><symbol id="i-circle-slash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><svg class="lucide lucide-circle-slash" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <circle cx="12" cy="12" r="10" /> <line x1="9" x2="15" y1="15" y2="9" /></symbol><symbol id="i-gem" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><svg class="lucide lucide-gem" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M10.5 3 8 9l4 13 4-13-2.5-6" /> <path d="M17 3a2 2 0 0 1 1.6.8l3 4a2 2 0 0 1 .013 2.382l-7.99 10.986a2 2 0 0 1-3.247 0l-7.99-10.986A2 2 0 0 1 2.4 7.8l2.998-3.997A2 2 0 0 1 7 3z" /> <path d="M2 9h20" /></symbol><symbol id="i-calendar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><svg class="lucide lucide-calendar" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M8 2v3" /> <path d="M16 2v3" /> <rect x="3" y="3" width="18" height="18" rx="2" /> <path d="M3 9h18" /></symbol><symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><svg class="lucide lucide-search" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /></symbol><symbol id="i-chart-column" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><svg class="lucide lucide-chart-column" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M3 3v16a2 2 0 0 0 2 2h16" /> <path d="M18 17V9" /> <path d="M13 17V5" /> <path d="M8 17v-3" /></symbol><symbol id="i-user" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><svg class="lucide lucide-user" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /> <circle cx="12" cy="7" r="4" /></symbol><symbol id="i-wrench" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><svg class="lucide lucide-wrench" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z" /></symbol><symbol id="i-file-badge" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><svg class="lucide lucide-file-badge" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M13 22h5a2 2 0 0 0 2-2V8a2.4 2.4 0 0 0-.706-1.706l-3.588-3.588A2.4 2.4 0 0 0 14 2H6a2 2 0 0 0-2 2v3.3" /> <path d="M14 2v5a1 1 0 0 0 1 1h5" /> <path d="m7.69 16.479 1.29 4.88a.5.5 0 0 1-.698.591l-1.843-.849a1 1 0 0 0-.879.001l-1.846.85a.5.5 0 0 1-.692-.593l1.29-4.88" /> <circle cx="6" cy="14" r="3" /></symbol><symbol id="i-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><svg class="lucide lucide-download" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M12 15V3" /> <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /> <path d="m7 10 5 5 5-5" /></symbol><symbol id="i-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><svg class="lucide lucide-eye" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" /> <circle cx="12" cy="12" r="3" /></symbol><symbol id="i-list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><svg class="lucide lucide-list" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M3 5h.01" /> <path d="M3 12h.01" /> <path d="M3 19h.01" /> <path d="M8 5h13" /> <path d="M8 12h13" /> <path d="M8 19h13" /></symbol><symbol id="i-image" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><svg class="lucide lucide-image" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <rect width="18" height="18" x="3" y="3" rx="2" ry="2" /> <circle cx="9" cy="9" r="2" /> <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" /></symbol></svg>
 <div class="app">
 <header>
   <h1 style="display:flex;align-items:center;gap:6px"><img src="icon.svg" alt="" width="28" height="28" style="border-radius:7px">ILDetect</h1>
@@ -119,20 +161,23 @@ body.glove button{min-height:60px;font-size:18px}body.glove .tools button{width:
     <div id="map"></div>
     <div class="hud" id="hud"></div>
     <div class="tools">
-      <button id="bLoc" aria-label="מרכז על המיקום שלי">◎</button>
-      <button id="bHeat" aria-label="מפת חום של ממצאים">🔥</button>
-      <button id="bPoi" aria-label="הוסף נקודת עניין">📍</button>
-      <button id="bZone" aria-label="הוסף אזור אסור">⛔</button>
-      <button id="bGov" aria-label="אתרי עתיקות ב-GovMap">🏛</button>
-      <button id="bSat" aria-label="תצלום אוויר">🛰</button>
-      <button id="bHist" aria-label="מפה היסטורית">📜</button>
-      <button id="bCov" aria-label="מפת כיסוי">▦</button>
-      <button id="bArea" aria-label="סימון אזור חיפוש">⬠</button>
-      <button id="bSos" aria-label="מצאתי תחמושת" style="color:#c0392b">⚠</button>
+      <button id="bLoc" aria-label="מרכז על המיקום שלי"><svg class="ic" aria-hidden="true"><use href="#i-locate"/></svg></button>
+      <button id="bLayers" aria-label="שכבות וכלים" aria-expanded="false" aria-controls="layerPanel"><svg class="ic" aria-hidden="true"><use href="#i-layers"/></svg></button>
+      <button id="bPoi" aria-label="הוסף נקודת עניין"><svg class="ic" aria-hidden="true"><use href="#i-map-pin"/></svg></button>
+      <button id="bZone" aria-label="הוסף אזור אסור"><svg class="ic" aria-hidden="true"><use href="#i-ban"/></svg></button>
+      <button id="bSos" aria-label="מצאתי תחמושת" style="color:#c0392b"><svg class="ic" aria-hidden="true"><use href="#i-triangle-alert"/></svg></button>
+    </div>
+    <div class="lp" id="layerPanel" hidden>
+      <button id="bSat"><svg class="ic" aria-hidden="true"><use href="#i-satellite"/></svg>תצלום אוויר</button>
+      <button id="bHist"><svg class="ic" aria-hidden="true"><use href="#i-scroll"/></svg>מפה היסטורית (שנות ה־40)</button>
+      <button id="bGov"><svg class="ic" aria-hidden="true"><use href="#i-landmark"/></svg>אתרי עתיקות (GovMap)</button>
+      <button id="bHeat"><svg class="ic" aria-hidden="true"><use href="#i-flame"/></svg>מפת חום של ממצאים</button>
+      <button id="bCov"><svg class="ic" aria-hidden="true"><use href="#i-grid-3x3"/></svg>מפת כיסוי</button>
+      <button id="bArea"><svg class="ic" aria-hidden="true"><use href="#i-pentagon"/></svg>סימון אזור חיפוש</button>
     </div>
     <div class="fab">
-      <button class="acc" id="bDig">⛏ חפירה</button>
-      <button class="pri" id="bTrack">▶ התחל מעקב</button>
+      <button class="acc" id="bDig"><svg class="ic" aria-hidden="true"><use href="#i-pickaxe"/></svg>חפירה</button>
+      <button class="pri" id="bTrack"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>התחל מעקב</button>
     </div>
     <div class="warn" id="warn"></div>
     <div id="histBar"></div>
@@ -148,11 +193,11 @@ body.glove button{min-height:60px;font-size:18px}body.glove .tools button{width:
   <section class="view" id="v-more"></section>
 </main>
 <nav id="nav">
-  <button data-v="home" class="on"><b>🏠</b>בית</button>
-  <button data-v="map"><b>🗺</b>מפה</button>
-  <button data-v="finds"><b>📒</b>יומן</button>
-  <button data-v="group"><b>👥</b>קבוצה</button>
-  <button data-v="more"><b>⚙</b>עוד</button>
+  <button data-v="home" class="on"><svg class="ic" aria-hidden="true"><use href="#i-house"/></svg>בית</button>
+  <button data-v="map"><svg class="ic" aria-hidden="true"><use href="#i-map"/></svg>מפה</button>
+  <button data-v="finds"><svg class="ic" aria-hidden="true"><use href="#i-book-open"/></svg>יומן</button>
+  <button data-v="group"><svg class="ic" aria-hidden="true"><use href="#i-users"/></svg>קבוצה</button>
+  <button data-v="more"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg>עוד</button>
 </nav>
 </div>
 
@@ -169,6 +214,7 @@ body.glove button{min-height:60px;font-size:18px}body.glove .tools button{width:
 {
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ic = n => `<svg class="ic" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const toast = (t, ms = 2600) => { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove('on'), ms); };
 const fmtDate = ts => new Date(ts).toLocaleString('he-IL', {day:'numeric', month:'numeric', year:'2-digit', hour:'2-digit', minute:'2-digit'});
@@ -472,7 +518,7 @@ async function startTrack() {
   covOn = true; $('#bCov').classList.add('on');
   layers.track.clearLayers(); layers.view.clearLayers();
   recLine = L.polyline([], {color:'#d9822b', weight:5}).addTo(layers.track);
-  $('#bTrack').textContent = '■ עצור מעקב'; $('#bTrack').className = 'dng';
+  $('#bTrack').innerHTML = '<svg class="ic" aria-hidden="true"><use href="#i-square"/></svg>עצור מעקב'; $('#bTrack').className = 'dng';
   $('#hud').classList.add('on'); follow = true; $('#bLoc').classList.add('on');
   recTimer = setInterval(updHud, 1000); updHud();
   try { wakeLock = await navigator.wakeLock?.request('screen'); } catch {}
@@ -490,7 +536,7 @@ async function stopTrack() {
   clearInterval(recTimer); rec.end = Date.now();
   try { await wakeLock?.release(); } catch {} wakeLock = null;
   const t = rec; rec = null; endLive();
-  $('#bTrack').textContent = '▶ התחל מעקב'; $('#bTrack').className = 'pri'; $('#hud').classList.remove('on');
+  $('#bTrack').innerHTML = '<svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>התחל מעקב'; $('#bTrack').className = 'pri'; $('#hud').classList.remove('on');
   if (t.points.length < 2) { toast('המסלול קצר מדי ולא נשמר'); layers.track.clearLayers(); drawCoverage(); renderHome(); return; }
   await put('tracks', t); D.tracks.push(t); drawCoverage(); renderHome(); toast(`המסלול נשמר: ${fmtKm(t.distance)} ב־${fmtDur(t.end - t.start)}`); checkBadges();
 }
@@ -581,16 +627,17 @@ function showFind(id) {
   if ($('#askg')) $('#askg').onclick = () => { closeSheet(); shareFindToGroup(f, true); };
   if ($('#shg')) $('#shg').onclick = () => shareFindToGroup(f);
 }
+const CAT_IC = {'מטבע':'🪙','תכשיט':'💍','כפתור / סיכה':'🔘','כלי / חלק מתכת':'🔧','תרמיל / קליע':'🎯','אולי עתיק — לדווח':'🏺','פסולת':'🗑','אות שווא':'∅','אחר':'❔'};
 function renderFinds() {
   const all = [...D.finds].sort((a, b) => b.ts - a.ts), junkN = all.filter(isJunk).length;
   const list = showJunk ? all : all.filter(f => !isJunk(f));
   const v = $('#v-finds');
-  v.innerHTML = logTabs('finds') + `<div class="row" style="justify-content:space-between"><h2 class="sec">הממצאים שלי (${list.length})</h2>${junkN ? `<button id="tJunk" style="min-height:36px">${showJunk ? 'הסתר' : 'הצג'} פסולת (${junkN})</button>` : ''}</div>` + (list.length ? '' : '<div class="card muted">עדיין אין ממצאים. במפה לוחצים על "＋ ממצא" כשמוצאים משהו.</div>') +
-    list.map(f => `<div class="card find" data-id="${esc(f.id)}" role="button" tabindex="0">
-      ${f.photo ? `<img src="${photoUrl(f)}" alt="">` : '<div class="ph">🪙</div>'}
-      <div><h3>${esc(f.title || f.cat)}</h3>
-      <div><span class="chip${f.cat === OLD ? ' old' : ''}">${esc(f.cat)}</span>${f.vdi != null ? `<span class="chip">VDI ${esc(f.vdi)}</span>` : ''}${f.depth != null ? `<span class="chip">${esc(f.depth)} ס״מ</span>` : ''}</div>
-      <div class="muted">${fmtDate(f.ts)}</div></div></div>`).join('');
+  v.innerHTML = logTabs('finds') + `<div class="row" style="justify-content:space-between"><h2 class="sec">הממצאים שלי (${list.length})</h2>${junkN ? `<button id="tJunk" style="min-height:36px">${showJunk ? 'הסתר' : 'הצג'} פסולת (${junkN})</button>` : ''}</div>` + (list.length ? '' : '<div class="card muted">עדיין אין ממצאים. במפה לוחצים על "חפירה" כשמוצאים משהו.</div>') +
+    `<div class="gal">${list.map(f => `<button class="gcard find${isJunk(f) ? ' junk' : ''}" data-id="${esc(f.id)}">
+      ${f.photo ? `<img src="${photoUrl(f)}" alt="">` : `<div class="gph" aria-hidden="true">${CAT_IC[f.cat] || '🪙'}</div>`}
+      <div class="gt"><h3>${esc(f.title || f.cat)}</h3>
+      <div>${f.cat === OLD ? '<span class="chip old">לדווח</span>' : ''}${f.vdi != null ? `<span class="chip">VDI ${esc(f.vdi)}</span>` : ''}${f.depth != null ? `<span class="chip">${esc(f.depth)} ס״מ</span>` : ''}</div>
+      <div class="muted" style="font-size:12px">${fmtDate(f.ts)}</div></div></button>`).join('')}</div>`;
   v.querySelectorAll('.find').forEach(el => el.onclick = () => showFind(el.dataset.id));
   if ($('#tJunk')) $('#tJunk').onclick = () => { showJunk = !showJunk; renderFinds(); };
   bindLogTabs(v);
@@ -778,7 +825,7 @@ function renderMore() {
       <li>פריט שנראה עתיק משאירים במקום, מצלמים ומדווחים.</li>
       <li>כל בור ממלאים בחזרה, ואת הפסולת לוקחים איתכם.</li></ul></div>
     <p class="muted">הנתונים נשמרים רק בטלפון הזה. כדאי לשמור גיבוי מלא מדי פעם.</p>`;
-  const v = $('#v-more');
+  const v = $('#v-more'); groupMore(v);
   v.querySelectorAll('button[data-a]').forEach(b => b.onclick = async () => {
     const id = b.dataset.id;
     if (b.dataset.a === 'go') { await setMeta('site', id); renderSites(); show('map'); goSite(); }
@@ -792,6 +839,26 @@ function renderMore() {
 }
 
 
+
+const moreOpen = new Set();
+const MORE_SEC = [['acc','user','חשבון וקבוצות',['חשבון']],['gear','settings','הגלאים והציוד שלי',['הגלאים','רשימת ציוד']],['permits','file-badge','אישורי בעלים',['אישורי']],['places','map-pin','אתרים ואזורים אסורים',['אתרים','אזורים']],['maps','map','מפות לשטח בלי קליטה',['מפות לשטח']],['data','download','ייצוא, גיבוי ושיתוף',['ייצוא','שיתוף']],['display','eye','תצוגה בשטח',['תצוגה']],['rules','triangle-alert','כללי ברזל',['כללי']]];
+function groupMore(v) {
+  const box = {}, order = [];
+  let cur = null;
+  for (const el of [...v.children]) {
+    if (el.matches('h2.sec')) { const t = el.textContent; const sec = MORE_SEC.find(x => x[3].some(k => t.includes(k))) || ['other','list','עוד',[]]; cur = sec[0]; if (!box[cur]) { box[cur] = {sec, els:[]}; order.push(cur); } if (sec[3].length < 2 && box[cur].els.length === 0) { box[cur].els.push(el); el.remove(); continue; } }
+    if (cur) { box[cur].els.push(el); el.remove(); }
+  }
+  const sorted = MORE_SEC.map(x => x[0]).filter(k => box[k]).concat(order.filter(k => !MORE_SEC.some(x => x[0] === k)));
+  for (const k of sorted) {
+    const {sec, els} = box[k]; const d = document.createElement('details'); d.className = 'set'; d.dataset.sec = k; if (moreOpen.has(k)) d.open = true;
+    const hint = k === 'acc' ? (me ? esc(myName()) : 'לא מחובר') : k === 'gear' ? `${profiles().length} גלאים` : k === 'permits' ? `${D.permits.length}` : k === 'places' ? `${D.sites.length} אתרים · ${D.zones.length} אסורים` : '';
+    d.innerHTML = `<summary>${ic(sec[1])}<span>${esc(sec[2])}</span>${hint ? `<span class="muted">· ${hint}</span>` : ''}</summary><div></div>`;
+    const inner = d.lastElementChild; els.forEach(e => { if (e.matches('h2.sec') && sec[3].length < 2) return; inner.append(e); });
+    d.ontoggle = () => d.open ? moreOpen.add(k) : moreOpen.delete(k);
+    v.append(d);
+  }
+}
 
 /* ---------- cloud sync & groups (Supabase) ---------- */
 let sb = null, me = null, myGroups = [], syncing = false, flushTimer = null, access = {allowed:false, admin:false, checked:false}, allowList = [], requests = [], myRequest = null;
@@ -1146,29 +1213,33 @@ function vdiHint(v, pid) {
 }
 function digSheet() {
   const pr = activeProfile(); let depth = null, note = '';
-  openSheet(`<h2>⛏ חפירה ${pr ? `<span class="muted" style="font-size:14px">· ${esc(pr.name)}</span>` : ''}</h2>
-    <label for="dV">VDI</label><input id="dV" class="digV" type="number" inputmode="numeric" placeholder="—">
-    <p class="muted" id="dHint" style="min-height:20px"></p>
-    <label>עומק (ס״מ)</label><div class="chips" id="dDep">${[5,10,15,20,30,40].map(d => `<button data-d="${d}">${d}</button>`).join('')}</div>
-    <div class="row" style="margin-top:10px"><button id="dVoice">🗣 אמור הכל</button><button id="dMic">🎤 הערה קולית</button><button id="dTone">🔊 הקלט צליל</button><span class="muted" id="dNote"></span></div>
-    <div class="big3"><button id="dJ">🗑 פסולת</button><button id="dN">∅ שווא</button><button class="acc" id="dF">💰 ממצא</button></div>
-    <button id="dX" style="width:100%;margin-top:8px">ביטול</button>`);
-  const vEl = $('#dV'); setTimeout(() => vEl.focus(), 100);
-  vEl.oninput = () => { $('#dHint').textContent = vdiHint(vEl.value === '' ? '' : +vEl.value, pr?.id); };
+  openSheet(`<div class="digHead"><h2>${ic('pickaxe')} חפירה ${pr ? `<span class="muted" style="font-size:14px">· ${esc(pr.name)}</span>` : ''}</h2><button id="dX" class="icb" aria-label="סגור">${ic('x')}</button></div>
+    <div class="digBox"><output id="dVo" aria-live="polite" aria-label="VDI">—</output><span class="muted">VDI</span></div>
+    <input id="dV" type="hidden" value="">
+    <p class="muted" id="dHint" style="min-height:20px;margin:2px 0 6px;font-size:13px"></p>
+    <div class="pad" id="dPad" role="group" aria-label="מקלדת VDI">${['1','2','3','4','5','6','7','8','9','±','0','⌫'].map(k => `<button data-k="${k}" aria-label="${k === '⌫' ? 'מחק' : k === '±' ? 'פלוס מינוס' : k}">${k === '⌫' ? ic('delete') : k}</button>`).join('')}</div>
+    <div class="digDep chips" id="dDep"><span>עומק ס״מ</span>${[5,10,15,20,30,40].map(d => `<button data-d="${d}">${d}</button>`).join('')}</div>
+    <div class="digTools"><button id="dVoice">🗣 אמור הכל</button><button id="dMic">${ic('mic')} הערה</button><button id="dTone">🔊 הקלט צליל</button></div>
+    <span class="muted" id="dNote" style="font-size:13px"></span>
+    <div class="big3"><button id="dJ">🗑 פסולת</button><button id="dN">∅ שווא</button><button class="acc" id="dF">💰 ממצא</button></div>`);
+  const vEl = $('#dV'), setV = x => { vEl.value = x; $('#dVo').textContent = x === '' || x === '-' ? (x || '—') : x; $('#dHint').textContent = vdiHint(x === '' || x === '-' ? '' : +x, pr?.id); };
+  $('#dPad').onclick = e => { const b = e.target.closest('button'); if (!b) return; const k = b.dataset.k; let x = vEl.value;
+    if (k === '⌫') x = x.slice(0, -1); else if (k === '±') x = x.startsWith('-') ? x.slice(1) : '-' + x; else if (x.replace('-', '').length < 3) x = (x === '0' ? '' : x === '-0' ? '-' : x) + k;
+    setV(x); try { navigator.vibrate?.(8); } catch {} };
   $('#dDep').onclick = e => { const b = e.target.closest('button'); if (!b) return; depth = +b.dataset.d; $('#dDep').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); };
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) $('#dMic').hidden = true; else $('#dMic').onclick = () => { try { const r = new SR(); r.lang = 'he-IL'; r.onresult = e => { note = e.results[0][0].transcript; $('#dNote').textContent = '“' + note + '”'; }; r.onerror = () => toast('ההקלטה נכשלה'); r.start(); $('#dNote').textContent = 'מקשיב…'; } catch { toast('אין גישה למיקרופון'); } };
   $('#dX').onclick = closeSheet;
   let tone = null;
-  $('#dVoice').onclick = () => voiceLog(v => { if (v.vdi == null && vEl.value !== '') v.vdi = +vEl.value; if (v.depth == null && depth != null) v.depth = depth; saveVoice(v, tone); });
+  $('#dVoice').onclick = () => voiceLog(v => { if (v.vdi == null && vEl.value !== '' && vEl.value !== '-') v.vdi = +vEl.value; if (v.depth == null && depth != null) v.depth = depth; saveVoice(v, tone); });
   $('#dTone').onclick = async () => { const b = $('#dTone'); b.disabled = true; b.textContent = '🔴 מקליט… קרבו לרמקול'; try { tone = await recordTone(4); b.textContent = '✔ הצליל הוקלט'; } catch (e) { toast(e.name === 'NotAllowedError' ? 'צריך לאשר גישה למיקרופון' : e.message); b.textContent = '🔊 הקלט צליל'; } b.disabled = false; };
   const quick = async cat => {
     const c = map.getCenter(), ok = pos && pos.acc < 50;
-    const o = {id:uid(), ts:Date.now(), siteId:D.meta.site, lat:ok ? pos.lat : c.lat, lng:ok ? pos.lng : c.lng, title:'', cat, metal:'לא ידוע', notes:note, vdi:vEl.value === '' ? null : +vEl.value, depth, profileId:pr?.id || null, profileName:pr?.name || ''};
+    const o = {id:uid(), ts:Date.now(), siteId:D.meta.site, lat:ok ? pos.lat : c.lat, lng:ok ? pos.lng : c.lng, title:'', cat, metal:'לא ידוע', notes:note, vdi:vEl.value === '' || vEl.value === '-' ? null : +vEl.value, depth, profileId:pr?.id || null, profileName:pr?.name || ''};
     await put('finds', o); D.finds.push(o); if (tone) await rawPut('audio', {id:o.id, blob:tone}); closeSheet(); drawMap(); renderAll(); updHud(); toast(cat === JUNK ? '🗑 נרשם. לזרוק לשקית!' : '∅ נרשם'); checkBadges();
   };
   $('#dJ').onclick = () => quick(JUNK); $('#dN').onclick = () => quick(NOISE);
-  $('#dF').onclick = () => { const pre = {vdi:vEl.value === '' ? null : +vEl.value, depth, notes:note, cat:'מטבע', audio:tone}; closeSheet(); findForm(null, pre); };
+  $('#dF').onclick = () => { const pre = {vdi:vEl.value === '' || vEl.value === '-' ? null : +vEl.value, depth, notes:note, cat:'מטבע', audio:tone}; closeSheet(); findForm(null, pre); };
 }
 $('#bDig').onclick = digSheet;
 
@@ -1238,7 +1309,14 @@ function condsHtml(c) {
 }
 
 /* home */
-let homeBusy = false;
+let homeBusy = false, homeOpen = false;
+function sumHtml(c, site) {
+  const w = c.wx, now = Date.now(), hi = w.hourly.time.findIndex(x => new Date(x).getTime() > now) - 1, soil = w.hourly.soil_moisture_0_to_1cm[Math.max(0, hi)];
+  const soilTxt = soil == null ? '' : soil < 0.12 ? 'קרקע יבשה' : soil < 0.25 ? 'קרקע לחה' : 'קרקע רטובה';
+  const sc = scoreData?.find(x => x && x.site.id === site.id)?.days?.[0];
+  const wm = c.sea?.daily?.wave_height_max, storm = Array.isArray(wm) && Math.max(...wm.slice(0, 4).filter(x => x != null), 0) >= 2;
+  return `<b>${WX(w.current.weather_code)} ${Math.round(w.current.temperature_2m)}°</b>${soilTxt ? `<span>${soilTxt}</span>` : ''}${sc ? `<span>ציון היום <span class="score" style="background:${scoreColor(sc.score)}">${sc.score}</span></span>` : ''}<span>🌅 ${hhmm(SUN(site.lat, site.lng).sunset)}</span>${storm ? '<span>🌊 אחרי סערה!</span>' : ''}`;
+}
 async function renderHome() {
   const v = $('#v-home'); if (!v) return;
   const site = D.sites.find(s => s.id === D.meta.site), pr = activeProfile();
@@ -1246,23 +1324,22 @@ async function renderHome() {
   const sess = rec ? (() => { const fs = D.finds.filter(f => f.ts >= rec.start); return `<div class="card" style="border-color:var(--acc)"><b>🔴 יציאה פעילה</b><div class="muted">⏱ ${fmtDur(Date.now() - rec.start)} · 👣 ${fmtKm(rec.distance)} · ⛏ ${fs.length} · 💰 ${fs.filter(f => !isJunk(f)).length}</div><div class="row" style="margin-top:8px"><button class="pri" id="hMap">למפה</button><button id="hDig">⛏ חפירה</button></div></div>`; })() : '';
   v.innerHTML = `<div class="hero"><div class="muted">היעד שלי</div>
       <select id="hSite" aria-label="אתר">${siteOptions(false)}</select>
-      ${site?.notes ? `<div class="muted" style="font-size:14px">${esc(site.notes)}</div>` : ''}
-      <div id="hCond">${site ? '<div class="tip">טוען מזג אוויר…</div>' : '<div class="tip">👆 בחרו מיקום כדי לראות מזג אוויר, ציון יום ותנאים.</div>'}</div>
-      ${site ? (() => { const t = SUN(site.lat, site.lng); return `<div class="muted" style="font-size:13px;margin-top:6px">🌅 שקיעה ${hhmm(t.sunset)} · זריחה ${hhmm(t.sunrise)}</div>`; })() : ''}
-      <button class="go" id="hGo">${rec ? '🔴 המשך יציאה' : '▶ התחל יציאה'}</button>
-      ${pr ? `<div class="muted" style="font-size:13px;margin-top:6px">גלאי: ${esc(pr.name)}</div>` : ''}${site ? '<button id="hAna" style="width:100%;margin-top:8px;background:#2c6650;color:#fff;border-color:#3d7a62">📊 ניתוח האתר</button>' : ''}</div>
+      <div id="hSum" class="sum">${site ? '<span class="muted">טוען תנאים…</span>' : '<span>👆 בחרו מיקום כדי לראות תנאים וציון יום.</span>'}</div>
+      <button class="go" id="hGo">${ic(rec ? 'square' : 'play')} ${rec ? 'המשך יציאה' : 'התחל יציאה'}</button>
+      ${site ? `<div class="hrow"><button id="hAna">${ic('chart-column')}ניתוח האתר</button><button id="hPr">${ic('settings')}${pr ? esc(pr.name) : 'הגדר גלאי'}</button></div>
+      <details id="hMore"${homeOpen ? ' open' : ''}><summary>תחזית מלאה ותנאים</summary>${site.notes ? `<div class="muted" style="font-size:14px;margin:6px 0">${esc(site.notes)}</div>` : ''}<div id="hCond"><div class="tip">טוען…</div></div></details>` : ''}</div>
     ${sess}
-    <div class="qa"><button id="qDig"><i>⛏</i>חפירה</button><button id="qNav"><i>🧭</i>נווט לנקודה</button><button id="qCat"><i>📖</i>קטלוג מטבעות</button><button class="sos" id="qSos"><i>⚠</i>תחמושת</button></div>
+    <div class="qa"><button id="qDig"><i><svg class="ic" aria-hidden="true"><use href="#i-pickaxe"/></svg></i>חפירה</button><button id="qNav"><i><svg class="ic" aria-hidden="true"><use href="#i-compass"/></svg></i>נווט לנקודה</button><button id="qCat"><i><svg class="ic" aria-hidden="true"><use href="#i-coins"/></svg></i>קטלוג מטבעות</button><button class="sos" id="qSos"><i><svg class="ic" aria-hidden="true"><use href="#i-triangle-alert"/></svg></i>תחמושת</button></div>
     <div class="row" style="justify-content:space-between"><h2 class="sec">ממצאים אחרונים</h2><button id="hAll" style="min-height:34px">ליומן</button></div>
     ${good.length ? `<div class="strip">${good.slice(0, 10).map(f => `<div data-f="${esc(f.id)}" role="button">${f.photo ? `<img src="${photoUrl(f)}" alt="">` : '<div class="ph" style="display:grid;place-items:center;font-size:30px;background:var(--line)">🪙</div>'}<span>${esc(f.title || f.cat)}</span></div>`).join('')}</div>` : '<div class="card muted">עוד אין ממצאים. ⛏ חפירה רושמת כל אות בשנייה.</div>'}
     <div id="hScore"></div>
     <div id="hGroup"></div>
     <div class="grid2" style="margin-top:12px"><div class="card"><div class="big">${good.length}</div><div class="muted">ממצאים</div></div><div class="card"><div class="big">${fmtKm(D.tracks.reduce((a, t) => a + t.distance, 0))}</div><div class="muted">נסרקו</div></div></div>`;
-  $('#hSite').onchange = e => setSite(e.target.value); if ($('#hAna')) $('#hAna').onclick = () => siteAnalysis(site);
+  $('#hSite').onchange = e => setSite(e.target.value); if ($('#hMore')) $('#hMore').ontoggle = e => { homeOpen = e.target.open; }; if ($('#hPr')) $('#hPr').onclick = () => { moreOpen.add('gear'); show('more'); }; if ($('#hAna')) $('#hAna').onclick = () => siteAnalysis(site);
   $('#hGo').onclick = () => { if (!D.meta.site || !D.sites.some(s => s.id === D.meta.site)) { toast('קודם בוחרים מיקום'); $('#hSite').focus(); try { $('#hSite').showPicker(); } catch {} return; } startSession(); }; $('#qDig').onclick = () => { show('map'); digSheet(); }; $('#qNav').onclick = pickNavTarget; $('#qCat').onclick = () => coinCatalog(); $('#qSos').onclick = uxoSheet; $('#hAll').onclick = () => show('finds');
   if ($('#hMap')) { $('#hMap').onclick = () => show('map'); $('#hDig').onclick = () => { show('map'); digSheet(); }; }
   v.querySelectorAll('[data-f]').forEach(el => el.onclick = () => showFind(el.dataset.f));
-  if (site) loadConds(site).then(c => { if ($('#hCond') && D.meta.site === site.id) $('#hCond').innerHTML = condsHtml(c); }).catch(e => { console.warn('conditions', e); if ($('#hCond')) $('#hCond').innerHTML = '<div class="tip">אין חיבור — מזג האוויר לא נטען.</div>'; });
+  if (site) loadConds(site).then(async c => { if ($('#hCond') && D.meta.site === site.id) $('#hCond').innerHTML = condsHtml(c); if ($('#hSum') && D.meta.site === site.id) $('#hSum').innerHTML = sumHtml(c, site); try { await loadScores(); if ($('#hSum') && D.meta.site === site.id) $('#hSum').innerHTML = sumHtml(c, site); } catch {} }).catch(e => { console.warn('conditions', e); if ($('#hCond')) $('#hCond').innerHTML = '<div class="tip">אין חיבור — מזג האוויר לא נטען.</div>'; if ($('#hSum')) $('#hSum').innerHTML = `<span>אין חיבור · 🌅 ${hhmm(SUN(site.lat, site.lng).sunset)}</span>`; });
   fillScores();
   const gf = activeGroup && feedCache[activeGroup];
   if (gf && gf.items.length && $('#hGroup')) { const top = gf.items[0], d = top.data || {}; $('#hGroup').innerHTML = `<div class="card" role="button" id="hGrp"><b>👥 חדש בקבוצה</b><div>${esc(d.by || '')}: ${esc(d.title || d.cat)}${d.site ? ' · ' + esc(d.site) : ''}</div><div class="muted">${gf.items.length} ממצאים משותפים · לחצו לקבוצה</div></div>`; $('#hGrp').onclick = () => show('group'); }
@@ -1373,10 +1450,11 @@ async function renderGroup(fetchNow) {
       <label for="ngName">קבוצה חדשה</label><div class="row"><input id="ngName" placeholder="למשל: חברים מהשרון" style="flex:1"><button class="pri" id="ngOk">צור</button></div>
       <label for="jgCode">הצטרפות עם קוד</label><div class="row"><input id="jgCode" placeholder="קוד מהחבר" style="flex:1" autocapitalize="off"><button id="jgOk">הצטרף</button></div>
       ${g ? `<div class="row" style="margin-top:10px">${g.owner === me.id ? `<button id="gInv">העתק הזמנה</button>` : ''}<button id="gShP">שתף את האתרים שלי</button><button id="gImp">ייבא אתרים</button><button id="gLeave">${g.owner === me.id ? 'מחק קבוצה' : 'עזוב'}</button></div>${g.owner === me.id ? `<p class="muted">קוד הצטרפות: <b>${esc(g.join_code)}</b></p>` : ''}` : ''}</details>`;
-  v.innerHTML = `<h2 class="sec">קבוצה</h2>${myGroups.length > 1 ? `<div class="chips" style="margin-bottom:10px">${myGroups.map(x => `<button data-gs="${esc(x.id)}" class="${x.id === activeGroup ? 'on' : ''}">${esc(x.name)}</button>`).join('')}</div>` : ''}<div id="grExtra"></div><div id="grFeed">${g ? '<p class="muted">טוען…</p>' : ''}</div>${manage}`;
+  v.innerHTML = `<h2 class="sec">קבוצה</h2>${myGroups.length > 1 ? `<div class="chips" style="margin-bottom:10px">${myGroups.map(x => `<button data-gs="${esc(x.id)}" class="${x.id === activeGroup ? 'on' : ''}">${esc(x.name)}</button>`).join('')}</div>` : ''}${g ? `<div class="seg" id="grTabs">${[['finds','ממצאים'],['events','יציאות'],['lost','אבדות']].map(([k, t]) => `<button data-gt="${k}" class="${grTab === k ? 'on' : ''}">${t}</button>`).join('')}</div>` : ''}<div id="grExtra"${grTab === 'finds' ? ' hidden' : ''}></div><div id="grFeed"${grTab !== 'finds' ? ' hidden' : ''}>${g ? '<p class="muted">טוען…</p>' : ''}</div>${manage}`;
   v.querySelectorAll('[data-gs]').forEach(b => b.onclick = async () => { activeGroup = b.dataset.gs; await setMeta('activeGroup', activeGroup); renderGroup(true); });
   bindGroupManage(v, g);
   if (!g) return;
+  v.querySelectorAll('[data-gt]').forEach(b => b.onclick = () => { grTab = b.dataset.gt; v.querySelectorAll('[data-gt]').forEach(x => x.classList.toggle('on', x === b)); $('#grExtra').hidden = grTab === 'finds'; $('#grFeed').hidden = grTab !== 'finds'; renderExtras(g); });
   renderExtras(g);
   let F; try { F = await loadFeed(g.id, fetchNow === true); } catch (e) { $('#grFeed').innerHTML = `<div class="card">הטעינה נכשלה: ${esc(e.message || e)}</div>`; return; }
   if (activeGroup !== g.id || !$('#grFeed')) return;
@@ -1928,7 +2006,7 @@ function junkHtml() { const n = D.finds.filter(f => f.cat === JUNK).length, kg =
 
 /* group outings & lost items */
 const lostLayer = L.layerGroup().addTo(map);
-let extraCache = {};
+let extraCache = {}, grTab = 'finds';
 async function loadExtras(gid, force) {
   if (!force && extraCache[gid] && Date.now() - extraCache[gid].at < 60000) return extraCache[gid];
   const {data:items0, error} = await sb.from('shared').select('*').eq('group_id', gid).in('kind', ['event', 'lost']).order('created_at', {ascending:false}).limit(60);
@@ -1962,11 +2040,13 @@ async function renderExtras(g) {
   const lostCard = i => { const d = i.data;
     return `<div class="card" style="border-color:#8e44ad${d.found ? ';opacity:.6' : ''}"><b>${d.found ? '✅ נמצא' : '🔎 אבד'}: ${esc(d.what)}</b><div class="muted">${esc(d.by || '')} · ${esc(d.when || '')} · רדיוס ${d.radius || 30} מ׳</div>${d.notes ? `<div>${esc(d.notes)}</div>` : ''}${d.contact && !d.found ? `<div>📞 ${esc(d.contact)}</div>` : ''}
       <div class="row" style="margin-top:8px"><button data-lm="${esc(i.id)}">במפה</button><button data-ln="${esc(i.id)}">🧭 נווט</button><a href="${waze(d.lat, d.lng)}" target="_blank" rel="noopener"><button class="acc">ווייז</button></a>${i.owner === me.id ? `${d.found ? '' : `<button data-lf="${esc(i.id)}">✅ נמצא</button>`}<button data-xdel="${esc(i.id)}">מחק</button>` : ''}</div></div>`; };
-  box.innerHTML = `<div class="row" style="margin-bottom:8px"><button class="pri" id="evNew" style="flex:1">📅 יציאה קבוצתית</button><button id="lsNew" style="flex:1">🔎 אבד לי משהו</button></div>
-    ${evs.map(evCard).join('')}${lost.filter(i => !i.data?.found).map(lostCard).join('')}
-    ${lost.some(i => i.data?.found) ? `<details class="card"><summary>נמצאו (${lost.filter(i => i.data?.found).length})</summary>${lost.filter(i => i.data?.found).map(lostCard).join('')}</details>` : ''}`;
+  const openLost = lost.filter(i => !i.data?.found), tb = $('#grTabs');
+  if (tb) { tb.querySelector('[data-gt=events]').textContent = `יציאות${evs.length ? ' (' + evs.length + ')' : ''}`; tb.querySelector('[data-gt=lost]').textContent = `אבדות${openLost.length ? ' (' + openLost.length + ')' : ''}`; }
+  box.innerHTML = grTab === 'events' ? `<button class="pri" id="evNew" style="width:100%;margin-bottom:10px">📅 יציאה קבוצתית חדשה</button>${evs.map(evCard).join('') || '<div class="card muted">אין יציאות קרובות. פתחו יציאה והחברים יאשרו הגעה.</div>'}`
+    : grTab === 'lost' ? `<button class="pri" id="lsNew" style="width:100%;margin-bottom:10px">🔎 אבד לי משהו</button>${openLost.map(lostCard).join('') || '<div class="card muted">אין כרגע בקשות חיפוש פתוחות.</div>'}${lost.some(i => i.data?.found) ? `<details class="card"><summary>נמצאו (${lost.filter(i => i.data?.found).length})</summary>${lost.filter(i => i.data?.found).map(lostCard).join('')}</details>` : ''}`
+    : '';
   const find = id => X.items.find(x => x.id === id);
-  $('#evNew').onclick = () => eventForm(g); $('#lsNew').onclick = () => lostForm(g);
+  if ($('#evNew')) $('#evNew').onclick = () => eventForm(g); if ($('#lsNew')) $('#lsNew').onclick = () => lostForm(g);
   box.querySelectorAll('[data-rv]').forEach(b => b.onclick = async () => {
     const st = b.dataset.st; let seats = null;
     if (st === 'car') { const n = prompt('כמה מקומות פנויים יש ברכב?', '3'); if (n === null) return; seats = Math.max(0, Math.min(8, parseInt(n) || 0)); }
@@ -2025,6 +2105,13 @@ function lostForm(g) {
   };
 }
 
+const lp = $('#layerPanel');
+function updLayersBtn() { $('#bLayers').classList.toggle('has', !!lp.querySelector('button.on')); }
+function closeLp() { lp.hidden = true; $('#bLayers').classList.remove('on'); $('#bLayers').setAttribute('aria-expanded', 'false'); updLayersBtn(); }
+$('#bLayers').onclick = () => { if (!lp.hidden) return closeLp(); lp.hidden = false; $('#bLayers').classList.add('on'); $('#bLayers').setAttribute('aria-expanded', 'true'); };
+lp.addEventListener('click', e => { if (e.target.closest('#bArea,#bGov')) closeLp(); setTimeout(updLayersBtn, 60); });
+map.on('click movestart', () => { if (!lp.hidden) closeLp(); });
+new MutationObserver(updLayersBtn).observe(lp, {subtree:true, attributes:true, attributeFilter:['class']});
 function show(v) {
   document.querySelectorAll('.view').forEach(e => e.classList.toggle('on', e.id === 'v-' + v));
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
