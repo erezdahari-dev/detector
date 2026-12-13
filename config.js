@@ -5,6 +5,6 @@ window.APP_CONFIG = {
   govmapToken: '',
   antiquitiesLayer: '246737',
   // Supabase: Project Settings → API → Project URL ו-anon public key
-  supabaseUrl: '',
+  supabaseUrl: 'https://vppizfcjayrshsdhsqes.supabase.co',
   supabaseAnonKey: ''
 };
