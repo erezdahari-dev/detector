@@ -17,7 +17,7 @@
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f6f4ee,#121614);--card:light-dark(#fff,#1c2320);--ink:light-dark(#1b211e,#e9eee9);--mute:light-dark(#5d6a63,#9fb0a6);--line:light-dark(#dcd8cc,#2c3631);--green:#1f4d3a;--acc:#d9822b;--accB:#b05f17;--red:#c0392b}
 *{box-sizing:border-box;min-width:0}
-html,body{margin:0;height:100%}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 Heebo,system-ui,sans-serif;overflow:hidden}
 button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
 button{cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:0 16px;background:var(--card);border:1px solid var(--line)}
@@ -27,7 +27,7 @@ button.dng{background:var(--red);color:#fff;border-color:var(--red)}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 input,select,textarea{width:100%;min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
 label{display:block;font-size:14px;color:var(--mute);margin:10px 0 4px}
-.app{display:grid;grid-template-rows:auto 1fr auto;height:100dvh}
+.app{display:grid;grid-template-rows:auto minmax(0,1fr) auto;position:fixed;inset:0;height:auto}
 header{background:var(--green);color:#fff;padding:calc(env(safe-area-inset-top) + 8px) 12px 8px;display:flex;gap:8px;align-items:center}
 header h1{font-size:18px;margin:0;font-weight:700;white-space:nowrap;flex:none}
 header select{flex:1}
