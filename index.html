@@ -956,21 +956,46 @@ function bindLogTabs(v) { v.querySelectorAll('[data-lt]').forEach(b => b.onclick
 /* detector profiles */
 function profilesHtml() {
   const ps = profiles(), act = D.meta.activeProfile;
-  return `<h2 class="sec">הגלאים שלי</h2><div class="card">${ps.map(p => `<div class="row" style="justify-content:space-between;margin-bottom:8px"><div><b>${act === p.id ? '✅ ' : ''}${esc(p.name)}</b><div class="muted">${esc([p.model, p.program, p.coil ? p.coil + '″' : '', p.sens ? 'רגישות ' + p.sens : '', p.disc ? 'הפרדה ' + p.disc : ''].filter(Boolean).join(' · '))}</div></div><div class="row"><button data-pa="${esc(p.id)}">פעיל</button><button data-pe="${esc(p.id)}">ערוך</button></div></div>`).join('') || '<p class="muted" style="margin-top:0">הוסיפו את הגלאי וההגדרות שלכם. כל חפירה ומסלול יירשמו עם הפרופיל הפעיל, ויומן האותות יופרד לפיו.</p>'}<button class="pri" id="pAdd">＋ פרופיל גלאי</button></div>`;
+  return `<h2 class="sec">הגלאים שלי</h2><div class="card">${ps.map(p => `<div class="row" style="justify-content:space-between;margin-bottom:8px"><div><b>${act === p.id ? '✅ ' : ''}${esc(p.name)}</b><div class="muted">${esc([p.model, p.program, p.coil ? 'סליל ' + (/[″"]/.test(p.coil) ? p.coil : p.coil + '″') : '', p.sens ? 'רגישות ' + p.sens : '', p.disc ? 'הפרדה ' + p.disc.split(' (')[0] : ''].filter(Boolean).join(' · '))}</div></div><div class="row"><button data-pa="${esc(p.id)}">פעיל</button><button data-pe="${esc(p.id)}">ערוך</button></div></div>`).join('') || '<p class="muted" style="margin-top:0">הוסיפו את הגלאי וההגדרות שלכם. כל חפירה ומסלול יירשמו עם הפרופיל הפעיל, ויומן האותות יופרד לפיו.</p>'}<button class="pri" id="pAdd">＋ פרופיל גלאי</button></div>`;
 }
+const DETECTORS = {
+  'Minelab':['Equinox 600','Equinox 700','Equinox 800','Equinox 900','Vanquish 340','Vanquish 440','Vanquish 540','X-Terra Pro','X-Terra Elite','Manticore','CTX 3030','GPX 6000','Go-Find'],
+  'Nokta':['Simplex+','Simplex Ultra','Legend','Double Score','Anfibio','Score'],
+  'XP':['Deus','Deus II','ORX'],
+  'Garrett':['ACE 300','ACE 400','AT Pro','AT Max','Apex','Vortex'],
+  'Fisher':['F22','F44','F75'],
+  'Quest':['Q20','Q35','X10 Pro'],
+  'Teknetics':['T2','Eurotek'],
+  'Makro':['Racer 2','Kruzer']
+};
+const PROGRAMS = ['כל המתכות (All Metal)','מטבעות / פארק','שדה (Field)','חוף (Beach)','מים / צלילה','תכשיטים','שרידים (Relic)','זהב (Gold)','מותאם אישית'];
+const SENS = ['נמוכה','בינונית','גבוהה','מקסימלית','אוטומטית'];
+const DISC = ['ללא — כל המתכות','נמוכה (מסנן ברזל קל)','בינונית','גבוהה (מטבעות בלבד)'];
+const COILS = ['6″','8″','9×5″','10″','10×5.5″','11″','11×7″','12×10″','13″','15″'];
+const SWEEPS = [0.6,0.8,1.0,1.2,1.5,1.8,2.0];
+const selHtml = (id, opts, val, other) => { const has = !val || opts.includes(val); return `<select id="${id}">${opts.map(o => `<option${o === val ? ' selected' : ''}>${esc(o)}</option>`).join('')}${other ? `<option value="__o"${!has ? ' selected' : ''}>אחר…</option>` : ''}</select>${other ? `<input id="${id}O" placeholder="הקלידו" value="${!has ? esc(val) : ''}" style="margin-top:6px"${has ? ' hidden' : ''}>` : ''}`; };
+const selVal = id => { const s = $('#' + id); return s.value === '__o' ? ($('#' + id + 'O').value.trim()) : s.value; };
 function profileForm(p) {
   p = p || {};
+  const allModels = Object.entries(DETECTORS).flatMap(([b, ms]) => ms.map(m => b + ' ' + m));
+  const known = !p.model || allModels.includes(p.model);
   openSheet(`<h2>${p.id ? 'עריכת פרופיל' : 'פרופיל גלאי חדש'}</h2>
-    <label for="prN">שם קצר</label><input id="prN" value="${esc(p.name || '')}" placeholder="למשל: הגלאי שלי — חוף">
-    <div class="grid2"><div><label for="prM">דגם</label><input id="prM" value="${esc(p.model || '')}" placeholder="למשל: Equinox 800"></div><div><label for="prP">תוכנית / מצב</label><input id="prP" value="${esc(p.program || '')}" placeholder="Park 1 / Beach"></div></div>
-    <div class="grid2"><div><label for="prS">רגישות</label><input id="prS" value="${esc(p.sens || '')}" inputmode="numeric"></div><div><label for="prD">הפרדה</label><input id="prD" value="${esc(p.disc || '')}"></div></div>
-    <div class="grid2"><div><label for="prC">קוטר סליל (אינץ׳)</label><input id="prC" type="number" inputmode="decimal" value="${esc(p.coil || '')}"></div><div><label for="prW">רוחב סריקה (מ׳)</label><input id="prW" type="number" inputmode="decimal" step="0.1" value="${esc(p.sweep || 1.2)}"></div></div>
-    <p class="muted">רוחב סריקה = כמה רחב כל מעבר של הנפת הגלאי. משמש למפת הכיסוי.</p>
+    <label for="prM">דגם</label><select id="prM"><option value="">בחרו דגם…</option>${Object.entries(DETECTORS).map(([b, ms]) => `<optgroup label="${esc(b)}">${ms.map(m => { const v = b + ' ' + m; return `<option${v === p.model ? ' selected' : ''}>${esc(v)}</option>`; }).join('')}</optgroup>`).join('')}<option value="__o"${!known ? ' selected' : ''}>אחר…</option></select>
+    <input id="prMO" placeholder="דגם הגלאי" value="${!known ? esc(p.model) : ''}" style="margin-top:6px"${known ? ' hidden' : ''}>
+    <label for="prP">תוכנית / מצב</label>${selHtml('prP', PROGRAMS, p.program || PROGRAMS[1], true)}
+    <div class="grid2"><div><label for="prS">רגישות</label>${selHtml('prS', SENS, p.sens || 'גבוהה', true)}</div><div><label for="prD">הפרדה</label>${selHtml('prD', DISC, p.disc || DISC[1], true)}</div></div>
+    <div class="grid2"><div><label for="prC">סליל</label>${selHtml('prC', COILS, p.coil || '11″', true)}</div><div><label for="prW">רוחב סריקה</label><select id="prW">${SWEEPS.map(w => `<option value="${w}"${w === (+p.sweep || 1.2) ? ' selected' : ''}>${w} מ׳</option>`).join('')}</select></div></div>
+    <p class="muted">רוחב סריקה = כמה רחב כל מעבר בהנפת הגלאי. קובע את מפת הכיסוי.</p>
+    <label for="prN">שם לפרופיל (לא חובה)</label><input id="prN" value="${esc(p.name || '')}" placeholder="למשל: חוף — רגישות גבוהה">
     <div class="row" style="margin-top:12px"><button class="pri" id="prOk">שמור</button>${p.id ? '<button class="dng" id="prDel">מחק</button>' : ''}<button id="prX">ביטול</button></div>`);
+  ['prM','prP','prS','prD','prC'].forEach(id => { const s = $('#' + id), o = $('#' + id + 'O'); if (o) s.onchange = () => { o.hidden = s.value !== '__o'; if (!o.hidden) o.focus(); }; });
   $('#prX').onclick = closeSheet;
   if ($('#prDel')) $('#prDel').onclick = async () => { await setMeta('profiles', profiles().filter(x => x.id !== p.id)); if (D.meta.activeProfile === p.id) await setMeta('activeProfile', null); closeSheet(); renderMore(); };
   $('#prOk').onclick = async () => {
-    const o = {id:p.id || uid(), name:$('#prN').value.trim() || $('#prM').value.trim() || 'הגלאי שלי', model:$('#prM').value.trim(), program:$('#prP').value.trim(), sens:$('#prS').value.trim(), disc:$('#prD').value.trim(), coil:$('#prC').value, sweep:Math.min(5, Math.max(0.3, +$('#prW').value || 1.2))};
+    const model = selVal('prM'), program = selVal('prP');
+    if (!model) return toast('בחרו דגם');
+    const o = {id:p.id || uid(), model, program, sens:selVal('prS'), disc:selVal('prD'), coil:selVal('prC'), sweep:+$('#prW').value || 1.2};
+    o.name = $('#prN').value.trim() || `${model.split(' ').slice(1).join(' ') || model} · ${program.split(' (')[0]}`;
     await setMeta('profiles', profiles().filter(x => x.id !== o.id).concat(o)); if (!D.meta.activeProfile) await setMeta('activeProfile', o.id);
     closeSheet(); renderMore(); renderHome(); toast('הפרופיל נשמר');
   };
