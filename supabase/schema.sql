@@ -1,0 +1,124 @@
+-- יומן גלאי — מבנה מסד הנתונים והרשאות (Supabase)
+-- מריצים פעם אחת: Supabase → SQL Editor → New query → מדביקים את כל הקובץ → Run
+
+-- 1. סנכרון פרטי: כל משתמש רואה ומשנה רק את הרשומות שלו
+create table if not exists public.items (
+  owner uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  store text not null check (store in ('sites','pois','finds','tracks','zones')),
+  id text not null,
+  data jsonb not null default '{}'::jsonb,
+  photo_path text,
+  deleted boolean not null default false,
+  updated bigint not null,
+  primary key (owner, store, id)
+);
+alter table public.items enable row level security;
+drop policy if exists items_owner on public.items;
+create policy items_owner on public.items
+  for all to authenticated
+  using (owner = auth.uid())
+  with check (owner = auth.uid());
+
+-- 2. קבוצות חברים
+create table if not exists public.groups (
+  id uuid primary key default gen_random_uuid(),
+  name text not null check (char_length(name) between 1 and 60),
+  owner uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  join_code text not null unique default substr(md5(random()::text || clock_timestamp()::text), 1, 10),
+  created_at timestamptz not null default now()
+);
+create table if not exists public.group_members (
+  group_id uuid not null references public.groups(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  display_name text,
+  joined_at timestamptz not null default now(),
+  primary key (group_id, user_id)
+);
+alter table public.groups enable row level security;
+alter table public.group_members enable row level security;
+
+create or replace function public.is_member(gid uuid)
+returns boolean language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.group_members where group_id = gid and user_id = auth.uid());
+$$;
+revoke all on function public.is_member(uuid) from public;
+grant execute on function public.is_member(uuid) to authenticated;
+
+drop policy if exists groups_select on public.groups;
+create policy groups_select on public.groups for select to authenticated using (public.is_member(id) or owner = auth.uid());
+drop policy if exists groups_insert on public.groups;
+create policy groups_insert on public.groups for insert to authenticated with check (owner = auth.uid());
+drop policy if exists groups_owner_change on public.groups;
+create policy groups_owner_change on public.groups for update to authenticated using (owner = auth.uid()) with check (owner = auth.uid());
+drop policy if exists groups_owner_delete on public.groups;
+create policy groups_owner_delete on public.groups for delete to authenticated using (owner = auth.uid());
+
+drop policy if exists members_select on public.group_members;
+create policy members_select on public.group_members for select to authenticated using (public.is_member(group_id));
+drop policy if exists members_leave on public.group_members;
+create policy members_leave on public.group_members for delete to authenticated
+  using (user_id = auth.uid() or exists (select 1 from public.groups g where g.id = group_id and g.owner = auth.uid()));
+
+-- יוצר הקבוצה מצטרף אליה אוטומטית
+create or replace function public.add_owner_member()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  insert into public.group_members (group_id, user_id, display_name)
+  values (new.id, new.owner, coalesce(auth.jwt() -> 'user_metadata' ->> 'full_name', auth.jwt() ->> 'email'))
+  on conflict do nothing;
+  return new;
+end $$;
+drop trigger if exists groups_add_owner on public.groups;
+create trigger groups_add_owner after insert on public.groups for each row execute function public.add_owner_member();
+
+-- הצטרפות לקבוצה רק עם קוד הזמנה
+create or replace function public.join_group(code text)
+returns public.groups language plpgsql security definer set search_path = public as $$
+declare g public.groups;
+begin
+  if auth.uid() is null then raise exception 'not signed in'; end if;
+  select * into g from public.groups where join_code = lower(trim(code));
+  if g.id is null then raise exception 'invalid code'; end if;
+  insert into public.group_members (group_id, user_id, display_name)
+  values (g.id, auth.uid(), coalesce(auth.jwt() -> 'user_metadata' ->> 'full_name', auth.jwt() ->> 'email'))
+  on conflict do nothing;
+  return g;
+end $$;
+revoke all on function public.join_group(text) from public;
+grant execute on function public.join_group(text) to authenticated;
+
+-- 3. תוכן משותף לקבוצה (ממצאים עם מיקום מעוגל, אתרים, נקודות ואזורים)
+create table if not exists public.shared (
+  id uuid primary key default gen_random_uuid(),
+  group_id uuid not null references public.groups(id) on delete cascade,
+  owner uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  kind text not null check (kind in ('find','site','poi','zone')),
+  data jsonb not null,
+  photo_path text,
+  created_at timestamptz not null default now()
+);
+alter table public.shared enable row level security;
+drop policy if exists shared_select on public.shared;
+create policy shared_select on public.shared for select to authenticated using (public.is_member(group_id));
+drop policy if exists shared_insert on public.shared;
+create policy shared_insert on public.shared for insert to authenticated with check (owner = auth.uid() and public.is_member(group_id));
+drop policy if exists shared_delete on public.shared;
+create policy shared_delete on public.shared for delete to authenticated using (owner = auth.uid());
+
+-- 4. תמונות: דלי פרטי. <user-id>/... רק לבעלים, groups/<group-id>/... לחברי הקבוצה
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('photos', 'photos', false, 5242880, array['image/jpeg','image/png','image/webp'])
+on conflict (id) do nothing;
+
+drop policy if exists photos_own on storage.objects;
+create policy photos_own on storage.objects for all to authenticated
+  using (bucket_id = 'photos' and (storage.foldername(name))[1] = auth.uid()::text)
+  with check (bucket_id = 'photos' and (storage.foldername(name))[1] = auth.uid()::text);
+drop policy if exists photos_group_read on storage.objects;
+create policy photos_group_read on storage.objects for select to authenticated
+  using (bucket_id = 'photos' and (storage.foldername(name))[1] = 'groups'
+         and public.is_member(((storage.foldername(name))[2])::uuid));
+drop policy if exists photos_group_write on storage.objects;
+create policy photos_group_write on storage.objects for insert to authenticated
+  with check (bucket_id = 'photos' and (storage.foldername(name))[1] = 'groups'
+              and public.is_member(((storage.foldername(name))[2])::uuid));

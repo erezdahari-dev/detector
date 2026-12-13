@@ -1,6 +1,10 @@
-// הגדרות האפליקציה. כדי לחבר את שכבת העתיקות של GovMap:
-// מדביקים בין הגרשיים את המפתח (TOKEN) שקיבלתם מ-GovMap לדומיין erezdahari-dev.github.io
+// הגדרות האפליקציה. כל הערכים כאן ציבוריים מעצם הגדרתם (הם מגיעים לדפדפן של כל משתמש).
+// לעולם לא להכניס לכאן סיסמאות, Client Secret או את מפתח ה-service_role של Supabase.
 window.APP_CONFIG = {
+  // GovMap: המפתח (TOKEN) שקיבלתם לדומיין erezdahari-dev.github.io
   govmapToken: '',
-  antiquitiesLayer: '246737'
+  antiquitiesLayer: '246737',
+  // Supabase: Project Settings → API → Project URL ו-anon public key
+  supabaseUrl: '',
+  supabaseAnonKey: ''
 };

@@ -125,6 +125,7 @@ h2.sec{font-size:18px;margin:6px 0 10px}
 <script src="config.js"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/proj4js/2.9.0/proj4.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
 <script>
 {
@@ -151,8 +152,12 @@ const openDb = () => new Promise((res, rej) => {
   r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
 });
 const tx = (s, mode, fn) => new Promise((res, rej) => { const t = dbh.transaction(s, mode); const st = t.objectStore(s); const out = fn(st); t.oncomplete = () => res(out && out.result); t.onerror = () => rej(t.error); });
-const put = (s, o) => tx(s, 'readwrite', st => st.put(o));
-const del = (s, id) => tx(s, 'readwrite', st => st.delete(id));
+const SYNCED = ['sites','pois','finds','tracks','zones'];
+let seeding = false;
+const rawPut = (s, o) => tx(s, 'readwrite', st => st.put(o));
+const put = async (s, o, fromServer) => { if (SYNCED.includes(s) && !fromServer) o.updated = Date.now(); const r = await rawPut(s, o); if (SYNCED.includes(s) && !fromServer && !seeding) queueSync(s, o.id); return r; };
+const rawDel = (s, id) => tx(s, 'readwrite', st => st.delete(id));
+const del = async (s, id, fromServer) => { const r = await rawDel(s, id); if (SYNCED.includes(s) && !fromServer) queueSync(s, id); return r; };
 const all = s => tx(s, 'readonly', st => st.getAll());
 const D = {sites:[], pois:[], finds:[], tracks:[], zones:[], meta:{}};
 async function loadAll() { for (const s of STORES.slice(0, 5)) D[s] = await all(s); const m = await all('meta'); D.meta = Object.fromEntries(m.map(x => [x.id, x.v])); }
@@ -456,12 +461,13 @@ function showFind(id) {
     <p><span class="chip${f.cat === OLD ? ' old' : ''}">${esc(f.cat)}</span><span class="chip">${esc(f.metal)}</span></p>
     <p class="muted">${fmtDate(f.ts)}${site ? ' · ' + esc(site.name) : ''}${f.vdi != null ? ' · VDI ' + esc(f.vdi) : ''}${f.depth != null ? ' · ' + esc(f.depth) + ' ס״מ' : ''}</p>
     ${f.notes ? `<p>${esc(f.notes)}</p>` : ''}
-    <div class="row"><button class="acc" id="sh">שתף</button><button id="go">במפה</button><button id="ed">ערוך</button><button class="dng" id="dl">מחק</button><button id="cl">סגור</button></div>`);
+    <div class="row"><button class="acc" id="sh">שתף</button>${sb && me ? '<button id="shg">שתף לקבוצה</button>' : ''}<button id="go">במפה</button><button id="ed">ערוך</button><button class="dng" id="dl">מחק</button><button id="cl">סגור</button></div>`);
   $('#cl').onclick = closeSheet;
   $('#go').onclick = () => { closeSheet(); show('map'); map.setView([f.lat, f.lng], 19); };
   $('#ed').onclick = () => findForm(f);
   $('#dl').onclick = () => removeItem('finds', f.id, 'למחוק את הממצא?');
   $('#sh').onclick = () => shareFind(f);
+  if ($('#shg')) $('#shg').onclick = () => shareFindToGroup(f);
 }
 function renderFinds() {
   const list = [...D.finds].sort((a, b) => b.ts - a.ts);
@@ -629,7 +635,7 @@ function renderStats() {
 
 /* ---------- more ---------- */
 function renderMore() {
-  $('#v-more').innerHTML = `<h2 class="sec">אתרים</h2>
+  $('#v-more').innerHTML = cloudHtml() + `<h2 class="sec">אתרים</h2>
     ${D.sites.map(s => `<div class="card"><h3>${esc(s.name)}</h3><p class="muted">${esc(s.notes || '')}</p><div class="row">
       <button data-a="go" data-id="${esc(s.id)}">פתח במפה</button><a href="${waze(s.lat, s.lng)}" target="_blank" rel="noopener"><button class="acc">ניווט בווייז</button></a><button data-a="del" data-id="${esc(s.id)}">מחק</button></div></div>`).join('')}
     <h2 class="sec">שיתוף עם חברים</h2>
@@ -656,8 +662,160 @@ function renderMore() {
   $('#xSites').onclick = () => exportAll(true);
   $('#xAll').onclick = () => exportAll(false);
   $('#xImp').onclick = () => $('#importFile').click();
+  bindCloud();
 }
 
+
+
+/* ---------- cloud sync & groups (Supabase) ---------- */
+let sb = null, me = null, myGroups = [], syncing = false, flushTimer = null;
+const sbCfg = () => window.APP_CONFIG || {};
+function queueSync(store, id) {
+  if (!sb) return;
+  const ob = D.meta.outbox || [];
+  if (!ob.some(x => x.s === store && x.id === id)) ob.push({s:store, id});
+  setMeta('outbox', ob);
+  clearTimeout(flushTimer); flushTimer = setTimeout(flush, 1500);
+}
+const plain = o => { const c = {...o}; delete c.photo; return c; };
+async function flush() {
+  if (!sb || !me || syncing || !navigator.onLine) return;
+  syncing = true;
+  try {
+    let ob = [...(D.meta.outbox || [])];
+    for (const e of ob) {
+      const o = D[e.s].find(x => x.id === e.id);
+      let row;
+      if (!o) row = {store:e.s, id:e.id, data:{}, deleted:true, updated:Date.now()};
+      else {
+        if (e.s === 'finds' && o.photo && !o.photo_path) {
+          const path = `${me.id}/${o.id}.jpg`;
+          const {error} = await sb.storage.from('photos').upload(path, o.photo, {upsert:true, contentType:'image/jpeg'});
+          if (error) throw error;
+          o.photo_path = path; await rawPut('finds', o);
+        }
+        row = {store:e.s, id:o.id, data:plain(o), photo_path:o.photo_path || null, deleted:false, updated:o.updated || Date.now()};
+      }
+      const {error} = await sb.from('items').upsert(row);
+      if (error) throw error;
+      ob = (D.meta.outbox || []).filter(x => !(x.s === e.s && x.id === e.id));
+      await setMeta('outbox', ob);
+    }
+    await setMeta('lastSync', Date.now());
+  } catch (err) { console.warn('sync', err); }
+  finally { syncing = false; }
+}
+const sameSpot = (a, b) => a.name === b.name && Math.abs(a.lat - b.lat) < 1e-5 && Math.abs(a.lng - b.lng) < 1e-5;
+async function pull() {
+  let from = 0, rows = [];
+  for (;;) { const {data, error} = await sb.from('items').select('*').range(from, from + 499); if (error) throw error; rows = rows.concat(data); if (data.length < 500) break; from += 500; }
+  const seen = new Set(rows.map(r => r.store + ':' + r.id));
+  for (const r of rows) {
+    const list = D[r.store], local = list.find(x => x.id === r.id);
+    if (r.deleted) { if (local && (local.updated || 0) <= r.updated) { await rawDel(r.store, r.id); D[r.store] = list.filter(x => x.id !== r.id); } continue; }
+    if (local && (local.updated || 0) >= r.updated) continue;
+    if (!local && r.store !== 'finds' && r.store !== 'tracks' && list.some(x => sameSpot(x, r.data))) continue;
+    const o = {...r.data, photo_path:r.photo_path || undefined, updated:r.updated};
+    if (r.store === 'finds') { if (local?.photo) o.photo = local.photo; else if (r.photo_path) { const {data} = await sb.storage.from('photos').download(r.photo_path); if (data) o.photo = data; } urls.delete(o.id); }
+    await rawPut(r.store, o); D[r.store] = list.filter(x => x.id !== o.id).concat(o);
+  }
+  for (const s of SYNCED) for (const o of D[s]) if (!seen.has(s + ':' + o.id)) queueSync(s, o.id);
+}
+async function fullSync(manual) {
+  if (!sb || !me) return;
+  try { await flush(); await pull(); await flush(); await loadGroups(); renderSites(); drawMap(); renderAll(); if (manual) toast('הסנכרון הושלם'); }
+  catch (e) { if (manual) toast('הסנכרון נכשל: ' + (e.message || e), 4000); console.warn(e); }
+}
+async function loadGroups() { if (!sb || !me) return; const {data} = await sb.from('groups').select('*').order('created_at'); myGroups = data || []; }
+async function initSb() {
+  const c = sbCfg(); if (!c.supabaseUrl || !c.supabaseAnonKey || !window.supabase) return;
+  sb = window.supabase.createClient(c.supabaseUrl, c.supabaseAnonKey, {auth:{persistSession:true, detectSessionInUrl:true, flowType:'pkce'}});
+  const {data} = await sb.auth.getSession(); me = data.session?.user || null;
+  sb.auth.onAuthStateChange((_e, s) => { const was = me?.id; me = s?.user || null; if (me && me.id !== was) fullSync(); renderMore(); });
+  window.addEventListener('online', () => flush());
+  if (me) fullSync(); renderMore();
+}
+const signIn = () => sb.auth.signInWithOAuth({provider:'google', options:{redirectTo:location.origin + location.pathname}});
+async function signOut() { if (!(await ask('להתנתק? הנתונים יישארו בטלפון.', 'התנתק', 'pri'))) return; await sb.auth.signOut(); me = null; myGroups = []; renderMore(); }
+const myName = () => me?.user_metadata?.full_name || me?.email || 'חבר';
+function pickGroup(title) {
+  return new Promise(r => {
+    if (!myGroups.length) { toast('אין עדיין קבוצות. יוצרים קבוצה במסך "עוד".'); return r(null); }
+    openSheet(`<h2>${esc(title)}</h2><label for="gSel">קבוצה</label><select id="gSel">${myGroups.map(g => `<option value="${esc(g.id)}">${esc(g.name)}</option>`).join('')}</select><div class="row" style="margin-top:12px"><button class="pri" id="gOk">שתף</button><button id="gNo">ביטול</button></div>`);
+    $('#gOk').onclick = () => { const v = $('#gSel').value; closeSheet(); r(v); }; $('#gNo').onclick = () => { closeSheet(); r(null); };
+  });
+}
+async function shareFindToGroup(f) {
+  const gid = await pickGroup('שיתוף הממצא לקבוצה'); if (!gid) return;
+  try {
+    let photo_path = null;
+    if (f.photo) { photo_path = `groups/${gid}/${f.id}.jpg`; const {error} = await sb.storage.from('photos').upload(photo_path, f.photo, {upsert:true, contentType:'image/jpeg'}); if (error) throw error; }
+    const site = D.sites.find(s => s.id === f.siteId);
+    const data = {title:f.title, cat:f.cat, metal:f.metal, vdi:f.vdi, depth:f.depth, ts:f.ts, site:site?.name || '', by:myName(), lat:Math.round(f.lat * 1000) / 1000, lng:Math.round(f.lng * 1000) / 1000};
+    const {error} = await sb.from('shared').insert({group_id:gid, kind:'find', data, photo_path}); if (error) throw error;
+    toast('שותף לקבוצה. המיקום עוגל לכ־100 מטר.');
+  } catch (e) { toast('השיתוף נכשל: ' + (e.message || e), 4000); }
+}
+async function sharePlaces() {
+  const gid = await pickGroup('שיתוף האתרים, הנקודות והאזורים האסורים'); if (!gid) return;
+  const rows = [...D.sites.map(o => ({kind:'site', o})), ...D.pois.map(o => ({kind:'poi', o})), ...D.zones.map(o => ({kind:'zone', o}))]
+    .map(({kind, o}) => ({group_id:gid, kind, data:{...plain(o), by:myName()}}));
+  const {error} = await sb.from('shared').insert(rows);
+  toast(error ? 'השיתוף נכשל: ' + error.message : `שותפו ${rows.length} פריטים`);
+}
+async function importPlaces(gid) {
+  const {data, error} = await sb.from('shared').select('kind,data').eq('group_id', gid).in('kind', ['site','poi','zone']);
+  if (error) return toast('הייבוא נכשל: ' + error.message);
+  let n = 0; const map = {site:'sites', poi:'pois', zone:'zones'};
+  for (const r of data) { const s = map[r.kind], o = {...r.data}; delete o.by; delete o.updated; if (D[s].some(x => x.id === o.id || sameSpot(x, o))) continue; await put(s, o); D[s].push(o); n++; }
+  renderSites(); drawMap(); renderAll(); toast(`יובאו ${n} פריטים חדשים`);
+}
+async function showGroupFeed(g) {
+  openSheet(`<h2>${esc(g.name)}</h2><p class="muted">טוען…</p>`);
+  const [{data:items}, {data:members}] = await Promise.all([
+    sb.from('shared').select('*').eq('group_id', g.id).eq('kind', 'find').order('created_at', {ascending:false}).limit(100),
+    sb.from('group_members').select('display_name').eq('group_id', g.id)]);
+  const paths = (items || []).filter(i => i.photo_path).map(i => i.photo_path);
+  const signed = {};
+  if (paths.length) { const {data} = await sb.storage.from('photos').createSignedUrls(paths, 3600); (data || []).forEach(s => { if (s.signedUrl) signed[s.path] = s.signedUrl; }); }
+  const isOwner = g.owner === me.id;
+  $('#sheetBody').innerHTML = `<h2>${esc(g.name)}</h2>
+    <p class="muted">חברים: ${(members || []).map(m => esc(m.display_name || 'חבר')).join(', ')}</p>
+    ${isOwner ? `<div class="card"><b>קוד הצטרפות:</b> <span id="jc">${esc(g.join_code)}</span><div class="row" style="margin-top:8px"><button id="jcCopy">העתק הזמנה</button></div><p class="muted">רק מי שיש לו את הקוד יכול להצטרף.</p></div>` : ''}
+    <div class="row" style="margin-bottom:10px"><button id="gImp">ייבא אתרים ונקודות</button><button id="gLeave">${isOwner ? 'מחק קבוצה' : 'עזוב קבוצה'}</button><button id="gCl">סגור</button></div>
+    ${(items || []).length ? items.map(i => { const d = i.data || {}; const u = i.photo_path && signed[i.photo_path];
+      return `<div class="card find">${u ? `<img src="${esc(u)}" alt="">` : '<div class="ph">🪙</div>'}<div><h3>${esc(d.title || d.cat)}</h3><div><span class="chip">${esc(d.cat)}</span>${d.vdi != null ? `<span class="chip">VDI ${esc(d.vdi)}</span>` : ''}</div><div class="muted">${esc(d.by)} · ${d.site ? esc(d.site) + ' · ' : ''}${fmtDate(d.ts)}</div></div></div>`; }).join('') : '<p class="muted">עדיין אין ממצאים משותפים.</p>'}`;
+  $('#gCl').onclick = closeSheet;
+  $('#gImp').onclick = () => importPlaces(g.id);
+  if (isOwner) $('#jcCopy').onclick = () => copy(`הצטרפו לקבוצת "${g.name}" ביומן גלאי 🔎\nhttps://erezdahari-dev.github.io/detector/\nבמסך "עוד" → הצטרפות לקבוצה, קוד: ${g.join_code}`);
+  $('#gLeave').onclick = async () => {
+    if (!(await ask(isOwner ? 'למחוק את הקבוצה וכל מה ששותף בה?' : 'לעזוב את הקבוצה?', isOwner ? 'מחק' : 'עזוב'))) return;
+    const {error} = isOwner ? await sb.from('groups').delete().eq('id', g.id) : await sb.from('group_members').delete().eq('group_id', g.id).eq('user_id', me.id);
+    if (error) return toast(error.message); await loadGroups(); renderMore();
+  };
+}
+function cloudHtml() {
+  if (!sb) return '';
+  if (!me) return `<h2 class="sec">חשבון ושיתוף</h2><div class="card"><p style="margin-top:0">התחברו כדי לגבות את הנתונים לענן, לסנכרן בין מכשירים ולשתף ממצאים עם קבוצת חברים.</p><button class="pri" id="cIn">התחברות עם Google</button><p class="muted">הנתונים נשמרים בשרת באירופה. כל משתמש רואה רק את הנתונים שלו ואת מה שחברים שיתפו בקבוצה משותפת.</p></div>`;
+  const pend = (D.meta.outbox || []).length;
+  return `<h2 class="sec">חשבון ושיתוף</h2><div class="card"><b>${esc(myName())}</b><div class="muted">${D.meta.lastSync ? 'סונכרן לאחרונה: ' + fmtDate(D.meta.lastSync) : 'עוד לא סונכרן'}${pend ? ` · ${pend} ממתינים לשליחה` : ''}</div>
+    <div class="row" style="margin-top:8px"><button id="cSync">סנכרן עכשיו</button><button id="cOut">התנתק</button></div></div>
+    <div class="card"><h3>הקבוצות שלי</h3>${myGroups.map(g => `<button data-g="${esc(g.id)}" style="width:100%;margin-bottom:6px;text-align:start">👥 ${esc(g.name)}</button>`).join('') || '<p class="muted">אין עדיין קבוצות.</p>'}
+      <label for="ngName">קבוצה חדשה</label><div class="row"><input id="ngName" placeholder="למשל: חברים מהשרון" style="flex:1"><button class="pri" id="ngOk">צור</button></div>
+      <label for="jgCode">הצטרפות לקבוצה עם קוד</label><div class="row"><input id="jgCode" placeholder="קוד מהחבר" style="flex:1" autocapitalize="off"><button id="jgOk">הצטרף</button></div>
+      ${myGroups.length ? '<button class="acc" id="shPl" style="margin-top:10px">שתף את האתרים והנקודות שלי לקבוצה</button>' : ''}</div>`;
+}
+function bindCloud() {
+  if (!sb) return;
+  const q = s => document.querySelector('#v-more ' + s);
+  if (!me) { q('#cIn').onclick = signIn; return; }
+  q('#cSync').onclick = () => fullSync(true);
+  q('#cOut').onclick = signOut;
+  document.querySelectorAll('#v-more button[data-g]').forEach(b => b.onclick = () => showGroupFeed(myGroups.find(g => g.id === b.dataset.g)));
+  q('#ngOk').onclick = async () => { const name = q('#ngName').value.trim(); if (!name) return toast('צריך שם לקבוצה'); const {error} = await sb.from('groups').insert({name}); if (error) return toast(error.message); await loadGroups(); renderMore(); toast('הקבוצה נוצרה. פתחו אותה כדי לקבל קוד הזמנה.'); };
+  q('#jgOk').onclick = async () => { const code = q('#jgCode').value.trim(); if (!code) return toast('צריך קוד'); const {error} = await sb.rpc('join_group', {code}); if (error) return toast(error.message.includes('invalid') ? 'הקוד לא נמצא' : error.message); await loadGroups(); renderMore(); toast('הצטרפת לקבוצה'); };
+  const sp = q('#shPl'); if (sp) sp.onclick = sharePlaces;
+}
 
 /* ---------- GovMap antiquities ---------- */
 const CFG = window.APP_CONFIG || {};
@@ -712,10 +870,11 @@ $('#nav').onclick = e => { const b = e.target.closest('button'); if (b) show(b.d
 function renderAll() { renderFinds(); renderTracks(); renderStats(); renderMore(); }
 
 (async () => {
-  try { dbh = await openDb(); await loadAll(); await seed(); await seed2(); await seed3(); await seed4(); await seed5(); }
+  try { dbh = await openDb(); await loadAll(); seeding = true; await seed(); await seed2(); await seed3(); await seed4(); await seed5(); seeding = false; }
   catch (e) { toast('האחסון בטלפון לא זמין: ' + e.message, 5000); return; }
   try { navigator.storage?.persist?.(); } catch {}
   renderSites(); goSite(); drawMap(); renderAll(); startGps();
+  initSb().catch(e => console.warn('supabase', e));
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
 }

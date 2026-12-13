@@ -34,3 +34,17 @@
 1. מבקשים ב־GovMap, בתפריט ניהול API, מפתח לדומיין `erezdahari-dev.github.io` ומחכים לאישור.
 2. כאן במאגר פותחים את הקובץ `config.js`, לוחצים על העיפרון ומדביקים את המפתח בין הגרשיים של `govmapToken`. אחר כך **Commit changes**.
 3. אחרי דקה או שתיים כפתור 🏛 באפליקציה מציג את אתרי העתיקות. בזמן שה־GPS פועל, האפליקציה גם בודקת כל 30 שניות אם אתם בתוך אתר מוכרז.
+
+## גיבוי לענן, כניסה עם Google ושיתוף בקבוצות (Supabase)
+**מה נשמר איפה:** הנתונים נשמרים קודם בטלפון, וכשיש חיבור הם מסונכרנים לטבלה פרטית ב־Supabase. כללי RLS מבטיחים שכל משתמש רואה רק את הרשומות שלו. בקבוצה רואים רק מה שחבר שיתף במפורש, וממצא משותף מוצג עם מיקום מעוגל לכ־100 מטר. התמונות נשמרות בדלי פרטי.
+
+**הקמה (פעם אחת):**
+1. ב־Supabase: פרויקט חדש באזור Central EU (Frankfurt).
+2. **SQL Editor → New query:** מדביקים את כל התוכן של `supabase/schema.sql` ולוחצים **Run**.
+3. **Authentication → URL Configuration:** ב־Site URL מזינים `https://erezdahari-dev.github.io/detector/`, וב־Redirect URLs מוסיפים את אותה כתובת.
+4. **Authentication → Providers → Google:** מעתיקים את ה־Callback URL שמופיע שם.
+5. ב־Google Cloud Console: **OAuth client ID** מסוג Web application. ב־Authorized redirect URIs מדביקים את ה־Callback URL מסעיף 4, וב־Authorized JavaScript origins מוסיפים `https://erezdahari-dev.github.io`.
+6. בחזרה ב־Supabase, באותו מסך של Google: מדביקים את ה־Client ID ואת ה־Client Secret, מפעילים את Enable ושומרים.
+7. **Project Settings → API:** מעתיקים את Project URL ואת מפתח **anon public** לקובץ `config.js` כאן במאגר.
+
+⚠️ את מפתח ה־**service_role** לא מכניסים לקובץ אף פעם. הוא עוקף את כל ההרשאות.
