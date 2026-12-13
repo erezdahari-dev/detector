@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-akAQwTflD5zvdshVd5q3nV69Ra47Qi4Ie6CNnNsGZ4E=' https://unpkg.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://code.jquery.com https://www.govmap.gov.il https://*.govmap.gov.il; style-src 'self' 'unsafe-inline' https://unpkg.com https://fonts.googleapis.com https://*.govmap.gov.il; font-src https://fonts.gstatic.com data:; img-src 'self' https: data: blob:; media-src 'self' blob:; connect-src 'self' https: wss:; frame-src https://*.govmap.gov.il; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-s0CIV45vhWfiqlpwEcleoKu38UZNUuwAJKZz3Pu1ZEs=' https://unpkg.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://code.jquery.com https://www.govmap.gov.il https://*.govmap.gov.il; style-src 'self' 'unsafe-inline' https://unpkg.com https://fonts.googleapis.com https://*.govmap.gov.il; font-src https://fonts.gstatic.com data:; img-src 'self' https: data: blob:; media-src 'self' blob:; connect-src 'self' https: wss:; frame-src https://*.govmap.gov.il; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ILDetect</title>
 <meta name="theme-color" content="#1f4d3a">
@@ -15,14 +15,14 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#f6f4ee,#121614);--card:light-dark(#fff,#1c2320);--ink:light-dark(#1b211e,#e9eee9);--mute:light-dark(#5d6a63,#9fb0a6);--line:light-dark(#dcd8cc,#2c3631);--green:#1f4d3a;--acc:#d9822b;--red:#c0392b}
+:root{color-scheme:light dark;--bg:light-dark(#f6f4ee,#121614);--card:light-dark(#fff,#1c2320);--ink:light-dark(#1b211e,#e9eee9);--mute:light-dark(#5d6a63,#9fb0a6);--line:light-dark(#dcd8cc,#2c3631);--green:#1f4d3a;--acc:#d9822b;--accB:#b05f17;--red:#c0392b}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 Heebo,system-ui,sans-serif;overflow:hidden}
 button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
 button{cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:0 16px;background:var(--card);border:1px solid var(--line)}
 button.pri{background:var(--green);color:#fff;border-color:var(--green)}
-button.acc{background:var(--acc);color:#fff;border-color:var(--acc)}
+button.acc{background:var(--accB);color:#fff;border-color:var(--accB)}
 button.dng{background:var(--red);color:#fff;border-color:var(--red)}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 input,select,textarea{width:100%;min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
@@ -39,13 +39,13 @@ main{position:relative;overflow:hidden}
 #map{position:absolute;inset:0}
 nav{display:grid;grid-template-columns:repeat(5,1fr);background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
 nav button{border:0;border-radius:0;background:none;font-size:13px;color:var(--mute);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:56px}
-nav button.on{color:var(--green);font-weight:700}
+nav button.on{color:light-dark(var(--green),#8fd9b3);font-weight:700}
 nav b{font-size:20px;line-height:1}
 .fab{position:absolute;z-index:500;display:flex;flex-direction:column;gap:8px;left:12px;bottom:16px}
 .fab button{box-shadow:0 2px 6px #0003;font-weight:500}
 .tools{position:absolute;z-index:500;right:12px;top:12px;display:flex;flex-direction:column;gap:8px}
 .tools button{width:48px;padding:0;font-size:20px;box-shadow:0 2px 6px #0003}
-.tools button.on{background:var(--acc);color:#fff}
+.tools button.on{background:var(--accB);color:#fff}
 .hud{position:absolute;z-index:500;right:72px;left:72px;top:12px;background:var(--card);border-radius:12px;padding:8px 12px;box-shadow:0 2px 6px #0003;display:none;font-size:14px;text-align:center}
 .hud.on{display:block}
 .warn{position:absolute;z-index:600;left:12px;right:12px;bottom:16px;background:var(--red);color:#fff;border-radius:12px;padding:12px;font-weight:500;display:none}
@@ -76,7 +76,7 @@ h2.sec{font-size:18px;margin:6px 0 10px}
 .hero{background:var(--green);color:#fff;border-radius:18px;padding:16px;margin-bottom:12px}
 .hero h2{margin:0 0 2px;font-size:22px}.hero .muted{color:#cfe3d8}
 .hero select{background:#2c6650;color:#fff;border-color:#3d7a62;margin:8px 0}
-.go{width:100%;min-height:56px;font-size:19px;font-weight:700;background:var(--acc);color:#fff;border:0;margin-top:6px}
+.go{width:100%;min-height:56px;font-size:19px;font-weight:700;background:var(--accB);color:#fff;border:0;margin-top:6px}
 .wx{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
 .wx div{background:#ffffff1f;border-radius:12px;padding:8px;text-align:center;font-size:13px}.wx b{display:block;font-size:18px}
 .tip{background:#ffffff26;border-radius:10px;padding:8px 10px;margin-top:8px;font-size:14px}
@@ -377,12 +377,12 @@ function drawMap() {
   }
   for (const p of D.pois) {
     if (p.poly) { L.polygon(p.poly, {color:'#2e86de', weight:2, dashArray:'6 4', fillOpacity:.06}).bindPopup(() => areaPopup(p)).addTo(layers.pois); continue; }
-    L.marker([p.lat, p.lng], {icon:dot('#1f4d3a', 26, POI_ICON[p.type] || '•')})
+    L.marker([p.lat, p.lng], {title:p.name, alt:p.name, icon:dot('#1f4d3a', 26, POI_ICON[p.type] || '•')})
       .bindPopup(`<b>${esc(p.name)}</b><br><span class="muted">${esc(p.type)}</span><br>${esc(p.notes || '')}<br><button data-act="navpoi" data-id="${esc(p.id)}">🧭 נווט</button> <button data-act="delpoi" data-id="${esc(p.id)}">מחק</button>`).addTo(layers.pois);
   }
   for (const f of D.finds) {
     const c = isJunk(f) ? '#7f8c8d' : f.cat === OLD ? '#c0392b' : '#d9822b';
-    L.marker([f.lat, f.lng], {icon:dot(c, 18)}).on('click', () => showFind(f.id)).addTo(layers.finds);
+    L.marker([f.lat, f.lng], {title:f.title || f.cat, alt:f.title || f.cat, icon:dot(c, 18)}).on('click', () => showFind(f.id)).addTo(layers.finds);
   }
   drawHeat();
 }
@@ -443,7 +443,7 @@ function startGps() {
 function onPos(p) {
   pos = {lat:p.coords.latitude, lng:p.coords.longitude, acc:p.coords.accuracy, ts:p.timestamp};
   const ll = [pos.lat, pos.lng];
-  if (!meMarker) { meMarker = L.marker(ll, {icon:dot('#2e86de', 18), zIndexOffset:1000}).addTo(map); accCircle = L.circle(ll, {radius:pos.acc, color:'#2e86de', weight:1, fillOpacity:.08}).addTo(map); }
+  if (!meMarker) { meMarker = L.marker(ll, {title:'המיקום שלי', alt:'המיקום שלי', keyboard:false, icon:dot('#2e86de', 18), zIndexOffset:1000}).addTo(map); accCircle = L.circle(ll, {radius:pos.acc, color:'#2e86de', weight:1, fillOpacity:.08}).addTo(map); }
   else { meMarker.setLatLng(ll); accCircle.setLatLng(ll).setRadius(pos.acc); }
   if (follow) map.panTo(ll);
   checkZones(); checkAntiquities(); if (rec) addTrackPoint(); if (navT) updNav();
@@ -1641,7 +1641,7 @@ async function pollFriends() {
   const {data} = await sb.from('live_locations').select('user_id,display_name,site_name,lat,lng,acc,updated_at').neq('user_id', me.id);
   friends.clearLayers();
   for (const f of data || []) { if (f.lat == null) continue; const mins = Math.round((Date.now() - new Date(f.updated_at)) / 60000);
-    L.marker([f.lat, f.lng], {icon:L.divIcon({className:'', iconSize:[30, 30], iconAnchor:[15, 15], html:`<div style="width:30px;height:30px;border-radius:50%;background:#8e44ad;border:3px solid #fff;box-shadow:0 1px 4px #0006;display:grid;place-items:center;color:#fff;font-weight:700">${esc((f.display_name || '?').trim()[0] || '?')}</div>`})})
+    L.marker([f.lat, f.lng], {title:f.display_name || 'חבר', icon:L.divIcon({className:'', iconSize:[30, 30], iconAnchor:[15, 15], html:`<div style="width:30px;height:30px;border-radius:50%;background:#8e44ad;border:3px solid #fff;box-shadow:0 1px 4px #0006;display:grid;place-items:center;color:#fff;font-weight:700">${esc((f.display_name || '?').trim()[0] || '?')}</div>`})})
       .bindPopup(`<b>${esc(f.display_name || 'חבר')}</b><br>${f.site_name ? esc(f.site_name) + '<br>' : ''}עודכן לפני ${mins} דק׳`).addTo(friends); }
 }
 setInterval(() => { if ($('#v-map').classList.contains('on')) pollFriends(); }, 30000);
