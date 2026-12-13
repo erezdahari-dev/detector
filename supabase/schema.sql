@@ -248,3 +248,51 @@ revoke all on public.reactions, public.comments from anon;
 create index if not exists reactions_shared_idx on public.reactions(shared_id);
 create index if not exists comments_shared_idx on public.comments(shared_id);
 create index if not exists shared_group_idx on public.shared(group_id, created_at desc);
+
+-- 9. גרסה 3: אישורי בעלים (store=permits), מיקום חי וצ'ק־אין, מכסת זיהוי AI
+alter table public.items drop constraint if exists items_store_check;
+alter table public.items add constraint items_store_check check (store in ('sites','pois','finds','tracks','zones','permits'));
+create table if not exists public.live_locations (
+  user_id uuid primary key default auth.uid() references auth.users(id) on delete cascade,
+  display_name text check (char_length(display_name) <= 100), site_name text check (char_length(site_name) <= 100),
+  lat double precision, lng double precision, acc real, updated_at timestamptz not null default now(),
+  sharing boolean not null default false, share_group boolean not null default false);
+alter table public.live_locations enable row level security;
+create or replace function public.shares_group_with(other uuid) returns boolean language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.group_members a join public.group_members b on a.group_id = b.group_id where a.user_id = auth.uid() and b.user_id = other);
+$$;
+revoke all on function public.shares_group_with(uuid) from public, anon;
+grant execute on function public.shares_group_with(uuid) to authenticated;
+create policy live_own on public.live_locations for all to authenticated using (user_id = auth.uid() and public.is_allowed()) with check (user_id = auth.uid() and public.is_allowed());
+create policy live_group on public.live_locations for select to authenticated using (sharing and share_group and updated_at > now() - interval '3 hours' and public.is_allowed() and public.shares_group_with(user_id));
+revoke all on public.live_locations from anon;
+grant select, insert, update, delete on public.live_locations to authenticated;
+create table if not exists public.live_tokens (
+  user_id uuid primary key default auth.uid() references auth.users(id) on delete cascade,
+  token text not null unique check (char_length(token) >= 20), due_at timestamptz);
+alter table public.live_tokens enable row level security;
+create policy tokens_own on public.live_tokens for all to authenticated using (user_id = auth.uid() and public.is_allowed()) with check (user_id = auth.uid() and public.is_allowed());
+revoke all on public.live_tokens from anon;
+grant select, insert, update, delete on public.live_tokens to authenticated;
+create or replace function public.watch_location(t text)
+returns table (display_name text, site_name text, lat double precision, lng double precision, acc real, updated_at timestamptz, due_at timestamptz)
+language sql stable security definer set search_path = public as $$
+  select l.display_name, l.site_name, l.lat, l.lng, l.acc, l.updated_at, k.due_at
+  from public.live_tokens k join public.live_locations l on l.user_id = k.user_id where k.token = t and char_length(t) >= 20 and l.sharing;
+$$;
+revoke all on function public.watch_location(text) from public;
+grant execute on function public.watch_location(text) to anon, authenticated;
+create table if not exists public.ai_usage (user_id uuid not null references auth.users(id) on delete cascade, day date not null default current_date, n int not null default 0, primary key (user_id, day));
+alter table public.ai_usage enable row level security;
+revoke all on public.ai_usage from anon, authenticated;
+create or replace function public.bump_ai_usage() returns int language plpgsql security definer set search_path = public as $$
+declare c int;
+begin
+  if auth.uid() is null or not public.is_allowed() then raise exception 'not allowed'; end if;
+  insert into public.ai_usage (user_id, day, n) values (auth.uid(), current_date, 1)
+  on conflict (user_id, day) do update set n = public.ai_usage.n + 1 returning n into c;
+  return c;
+end $$;
+revoke all on function public.bump_ai_usage() from public, anon;
+grant execute on function public.bump_ai_usage() to authenticated;
+-- פונקציית הזיהוי: supabase/functions/identify (דורשת סוד ANTHROPIC_API_KEY)
