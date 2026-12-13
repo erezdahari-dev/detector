@@ -1,4 +1,4 @@
-const SHELL = 'shell-v15', TILES = 'tiles-v1';
+const SHELL = 'shell-v16', TILES = 'tiles-v1';
 const ASSETS = ['./', './index.html', './i18n.js', './guides.js', './manifest.json', './icon.svg', './icon-192.png', './apple-touch-icon.png',
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css', 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',
   'https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js'];

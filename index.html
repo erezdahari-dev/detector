@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-p7srSWfRcBCv3PUOOY7Koec60L/O8fZe1zUaoP3UDMo=' https://unpkg.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://code.jquery.com https://www.govmap.gov.il https://*.govmap.gov.il; style-src 'self' 'unsafe-inline' https://unpkg.com https://fonts.googleapis.com https://*.govmap.gov.il; font-src https://fonts.gstatic.com data:; img-src 'self' https: data: blob:; media-src 'self' blob:; connect-src 'self' https: wss:; frame-src https://*.govmap.gov.il; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-AoIrJSU20cJCGDry7aXY3sT7Wiv+MV1fZpd7qhx83eg=' https://unpkg.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://code.jquery.com https://www.govmap.gov.il https://*.govmap.gov.il; style-src 'self' 'unsafe-inline' https://unpkg.com https://fonts.googleapis.com https://*.govmap.gov.il; font-src https://fonts.gstatic.com data:; img-src 'self' https: data: blob:; media-src 'self' blob:; connect-src 'self' https: wss:; frame-src https://*.govmap.gov.il; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ILDetect</title>
 <meta name="theme-color" content="#1f4d3a">
@@ -2231,9 +2231,9 @@ function guidesSheet() {
 function showGuide(id) {
   const G = window.GUIDES || [], g = G.find(x => x.id === id); if (!g) return;
   const same = G.filter(x => x.cat === g.cat), nx = same[same.indexOf(g) + 1];
-  openSheet(`<div class="digHead"><button id="gBack" style="min-height:40px">‹ כל המדריכים</button><button class="icb" id="gX" aria-label="סגור">${ic('x')}</button></div>
+  openSheet(`<div class="digHead"><button id="gBack" style="min-height:40px">› כל המדריכים</button><button class="icb" id="gX" aria-label="סגור">${ic('x')}</button></div>
     <div data-notr><div style="font-size:40px;margin-top:8px">${g.icon}</div><h2>${esc(L3(g.t))}</h2><div class="muted" style="font-size:13px">${esc(L3((window.GUIDE_CATS || {})[g.cat]))} · ${g.min} ${MIN[LANG] || MIN.he}</div>
-    <div class="guide">${L3(g.b)}</div>${nx ? `<button class="pri" id="gNext" style="width:100%;margin-top:10px">${esc(L3(nx.t))} ›</button>` : ''}</div>`);
+    <div class="guide">${L3(g.b)}</div>${nx ? `<button class="pri" id="gNext" style="width:100%;margin-top:10px">${esc(L3(nx.t))} ${LANG === 'he' ? '‹' : '›'}</button>` : ''}</div>`);
   $('#gBack').onclick = guidesSheet; $('#gX').onclick = closeSheet; if ($('#gNext')) $('#gNext').onclick = () => showGuide(nx.id);
   $('#sheet > div').scrollTop = 0;
 }
@@ -2241,7 +2241,7 @@ function tour(i) {
   const T0 = window.TOUR || [], st = T0[i]; if (!st) return closeSheet();
   const [h, p] = st[LANG] || st.he, last = i === T0.length - 1;
   openSheet(`<div class="tour" data-notr><div class="ti" aria-hidden="true">${st.i}</div><h2>${esc(h)}</h2><p>${esc(p)}</p><div class="dots" aria-label="${i + 1}/${T0.length}">${T0.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div></div>
-    <div class="row" style="justify-content:space-between"><button id="tSkip">${last ? '📚 מדריכים' : 'דלג'}</button><button class="acc" id="tNext" style="min-width:140px">${last ? 'יאללה, מתחילים' : 'הבא ›'}</button></div>`);
+    <div class="row" style="justify-content:space-between"><button id="tSkip">${last ? '📚 מדריכים' : 'דלג'}</button><button class="acc" id="tNext" style="min-width:140px">${last ? 'יאללה, מתחילים' : 'הבא ‹'}</button></div>`);
   const done = () => { try { localStorage.setItem('toured', '1'); } catch {} };
   $('#tNext').onclick = () => { if (last) { done(); closeSheet(); } else tour(i + 1); };
   $('#tSkip').onclick = () => { done(); if (last) guidesSheet(); else closeSheet(); };
