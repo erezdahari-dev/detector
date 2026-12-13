@@ -195,6 +195,28 @@ async function seed2() {
   await setMeta('seed2', true); await loadAll();
 }
 
+
+async function seed3() {
+  if (D.meta.seed3) return;
+  const sites = [
+    {id:'hadera', name:'יער חדרה', lat:32.4194644, lng:34.8913641, zoom:16, notes:'יער קק״ל גדול לאורך שביל ישראל. מדרום נמצאת שמורת בריכת יער, ושם לא מחפשים.'},
+    {id:'ilanot-east', name:'יער אילנות — החורשה המזרחית', lat:32.2912368, lng:34.8967742, zoom:17, notes:'חניון פיקניק של קק״ל. לא נכנסים לגן הבוטני (הארבורטום) עצמו.'}
+  ];
+  const pois = [
+    {siteId:'hadera', name:'שולחנות פיקניק על שביל ישראל', type:'מקום ישיבה / פיקניק', lat:32.4194644, lng:34.8913641, notes:'אזור עצירה של מטיילים.'},
+    {siteId:'hadera', name:'יער חדרה — צפון', type:'אזור מבטיח', lat:32.4320361, lng:34.8971175, notes:'שבילי הליכה ושטחים פתוחים.'},
+    {siteId:'ilanot-east', name:'חניון יער אילנות', type:'חניה', lat:32.2912368, lng:34.8967742, notes:'חניה נגישה ומגרש משחקים.'}
+  ];
+  const zones = [
+    {name:'שמורת בריכת יער (חדרה)', lat:32.410999, lng:34.898113, radius:350, notes:'שמורת טבע — אסור לחפש. הגבול משוער.'},
+    {name:'גן בוטני אילנות (ארבורטום)', lat:32.2924069, lng:34.8995845, radius:250, notes:'אוסף עצים מחקרי — לא חופרים. הגבול משוער.'}
+  ];
+  for (const s of sites) if (!D.sites.some(x => x.id === s.id)) await put('sites', s);
+  for (const p of pois) await put('pois', {id:uid(), ts:Date.now(), ...p});
+  for (const z of zones) await put('zones', {id:uid(), ...z});
+  await setMeta('seed3', true); await loadAll();
+}
+
 /* ---------- map ---------- */
 const map = L.map('map', {zoomControl:false, attributionControl:true}).setView([32.2879, 34.9275], 16);
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19, attribution:'© OpenStreetMap'}).addTo(map);
@@ -567,7 +589,8 @@ function renderMore() {
     <h2 class="sec">כללי ברזל</h2>
     <div class="card"><ul style="margin:0;padding-inline-start:18px">
       <li>אסור להשתמש בגלאי מתכות באתר עתיקות בלי רישיון מרשות העתיקות.</li>
-      <li>לא מחפשים בשמורות טבע ובגנים לאומיים.</li>
+      <li>לא מחפשים בשמורות טבע, בגנים לאומיים ובבתי עלמין.</li>
+      <li>בשדות ובשטחים חקלאיים מחפשים רק באישור החקלאי או בעל הקרקע.</li>
       <li>פריט שנראה עתיק משאירים במקום, מצלמים ומדווחים.</li>
       <li>כל בור ממלאים בחזרה, ואת הפסולת לוקחים איתכם.</li></ul></div>
     <p class="muted">הנתונים נשמרים רק בטלפון הזה. כדאי לשמור גיבוי מלא מדי פעם.</p>`;
@@ -637,7 +660,7 @@ $('#nav').onclick = e => { const b = e.target.closest('button'); if (b) show(b.d
 function renderAll() { renderFinds(); renderTracks(); renderStats(); renderMore(); }
 
 (async () => {
-  try { dbh = await openDb(); await loadAll(); await seed(); await seed2(); }
+  try { dbh = await openDb(); await loadAll(); await seed(); await seed2(); await seed3(); }
   catch (e) { toast('האחסון בטלפון לא זמין: ' + e.message, 5000); return; }
   try { navigator.storage?.persist?.(); } catch {}
   renderSites(); goSite(); drawMap(); renderAll(); startGps();
