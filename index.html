@@ -217,6 +217,31 @@ async function seed3() {
   await setMeta('seed3', true); await loadAll();
 }
 
+
+async function seed4() {
+  if (D.meta.seed4) return;
+  const sites = [
+    {id:'herz-north', name:'חופי הרצליה — אכדיה והצופים', lat:32.1699119, lng:34.7987467, zoom:16, notes:'חופים עירוניים עמוסים. מחפשים בבוקר מוקדם או בחורף. מצפון נמצא גן לאומי אפולוניה ומדרום תל מיכל, ובשניהם לא מחפשים.'},
+    {id:'herz-south', name:'חופי הרצליה — הכוכבים והדרומי', lat:32.1564965, lng:34.7952954, zoom:16, notes:'ממש מצפון לחוף נמצא תל מיכל, אתר עתיקות. נשארים על החוף ולא עולים לכורכר.'},
+    {id:'herz-park', name:'פארק הרצליה', lat:32.1711016, lng:34.8237631, zoom:16, notes:'פארק עירוני. מחפשים רק בשטחי הדשא והפיקניק, ולא באגם, בבריכת החורף או באזור הצפרות. כדאי לברר מול העירייה שאין הגבלה.'}
+  ];
+  const pois = [
+    {siteId:'herz-north', name:'חוף הצופים', type:'אזור מבטיח', lat:32.1743888, lng:34.8005398, notes:'שקט יותר בימי חול בבוקר.'},
+    {siteId:'herz-north', name:'חוף הרצליה', type:'אזור מבטיח', lat:32.1670727, lng:34.7973614, notes:'ליד המעלית והמצילה, ובקו המים אחרי סערה.'},
+    {siteId:'herz-south', name:'החוף הדרומי — חניה', type:'חניה', lat:32.1567948, lng:34.7949796, notes:'חניה חינם.'},
+    {siteId:'herz-south', name:'החוף הנפרד', type:'לבדוק שוב', lat:32.1521445, lng:34.7938316, notes:'ימים נפרדים לגברים ולנשים — לבדוק לפני שמגיעים.'},
+    {siteId:'herz-park', name:'מתחם המנגלים', type:'מקום ישיבה / פיקניק', lat:32.1665741, lng:34.8216367, notes:'שולחנות ודשא. סורקים בפסים סביב השולחנות.'},
+    {siteId:'herz-park', name:'מגרש המשחקים הגדול', type:'אזור מבטיח', lat:32.1697851, lng:34.8229929, notes:'רק כשאין ילדים בסביבה.'}
+  ];
+  const zones = [
+    {name:'תל מיכל (אתר עתיקות)', lat:32.160477, lng:34.7978776, radius:250, notes:'אתר עתיקות — אסור לחפש. הגבול משוער.'}
+  ];
+  for (const s of sites) if (!D.sites.some(x => x.id === s.id)) await put('sites', s);
+  for (const p of pois) await put('pois', {id:uid(), ts:Date.now(), ...p});
+  for (const z of zones) await put('zones', {id:uid(), ...z});
+  await setMeta('seed4', true); await loadAll();
+}
+
 /* ---------- map ---------- */
 const map = L.map('map', {zoomControl:false, attributionControl:true}).setView([32.2879, 34.9275], 16);
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19, attribution:'© OpenStreetMap'}).addTo(map);
@@ -660,7 +685,7 @@ $('#nav').onclick = e => { const b = e.target.closest('button'); if (b) show(b.d
 function renderAll() { renderFinds(); renderTracks(); renderStats(); renderMore(); }
 
 (async () => {
-  try { dbh = await openDb(); await loadAll(); await seed(); await seed2(); await seed3(); }
+  try { dbh = await openDb(); await loadAll(); await seed(); await seed2(); await seed3(); await seed4(); }
   catch (e) { toast('האחסון בטלפון לא זמין: ' + e.message, 5000); return; }
   try { navigator.storage?.persist?.(); } catch {}
   renderSites(); goSite(); drawMap(); renderAll(); startGps();
