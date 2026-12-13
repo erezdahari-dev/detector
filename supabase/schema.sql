@@ -130,3 +130,8 @@ grant select, insert, update, delete on public.groups to authenticated;
 grant select, delete on public.group_members to authenticated;
 grant select, insert, delete on public.shared to authenticated;
 revoke all on public.items, public.groups, public.group_members, public.shared from anon;
+-- הקשחה: בלי TRUNCATE (עוקף RLS), ופונקציית הטריגר לא נגישה דרך ה-API
+revoke truncate, references, trigger on public.items, public.groups, public.group_members, public.shared from authenticated;
+revoke execute on function public.add_owner_member() from public, anon, authenticated;
+revoke execute on function public.is_member(uuid) from anon;
+revoke execute on function public.join_group(text) from anon;
