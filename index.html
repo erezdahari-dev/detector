@@ -169,6 +169,32 @@ async function seed() {
   await loadAll();
 }
 
+
+async function seed2() {
+  if (D.meta.seed2) return;
+  const sites = [
+    {id:'poleg', name:'חוף פולג, נתניה', lat:32.2731288, lng:34.833096, zoom:17, notes:'חוף עירוני עמוס. הכי טוב בבוקר מוקדם או אחרי סערה, ליד המצילה ובקו המים. לבדוק ב־GovMap את האזור לפני שמתחילים.'},
+    {id:'michmoret', name:'חוף מכמורת', lat:32.407109, lng:34.8675898, zoom:17, notes:'חוף חולי רחב. מדרום לו גן לאומי נחל אלכסנדר ובית ינאי, ושם אסור לחפש. לבדוק ב־GovMap לפני שמתחילים.'}
+  ];
+  const pois = [
+    {siteId:'kadima', name:'שביל מעגלי צפוני', type:'אזור מבטיח', lat:32.29017, lng:34.92729, notes:'מיקום משוער. סורקים את שולי השביל.'},
+    {siteId:'kadima', name:'צומת דרך היער', type:'אזור מבטיח', lat:32.28818, lng:34.92546, notes:'מיקום משוער. מקום עצירה טבעי, כדאי לסרוק סביב הצומת.'},
+    {siteId:'kadima', name:'צומת דרכי עפר דרומית', type:'לבדוק שוב', lat:32.28554, lng:34.92653, notes:'מיקום משוער.'},
+    {siteId:'kadima', name:'שולי היער ליד כביש 562', type:'אזור מבטיח', lat:32.28763, lng:34.9303, notes:'מיקום משוער. להיזהר מהכביש.'},
+    {siteId:'poleg', name:'חוף פולג — אזור הכניסה', type:'חניה', lat:32.2731288, lng:34.833096, notes:''},
+    {siteId:'michmoret', name:'חוף מכמורת — אזור הכניסה', type:'חניה', lat:32.407109, lng:34.8675898, notes:''}
+  ];
+  const zones = [
+    {name:'בית העלמין קדימה', lat:32.2834271, lng:34.9253356, radius:120, notes:'בית עלמין — לא מחפשים.'},
+    {name:'גן לאומי אפולוניה (תל ארשף)', lat:32.194219, lng:34.807907, radius:450, notes:'גן לאומי ואתר עתיקות — אסור לחפש. הגבול משוער.'},
+    {name:'גן לאומי נחל אלכסנדר — בית ינאי', lat:32.3867634, lng:34.8637603, radius:600, notes:'גן לאומי — אסור לחפש. הגבול משוער.'}
+  ];
+  for (const s of sites) if (!D.sites.some(x => x.id === s.id)) await put('sites', s);
+  for (const p of pois) await put('pois', {id:uid(), ts:Date.now(), ...p});
+  for (const z of zones) await put('zones', {id:uid(), ...z});
+  await setMeta('seed2', true); await loadAll();
+}
+
 /* ---------- map ---------- */
 const map = L.map('map', {zoomControl:false, attributionControl:true}).setView([32.2879, 34.9275], 16);
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19, attribution:'© OpenStreetMap'}).addTo(map);
@@ -611,7 +637,7 @@ $('#nav').onclick = e => { const b = e.target.closest('button'); if (b) show(b.d
 function renderAll() { renderFinds(); renderTracks(); renderStats(); renderMore(); }
 
 (async () => {
-  try { dbh = await openDb(); await loadAll(); await seed(); }
+  try { dbh = await openDb(); await loadAll(); await seed(); await seed2(); }
   catch (e) { toast('האחסון בטלפון לא זמין: ' + e.message, 5000); return; }
   try { navigator.storage?.persist?.(); } catch {}
   renderSites(); goSite(); drawMap(); renderAll(); startGps();
