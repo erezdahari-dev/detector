@@ -308,6 +308,27 @@ async function seed5() {
   await setMeta('seed5', true); await loadAll();
 }
 
+
+async function seed6() {
+  if (D.meta.seed6) return;
+  const W = ' ⚠ אזור קרבות היסטורי: סכנת נפלים ותחמושת ישנה — לא נוגעים בשום חפץ חשוד (⚠ תחמושת במסך הבית). לבדוק ב־🏛 GovMap לפני חיפוש.';
+  const sites = [
+    {id:'m-kula', region:'מרכז', tag:'מנדט', name:'יער קולה ומחנה בית נבאלא (צפון)', lat:32.0155, lng:34.9565, zoom:16, notes:'שוהם / אלעד. יער וחורש פתוח. מחנה צבאי בריטי גדול במלחמת העולם השנייה וזירת קרבות 1948. נראים משטחי בטון, רמפות ועמדות אבן.' + W},
+    {id:'m-shilton', region:'מרכז', tag:'מנדט', name:'גבעות שלטון', lat:31.9218, lng:35.0252, zoom:16, notes:'מודיעין / כפר רות / שילת. גבעות טרשיות ושטחי בתה. זירת קרבות 1948 מול הלגיון הירדני: עמדות אבן ודרכי עפר.' + W},
+    {id:'m-yarkon', region:'מרכז', tag:'מנדט', name:'מרחב צליחת הירקון (אבו רבאח)', lat:32.1132, lng:34.8568, zoom:16, notes:'צפון תל אביב / רמת השרון. זירת צליחת הירקון (דצמבר 1917). שדות פתוחים וחקלאיים — בשדות מחפשים רק באישור החקלאי. בקרבת הירקון יש גם אתרי עתיקות.' + W},
+    {id:'m-burma', region:'מרכז', tag:'מנדט', name:'דרך בורמה (מקטע מערבי)', lat:31.8195, lng:34.9960, zoom:16, notes:'לטרון / נווה שלום. יער קק״ל ושטחים פתוחים לאורך דרך העפר מ־1948. אתר מורשת — לא חופרים על הדרך עצמה ובמבנים.' + W},
+    {id:'m-nirzvi', region:'מרכז', tag:'מנדט', name:'שדות ניר צבי ותוואי המסילה הבריטית', lat:31.9585, lng:34.8630, zoom:16, notes:'לוד / באר יעקב / צריפין. שדות חקלאיים לאורך תוואי מסילה צבאית בריטית. בשדות מחפשים רק באישור החקלאי (📜 אישורי בעלים).' + W}
+  ];
+  const zones = [
+    {name:'אתר בנייה — שכונת צמרת (מחנה סירקין לשעבר)', lat:32.0672, lng:34.9185, radius:1200, notes:'המנחת והמחנה פונו והשטח הוא אתר בנייה פעיל. אין כניסה.'},
+    {name:'מחנה צה״ל תל השומר / שיבא', lat:32.0498, lng:34.8475, radius:700, notes:'מחנה צבאי פעיל ובית חולים. אין כניסה.'},
+    {name:'מתקן מאובטח — נס ציונה', lat:31.9242508, lng:34.793267, radius:800, notes:'מתקן ממשלתי מאובטח. לא מתקרבים לגדר.'}
+  ];
+  for (const s of sites) if (!D.sites.some(x => x.id === s.id)) await put('sites', s);
+  for (const z of zones) await put('zones', {id:uid(), ...z});
+  await setMeta('seed6', true); await loadAll();
+}
+
 /* ---------- map ---------- */
 const map = L.map('map', {zoomControl:false, attributionControl:true}).setView([32.2879, 34.9275], 16);
 const baseOsm = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:20, maxNativeZoom:19, attribution:'© OpenStreetMap'});
@@ -359,7 +380,7 @@ const REGIONS = ['צפון','מרכז','דרום'];
 const regionOf = s => s.region || (s.lat >= 32.45 ? 'צפון' : s.lat >= 31.75 ? 'מרכז' : 'דרום');
 function siteOptions(withNew) {
   const cur = D.meta.site && D.sites.some(s => s.id === D.meta.site) ? D.meta.site : '';
-  return `<option value="" disabled${cur ? '' : ' selected'}>📍 בחרו מיקום…</option>` + REGIONS.map(r => { const ss = D.sites.filter(s => regionOf(s) === r).sort((a, b) => a.name.localeCompare(b.name, 'he')); return ss.length ? `<optgroup label="${r}">${ss.map(s => `<option value="${esc(s.id)}"${s.id === cur ? ' selected' : ''}>${esc(s.name)}</option>`).join('')}</optgroup>` : ''; }).join('') + (withNew ? '<option value="__new">＋ אתר חדש (מרכז המפה)</option>' : '');
+  return `<option value="" disabled${cur ? '' : ' selected'}>📍 בחרו מיקום…</option>` + REGIONS.map(r => { const ss = D.sites.filter(s => regionOf(s) === r).sort((a, b) => a.name.localeCompare(b.name, 'he')); return ss.length ? `<optgroup label="${r}">${ss.map(s => `<option value="${esc(s.id)}"${s.id === cur ? ' selected' : ''}>${s.tag === 'מנדט' ? '🎖 ' : ''}${esc(s.name)}</option>`).join('')}</optgroup>` : ''; }).join('') + (withNew ? '<option value="__new">＋ אתר חדש (מרכז המפה)</option>' : '');
 }
 function renderSites() { $('#siteSel').innerHTML = siteOptions(true); }
 async function setSite(id) { await setMeta('site', id); renderSites(); goSite(); conds = null; renderHome(); drawCoverage(); }
@@ -1698,7 +1719,7 @@ $('#nav').onclick = e => { const b = e.target.closest('button'); if (b) show(b.d
 function renderAll() { renderFinds(); renderTracks(); renderStats(); renderColl(); renderMore(); renderHome(); renderGroup(); }
 
 (async () => {
-  try { dbh = await openDb(); await loadAll(); seeding = true; await seed(); await seed2(); await seed3(); await seed4(); await seed5(); seeding = false; }
+  try { dbh = await openDb(); await loadAll(); seeding = true; await seed(); await seed2(); await seed3(); await seed4(); await seed5(); await seed6(); seeding = false; }
   catch (e) { toast('האחסון בטלפון לא זמין: ' + e.message, 5000); return; }
   try { navigator.storage?.persist?.(); } catch {}
   setBase(!!D.meta.sat);
