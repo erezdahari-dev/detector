@@ -83,3 +83,10 @@
 7. **Project Settings → API:** מעתיקים את Project URL ואת מפתח **anon public** לקובץ `config.js` כאן במאגר.
 
 ⚠️ את מפתח ה־**service_role** לא מכניסים לקובץ אף פעם. הוא עוקף את כל ההרשאות.
+
+## הערת אבטחה למפתחים
+באפליקציה יש Content-Security-Policy שחוסם הרצה של סקריפטים שהוזרקו. אחרי **כל** שינוי בקוד שבתוך `<script>` ב־index.html או ב־watch.html מריצים:
+```
+python3 tools/csp.py
+```
+אחרת הדפדפן יחסום את הקוד והאפליקציה לא תעלה.
