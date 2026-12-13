@@ -10,5 +10,5 @@ window.APP_CONFIG = {
   // להפוך ל-true רק אחרי שהוגדר Google כספק כניסה ב-Supabase
   googleLogin: true,
   // שכבות מפה היסטוריות: [{name:'שם', url:'https://…/{z}/{x}/{y}.png', attribution:'מקור'}]
-  historicLayers: []
+  historicLayers: [{name:'מפות סקר ארץ ישראל 1:20,000 (שנות ה־40)', url:'https://palopenmaps.org/tiles/pal20k-1940s/{z}/{x}/{y}@2x.jpg', maxZoom:16, attribution:'Survey of Palestine 1940s · Palestine Open Maps'}]
 };

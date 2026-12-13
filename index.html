@@ -1786,7 +1786,7 @@ const validXyz = u => /^https:\/\/[^\s"'<>]+$/.test(u) && u.includes('{z}') && u
 function histSetup() {
   openSheet(`<h2>📜 מפה היסטורית</h2>
     <p>שכבה של מפה ישנה מעל המפה הרגילה, עם פס שקיפות. ככה רואים איפה היו מחנות, דרכים, בארות וכפרים שכבר נעלמו.</p>
-    <p class="muted">צריך כתובת אריחים בפורמט XYZ, למשל של מפות סקר ארץ ישראל משנות ה־40. מדביקים כתובת שמכילה {z}, {x} ו־{y}.</p>
+    <p class="muted">מפות שנות ה־40 כבר מובנות באפליקציה. כאן אפשר להוסיף מפה ישנה נוספת: מדביקים כתובת שמכילה {z}, {x} ו־{y}. רוב המשתמשים לא צריכים את זה.</p>
     <label for="hsN">שם</label><input id="hsN" value="${esc(D.meta.histName || 'מפות 1940')}">
     <label for="hsU">כתובת אריחים</label><input id="hsU" dir="ltr" placeholder="https://…/{z}/{x}/{y}.png" value="${esc(D.meta.histUrl || '')}">
     <div class="row" style="margin-top:12px"><button class="pri" id="hsOk">שמור והצג</button>${D.meta.histUrl ? '<button id="hsDel">הסר</button>' : ''}<button id="hsX">ביטול</button></div>`);
