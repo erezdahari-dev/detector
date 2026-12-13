@@ -329,6 +329,28 @@ async function seed6() {
   await setMeta('seed6', true); await loadAll();
 }
 
+
+async function seed7() {
+  if (D.meta.seed7) return;
+  const W = ' ⚠ אזור קרבות היסטורי: לא נוגעים בחפץ שנראה כמו תחמושת. לבדוק ב־🏛 GovMap לפני חיפוש.';
+  const sites = [
+    {id:'r-ruhama', region:'דרום', tag:'מנדט', name:'יער רוחמה', lat:31.4903558, lng:34.6905551, zoom:15, notes:'יער קק״ל בצפון הנגב, על קו החזית עזה–באר שבע של 1917. ממזרח נמצאת שמורת בתרונות רוחמה — שם לא מחפשים. לבדוק לפני יציאה אם יש הגבלות ביטחוניות באזור.' + W},
+    {id:'r-lahav', region:'דרום', tag:'מנדט', name:'יער להב', lat:31.3830435, lng:34.8511511, zoom:15, notes:'יער קק״ל ליד קיבוץ להב, באזור קרבות נובמבר 1917. ביער יש שרידי בית כנסת עתיק ובקרבתו תל חליף — אתרי עתיקות, לא מחפשים שם.' + W},
+    {id:'r-hulda', region:'מרכז', tag:'מנדט', name:'יער חולדה', lat:31.8230412, lng:34.8937052, zoom:16, notes:'יער קק״ל ותיק (בית הרצל). אזור שיירות וקרבות 1948. שבילים סלולים וחניוני פיקניק.' + W},
+    {id:'r-kiryat-haim', region:'צפון', name:'חוף קריית חיים', lat:32.835301, lng:35.0530249, zoom:16, notes:'חוף עירוני במפרץ חיפה. בבוקר מוקדם ואחרי סערה, ליד המצילות ובקו המים.'},
+    {id:'r-balfour', region:'צפון', name:'יער בלפור', lat:32.6705556, lng:35.2588889, zoom:15, notes:'יער קק״ל ותיק בעמק יזרעאל, ליד מגדל העמק. לבדוק ב־🏛 GovMap — בעמק יש הרבה אתרי עתיקות.'},
+    {id:'r-biriya', region:'צפון', tag:'מנדט', name:'יער ביריה', lat:32.9945484, lng:35.5003673, zoom:15, notes:'יער קק״ל ליד צפת, עם מצודת ביריה (אתר מורשת — לא מחפשים סביבו). בגליל יש הרבה חורבות ואתרי עתיקות — חובה לבדוק ב־🏛 GovMap.' + W}
+  ];
+  const zones = [
+    {name:'שמורת בתרונות רוחמה', lat:31.4911206, lng:34.7347604, radius:1500, notes:'שמורת טבע — אסור לחפש. הגבול משוער.'},
+    {name:'תל חליף (אתר עתיקות)', lat:31.382322, lng:34.866805, radius:400, notes:'אתר עתיקות — אסור לחפש. הגבול משוער.'},
+    {name:'מצודת ביריה (אתר מורשת)', lat:32.9945484, lng:35.5003673, radius:200, notes:'אתר מורשת ומוזיאון — לא מחפשים. המיקום משוער.'}
+  ];
+  for (const s of sites) if (!D.sites.some(x => x.id === s.id)) await put('sites', s);
+  for (const z of zones) await put('zones', {id:uid(), ...z});
+  await setMeta('seed7', true); await loadAll();
+}
+
 /* ---------- map ---------- */
 const map = L.map('map', {zoomControl:false, attributionControl:true}).setView([32.2879, 34.9275], 16);
 const baseOsm = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:20, maxNativeZoom:19, attribution:'© OpenStreetMap'});
@@ -1719,7 +1741,7 @@ $('#nav').onclick = e => { const b = e.target.closest('button'); if (b) show(b.d
 function renderAll() { renderFinds(); renderTracks(); renderStats(); renderColl(); renderMore(); renderHome(); renderGroup(); }
 
 (async () => {
-  try { dbh = await openDb(); await loadAll(); seeding = true; await seed(); await seed2(); await seed3(); await seed4(); await seed5(); await seed6(); seeding = false; }
+  try { dbh = await openDb(); await loadAll(); seeding = true; await seed(); await seed2(); await seed3(); await seed4(); await seed5(); await seed6(); await seed7(); seeding = false; }
   catch (e) { toast('האחסון בטלפון לא זמין: ' + e.message, 5000); return; }
   try { navigator.storage?.persist?.(); } catch {}
   setBase(!!D.meta.sat);
