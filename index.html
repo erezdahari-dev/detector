@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-0+HdeTMLj0Mk08AbBFwfffmA02mX1wUajCyRctt7mP0=' https://unpkg.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://code.jquery.com https://www.govmap.gov.il https://*.govmap.gov.il; style-src 'self' 'unsafe-inline' https://unpkg.com https://fonts.googleapis.com https://*.govmap.gov.il; font-src https://fonts.gstatic.com data:; img-src 'self' https: data: blob:; media-src 'self' blob:; connect-src 'self' https: wss:; frame-src https://*.govmap.gov.il; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-/6GIgfVmuYFXeeyShLlDb9wmmY7Dd9nJArnECMSezOA=' https://unpkg.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://code.jquery.com https://www.govmap.gov.il https://*.govmap.gov.il; style-src 'self' 'unsafe-inline' https://unpkg.com https://fonts.googleapis.com https://*.govmap.gov.il; font-src https://fonts.gstatic.com data:; img-src 'self' https: data: blob:; media-src 'self' blob:; connect-src 'self' https: wss:; frame-src https://*.govmap.gov.il; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ILDetect</title>
 <meta name="theme-color" content="#1f4d3a">
@@ -80,7 +80,7 @@ h2.sec{font-size:18px;margin:6px 0 10px}
 .wx div{background:#ffffff1f;border-radius:12px;padding:8px;text-align:center;font-size:13px}.wx b{display:block;font-size:18px}
 .tip{background:#ffffff26;border-radius:10px;padding:8px 10px;margin-top:8px;font-size:14px}
 .qa{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:12px}
-.qa button{flex-direction:column;display:flex;align-items:center;justify-content:center;gap:4px;min-height:76px;font-size:13px;padding:6px}
+.qa button{flex-direction:column;display:flex;align-items:center;justify-content:center;gap:4px;min-height:76px;font-size:13px;padding:6px 3px;overflow-wrap:anywhere;hyphens:auto;line-height:1.2}
 .qa button i{font-style:normal;font-size:24px}
 .qa .sos{background:#fdecea;border-color:var(--red);color:var(--red);font-weight:700}
 .strip{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:4px}
@@ -205,6 +205,7 @@ body.glove .pad button{min-height:66px;font-size:28px}
 <div class="toast" id="toast"></div>
 <input type="file" id="importFile" accept="application/json,.json" hidden>
 
+<script src="i18n.js"></script>
 <script src="config.js"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/proj4js/2.9.0/proj4.js"></script>
@@ -212,12 +213,50 @@ body.glove .pad button{min-height:66px;font-size:28px}
 <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
 <script>
 {
+/* ---------- languages ---------- */
+const LANGS = {he:['עברית','he-IL','rtl'], en:['English','en-GB','ltr'], ru:['Русский','ru-RU','ltr']};
+const LANG = (() => { let l = null; try { l = localStorage.getItem('lang'); } catch {} if (!LANGS[l]) { const n = (navigator.language || '').slice(0, 2); l = n === 'ru' ? 'ru' : 'he'; } return l; })();
+const LOC = LANGS[LANG][1], SRL = {he:'he-IL', en:'en-US', ru:'ru-RU'}[LANG];
+document.documentElement.lang = LANG; document.documentElement.dir = LANGS[LANG][2];
+const TR = (() => {
+  if (LANG === 'he' || !window.I18N_DICT) return null;
+  const k = LANG === 'en' ? 0 : 1, H = /[א-ת]/, HG = /[א-ת]/g, NUM = /\d+(?:[.,]\d+)?/g;
+  const exact = new Map(Object.entries(window.I18N_DICT).map(([he, t]) => [he, t[k]]));
+  const UNITS = ['ס״מ','מ׳','ק״מ','דק׳','מ״ר','מ״מ','ק״ג','שע׳'];
+  const keys = [...exact.keys()].filter(he => (he.match(HG) || []).length > 3 || UNITS.includes(he)).sort((a, b) => b.length - a.length);
+  const rx = new RegExp('(?<![א-ת])(?:' + keys.map(he => he.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\\\{n\\\}/g, '\\d+(?:[.,]\\d+)?')).join('|') + ')(?![א-ת])', 'g');
+  const norm = s => s.replace(NUM, '{n}'), fill = (t, s) => { const nums = s.match(NUM) || []; let i = 0; return t.replace(/\{n\}/g, () => nums[i++] ?? ''); };
+  const cache = new Map();
+  return s => {
+    if (!s || !H.test(s)) return s; if (cache.has(s)) return cache.get(s);
+    const lead = s.match(/^\s*/)[0], trail = s.match(/\s*$/)[0], core = s.trim(); let out;
+    const e = exact.get(norm(core));
+    if (e != null) out = lead + fill(e, core) + trail;
+    else { const r = core.replace(rx, m => { const t = exact.get(norm(m)); return t == null ? m : fill(t, m); }); const before = (core.match(HG) || []).length, after = (r.match(HG) || []).length; out = after > before * 0.6 ? s : lead + r + trail; }
+    if (cache.size > 4000) cache.clear(); cache.set(s, out); return out;
+  };
+})();
+const T = s => TR ? TR(s) : s;
+if (TR) {
+  const ATTR = ['placeholder', 'aria-label', 'title', 'alt'];
+  const trNode = n => {
+    if (n.nodeType === 3) { const p = n.parentNode; if (p && (p.nodeName === 'SCRIPT' || p.nodeName === 'STYLE' || p.closest?.('[data-notr]'))) return; const v = n.nodeValue, t = TR(v); if (t !== v) { if (p && p.nodeName === 'OPTION' && !p.hasAttribute('value')) p.setAttribute('value', p.textContent); n.nodeValue = t; } return; }
+    if (n.nodeType !== 1 || n.nodeName === 'SCRIPT' || n.nodeName === 'STYLE' || n.hasAttribute('data-notr')) return;
+    for (const a of ATTR) { const v = n.getAttribute(a); if (v) { const t = TR(v); if (t !== v) n.setAttribute(a, t); } }
+    for (const c of n.childNodes) trNode(c);
+  };
+  new MutationObserver(ms => { for (const m of ms) { if (m.type === 'childList') m.addedNodes.forEach(trNode); else trNode(m.target); } })
+    .observe(document.documentElement, {subtree:true, childList:true, characterData:true, attributes:true, attributeFilter:ATTR});
+  trNode(document.body);
+  const ft = CanvasRenderingContext2D.prototype.fillText; CanvasRenderingContext2D.prototype.fillText = function (t, ...a) { return ft.call(this, T(String(t)), ...a); };
+  const pr = window.prompt.bind(window); window.prompt = (m, d) => pr(T(m), d);
+}
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ic = n => `<svg class="ic" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const toast = (t, ms = 2600) => { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove('on'), ms); };
-const fmtDate = ts => new Date(ts).toLocaleString('he-IL', {day:'numeric', month:'numeric', year:'2-digit', hour:'2-digit', minute:'2-digit'});
+const fmtDate = ts => new Date(ts).toLocaleString(LOC, {day:'numeric', month:'numeric', year:'2-digit', hour:'2-digit', minute:'2-digit'});
 const fmtDur = ms => { const m = Math.round(ms / 60000); return m < 60 ? m + ' דק׳' : Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0') + ' שע׳'; };
 const fmtKm = m => m < 1000 ? Math.round(m) + ' מ׳' : (m / 1000).toFixed(2) + ' ק״מ';
 const hav = (a, b) => { const R = 6371000, r = Math.PI / 180; const dLa = (b[0] - a[0]) * r, dLo = (b[1] - a[1]) * r; const x = Math.sin(dLa / 2) ** 2 + Math.cos(a[0] * r) * Math.cos(b[0] * r) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(x)); };
@@ -706,6 +745,7 @@ const gpx = t => `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" cre
 /* ---------- sharing ---------- */
 const waze = (lat, lng) => `https://waze.com/ul?ll=${(+lat || 0).toFixed(6)},${(+lng || 0).toFixed(6)}&navigate=yes`;
 async function shareData(data) {
+  if (data.text) data = {...data, text:T(data.text)};
   try { if (navigator.canShare && navigator.canShare(data)) { await navigator.share(data); return true; } if (!data.files && navigator.share) { await navigator.share(data); return true; } } catch (e) { if (e.name === 'AbortError') return true; }
   return false;
 }
@@ -733,7 +773,7 @@ async function shareFile(blob, name) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
-async function copy(text) { try { await navigator.clipboard.writeText(text); toast('הטקסט הועתק — הדביקו בווטסאפ'); } catch { openSheet(`<h2>העתיקו את הטקסט</h2><textarea rows="8" readonly>${esc(text)}</textarea><button id="cX" style="margin-top:8px">סגור</button>`); $('#cX').onclick = closeSheet; } }
+async function copy(text) { text = T(text); try { await navigator.clipboard.writeText(text); toast('הטקסט הועתק — הדביקו בווטסאפ'); } catch { openSheet(`<h2>העתיקו את הטקסט</h2><textarea rows="8" readonly>${esc(text)}</textarea><button id="cX" style="margin-top:8px">סגור</button>`); $('#cX').onclick = closeSheet; } }
 
 /* ---------- backup / import (share with friends) ---------- */
 const b2d = b => new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(b); });
@@ -799,7 +839,7 @@ function renderStats() {
     <h2 class="sec">יומן אותות</h2>
     <div class="card">${sig.length ? `<p class="muted" style="margin-top:0">טווח ה־VDI שקיבלתם לכל סוג ממצא. ככה לומדים מתי לחפור.</p>` + sig.map(s => `<div style="margin-bottom:10px"><div class="row" style="justify-content:space-between"><b>${esc(s.c)}</b><span class="muted">VDI ${s.min}–${s.max}${s.avgD != null ? ' · עומק ממוצע ' + s.avgD + ' ס״מ' : ''} · ${s.n}</span></div>
       <div class="bar"><span style="inset-inline-start:${(s.min - lo) / (hi - lo || 1) * 100}%;width:${Math.max(2, (s.max - s.min) / (hi - lo || 1) * 100)}%;${s.c === JUNK ? 'background:#7f8c8d' : ''}"></span></div></div>`).join('') : '<p class="muted" style="margin:0">רשמו VDI ועומק בכל ממצא, ופה יופיע הטווח לכל סוג.</p>'}</div>
-    <div class="card"><b>שטח שנסרק:</b> ${Math.round(D.tracks.reduce((a, t) => a + t.distance * (profById(t.profileId)?.sweep || 1.2), 0)).toLocaleString('he-IL')} מ״ר <span class="muted">(מרחק × רוחב סריקה)</span></div>
+    <div class="card"><b>שטח שנסרק:</b> ${Math.round(D.tracks.reduce((a, t) => a + t.distance * (profById(t.profileId)?.sweep || 1.2), 0)).toLocaleString(LOC)} מ״ר <span class="muted">(מרחק × רוחב סריקה)</span></div>
     <h2 class="sec">הישגים (${BADGES.filter(b => got.has(b.id)).length}/${BADGES.length})</h2>
     <div class="card">${BADGES.map(b => `<div class="badge${got.has(b.id) ? ' got' : ''}" style="margin-bottom:10px"><i>${b.i}</i><div><b>${esc(b.t)}</b><div class="muted">${esc(b.d)}</div></div></div>`).join('')}</div>`;
   $('#v-stats').insertAdjacentHTML('beforeend', '<button class="acc" id="seasonBtn" style="width:100%;margin:6px 0 16px">📸 סיכום עונה לשיתוף</button>'); $('#seasonBtn').onclick = seasonSheet;
@@ -1228,7 +1268,7 @@ function digSheet() {
     setV(x); try { navigator.vibrate?.(8); } catch {} };
   $('#dDep').onclick = e => { const b = e.target.closest('button'); if (!b) return; depth = +b.dataset.d; $('#dDep').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); };
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SR) $('#dMic').hidden = true; else $('#dMic').onclick = () => { try { const r = new SR(); r.lang = 'he-IL'; r.onresult = e => { note = e.results[0][0].transcript; $('#dNote').textContent = '“' + note + '”'; }; r.onerror = () => toast('ההקלטה נכשלה'); r.start(); $('#dNote').textContent = 'מקשיב…'; } catch { toast('אין גישה למיקרופון'); } };
+  if (!SR) $('#dMic').hidden = true; else $('#dMic').onclick = () => { try { const r = new SR(); r.lang = SRL; r.onresult = e => { note = e.results[0][0].transcript; $('#dNote').textContent = '“' + note + '”'; }; r.onerror = () => toast('ההקלטה נכשלה'); r.start(); $('#dNote').textContent = 'מקשיב…'; } catch { toast('אין גישה למיקרופון'); } };
   $('#dX').onclick = closeSheet;
   let tone = null;
   $('#dVoice').onclick = () => voiceLog(v => { if (v.vdi == null && vEl.value !== '' && vEl.value !== '-') v.vdi = +vEl.value; if (v.depth == null && depth != null) v.depth = depth; saveVoice(v, tone); });
@@ -1290,7 +1330,7 @@ function condsHtml(c) {
   const hi = w.hourly.time.findIndex(x => new Date(x).getTime() > now) - 1;
   const soil = w.hourly.soil_moisture_0_to_1cm[Math.max(0, hi)];
   const soilTxt = soil == null ? '—' : soil < 0.12 ? 'יבשה' : soil < 0.25 ? 'לחה' : 'רטובה';
-  const days = [0, 1, 2].map(i => ({wd:new Date(d.time[t + i]).toLocaleDateString('he-IL', {weekday:'short'}), c:d.weather_code[t + i], hi:Math.round(d.temperature_2m_max[t + i]), lo:Math.round(d.temperature_2m_min[t + i]), p:d.precipitation_probability_max?.[t + i]}));
+  const days = [0, 1, 2].map(i => ({wd:new Date(d.time[t + i]).toLocaleDateString(LOC, {weekday:'short'}), c:d.weather_code[t + i], hi:Math.round(d.temperature_2m_max[t + i]), lo:Math.round(d.temperature_2m_min[t + i]), p:d.precipitation_probability_max?.[t + i]}));
   let tips = [];
   if (soil != null) tips.push(soil < 0.12 ? '🟤 קרקע יבשה: אותות עמוקים חלשים יותר, כדאי לסרוק לאט.' : '💧 קרקע לחה: מוליכות טובה, הגלאי חודר עמוק יותר. יום טוב לשדות ויערות.');
   if (rain7 > 20) tips.push(`🌧 ירדו ${Math.round(rain7)} מ״מ בשבוע האחרון — גשם חושף ממצאים בשבילים ובשיפועים.`);
@@ -1299,7 +1339,7 @@ function condsHtml(c) {
     const wm = c.sea.daily.wave_height_max, past = wm.slice(0, 4).filter(x => x != null), mx = past.length ? Math.max(...past) : null, today = wm[4];
     const sl = c.sea.hourly.sea_level_height_msl || [], st = c.sea.hourly.time, i0 = st.findIndex(x => new Date(x).getTime() > now);
     let low = null; for (let i = Math.max(1, i0); i < Math.min(sl.length - 1, i0 + 24); i++) if (sl[i] != null && sl[i] <= sl[i - 1] && sl[i] <= sl[i + 1]) { low = st[i]; break; }
-    seaHtml = `<div class="wx"><div>גלים היום<b>${today != null ? today.toFixed(1) + ' מ׳' : '—'}</b></div><div>שיא 4 ימים<b>${mx != null ? mx.toFixed(1) + ' מ׳' : '—'}</b></div><div>שפל הבא<b>${low ? new Date(low).toLocaleTimeString('he-IL', {hour:'2-digit', minute:'2-digit'}) : '—'}</b></div></div>`;
+    seaHtml = `<div class="wx"><div>גלים היום<b>${today != null ? today.toFixed(1) + ' מ׳' : '—'}</b></div><div>שיא 4 ימים<b>${mx != null ? mx.toFixed(1) + ' מ׳' : '—'}</b></div><div>שפל הבא<b>${low ? new Date(low).toLocaleTimeString(LOC, {hour:'2-digit', minute:'2-digit'}) : '—'}</b></div></div>`;
     if (mx != null && mx >= 2) tips.unshift('🌊 אחרי סערה! הים חשף שכבות. חפשו בקו המים, בשקעים ובאזורי חלוקים — בשפל.');
     else if (today != null && today < 0.6) tips.push('🏖 ים שקט: חפשו ליד המצילות ובאזורי הישיבה בחול היבש.');
   }
@@ -1399,7 +1439,7 @@ function coinCatalog(onPick) {
 async function iaaReport(f) {
   const s = D.sites.find(x => x.id === f.siteId); let itm = '';
   try { const c = toItm(f.lat, f.lng); itm = `רשת ישראל החדשה: ${Math.round(c.x)}, ${Math.round(c.y)}`; } catch {}
-  const text = `דיווח על ממצא אפשרי של עתיקה\nתאריך ושעה: ${new Date(f.ts).toLocaleString('he-IL')}\nמיקום (WGS84): ${f.lat.toFixed(6)}, ${f.lng.toFixed(6)}\n${itm}\nקישור למפה: https://maps.google.com/?q=${f.lat.toFixed(6)},${f.lng.toFixed(6)}\nאזור: ${s?.name || '—'}\nתיאור: ${f.title || f.cat}${f.notes ? ' — ' + f.notes : ''}\nעומק משוער: ${f.depth != null ? f.depth + ' ס״מ' : '—'}\nהממצא: הושאר במקום / נאסף (למחוק את המיותר)\nשם ומספר טלפון למגע: `;
+  const text = `דיווח על ממצא אפשרי של עתיקה\nתאריך ושעה: ${new Date(f.ts).toLocaleString(LOC)}\nמיקום (WGS84): ${f.lat.toFixed(6)}, ${f.lng.toFixed(6)}\n${itm}\nקישור למפה: https://maps.google.com/?q=${f.lat.toFixed(6)},${f.lng.toFixed(6)}\nאזור: ${s?.name || '—'}\nתיאור: ${f.title || f.cat}${f.notes ? ' — ' + f.notes : ''}\nעומק משוער: ${f.depth != null ? f.depth + ' ס״מ' : '—'}\nהממצא: הושאר במקום / נאסף (למחוק את המיותר)\nשם ומספר טלפון למגע: `;
   openSheet(`<h2>🏛 דיווח לרשות העתיקות</h2><p>הדיווח מוכן עם המיקום המדויק והתמונה. שלחו אותו לרשות העתיקות בערוץ הרשמי שמופיע באתר שלהם.</p><textarea id="iaT" rows="10">${esc(text)}</textarea><div class="row" style="margin-top:8px"><button class="pri" id="iaS">שתף עם תמונה</button><button id="iaC">העתק</button><a href="https://www.antiquities.org.il" target="_blank" rel="noopener"><button>אתר רשות העתיקות</button></a></div><p class="muted">מצאתם פריט שנראה עתיק? משאירים אותו במקום ומצלמים.</p><button id="iaX" style="width:100%">סגור</button>`);
   $('#iaX').onclick = closeSheet; $('#iaC').onclick = () => copy($('#iaT').value);
   $('#iaS').onclick = async () => { const t = $('#iaT').value, files = f.photo ? [new File([f.photo], 'find.jpg', {type:'image/jpeg'})] : undefined; if (files && await shareData({text:t, files})) return; if (await shareData({text:t})) return; copy(t); };
@@ -1418,7 +1458,7 @@ function uxoSheet() {
   $('#uxX').onclick = closeSheet;
   if (!here) return;
   $('#uxSave').onclick = async () => {
-    const p = {id:uid(), siteId:D.meta.site, name:'⚠ חשד לתחמושת', type:'סכנה / מכשול', lat:here.lat, lng:here.lng, notes:new Date().toLocaleString('he-IL') + ' — לא לגשת', ts:Date.now()};
+    const p = {id:uid(), siteId:D.meta.site, name:'⚠ חשד לתחמושת', type:'סכנה / מכשול', lat:here.lat, lng:here.lng, notes:new Date().toLocaleString(LOC) + ' — לא לגשת', ts:Date.now()};
     const z = {id:uid(), name:'⚠ חשד לתחמושת', lat:here.lat, lng:here.lng, radius:50, notes:'לא לגשת. דווח למשטרה.'};
     await put('pois', p); D.pois.push(p); await put('zones', z); D.zones.push(z); drawMap(); toast('המיקום נשמר וסומן כאזור אסור');
   };
@@ -1541,7 +1581,7 @@ function coverageOf(area) {
 }
 function areaPopup(p) {
   const c = coverageOf(p);
-  return `<b>⬠ ${esc(p.name)}</b><br>${Math.round(c.area).toLocaleString('he-IL')} מ״ר · <b>כוסו ${c.pct}%</b><br>${esc(p.notes || '')}<br><button data-act="grid" data-id="${esc(p.id)}">${gridArea === p.id ? 'הסתר גריד' : '▤ גריד'}</button> <button data-act="navpoi" data-id="${esc(p.id)}">🧭 נווט</button> <button data-act="delpoi" data-id="${esc(p.id)}">מחק</button>`;
+  return `<b>⬠ ${esc(p.name)}</b><br>${Math.round(c.area).toLocaleString(LOC)} מ״ר · <b>כוסו ${c.pct}%</b><br>${esc(p.notes || '')}<br><button data-act="grid" data-id="${esc(p.id)}">${gridArea === p.id ? 'הסתר גריד' : '▤ גריד'}</button> <button data-act="navpoi" data-id="${esc(p.id)}">🧭 נווט</button> <button data-act="delpoi" data-id="${esc(p.id)}">מחק</button>`;
 }
 
 /* drawing a search area */
@@ -1633,7 +1673,7 @@ async function fillScores() {
     const all = await loadScores(); if (!all || !$('#hScore')) return;
     const mine = all.find(x => x && x.site.id === D.meta.site);
     const best = all.filter(Boolean).flatMap(x => x.days.map(d => ({...d, site:x.site}))).sort((a, b) => b.score - a.score).slice(0, 3);
-    const wd = t => new Date(t).toLocaleDateString('he-IL', {weekday:'short', day:'numeric'});
+    const wd = t => new Date(t).toLocaleDateString(LOC, {weekday:'short', day:'numeric'});
     $('#hScore').innerHTML = `${mine ? `<h2 class="sec">ציון יום — ${esc(mine.site.name)}</h2><div class="strip">${mine.days.map(d => `<div style="flex:0 0 84px;text-align:center;padding:8px"><div class="muted">${wd(d.date)}</div><div style="font-size:26px;font-weight:700;color:${scoreColor(d.score)}">${d.score}</div><div style="font-size:12px">${WX(d.code)} ${esc(d.why.slice(0, 2).join(', '))}</div></div>`).join('')}</div>` : ''}
       <h2 class="sec">איפה הכי שווה השבוע</h2>${best.map(b => `<div class="card row" style="justify-content:space-between" role="button" data-bs="${esc(b.site.id)}"><div><b>${esc(b.site.name)}</b><div class="muted">${wd(b.date)} · ${esc(b.why.join(', ') || 'תנאים נוחים')}</div></div><div style="font-size:26px;font-weight:700;color:${scoreColor(b.score)}">${b.score}</div></div>`).join('')}<p class="muted" style="font-size:12px">הציון משקלל גשם, רוח, חום, לחות קרקע וגלים. הוא כלי עזר, לא תחזית מדויקת.</p>`;
     document.querySelectorAll('[data-bs]').forEach(b => b.onclick = () => setSite(b.dataset.bs));
@@ -1684,7 +1724,7 @@ async function startLive(due, siteName) {
   const {error: e2} = await sb.from('live_locations').upsert({user_id:me.id, display_name:myName().slice(0, 100), site_name:siteName.slice(0, 100), sharing:true, share_group:true, lat:pos?.lat ?? null, lng:pos?.lng ?? null, acc:pos?.acc ?? null, updated_at:new Date().toISOString()});
   if (e1 || e2) return toast('שיתוף המיקום נכשל: ' + (e1 || e2).message, 4000);
   const link = `https://erezdahari-dev.github.io/detector/watch.html#t=${token}`;
-  const msg = `יצאתי לחפש עם הגלאי${siteName ? ' ב' + siteName : ''} 🔎\n${due ? 'אני אמור לחזור עד ' + new Date(due).toLocaleTimeString('he-IL', {hour:'2-digit', minute:'2-digit'}) + '.\n' : ''}אם לא חזרתי בזמן, אפשר לראות איפה אני כאן:\n${link}`;
+  const msg = `יצאתי לחפש עם הגלאי${siteName ? ' ב' + siteName : ''} 🔎\n${due ? 'אני אמור לחזור עד ' + new Date(due).toLocaleTimeString(LOC, {hour:'2-digit', minute:'2-digit'}) + '.\n' : ''}אם לא חזרתי בזמן, אפשר לראות איפה אני כאן:\n${link}`;
   openSheet(`<h2>🛡 הודעת יציאה</h2><p>שלחו לאיש קשר (בן/בת זוג, חבר) את ההודעה. הקישור מראה את המיקום האחרון שלכם רק כל עוד היציאה פעילה.</p><textarea id="lvT" rows="6">${esc(msg)}</textarea><div class="row" style="margin-top:8px"><button class="pri" id="lvS">שלח</button><button id="lvC">העתק</button><button id="lvX">אחר כך</button></div>`);
   $('#lvS').onclick = async () => { if (!(await shareData({text:$('#lvT').value}))) copy($('#lvT').value); closeSheet(); };
   $('#lvC').onclick = () => copy($('#lvT').value); $('#lvX').onclick = closeSheet;
@@ -1699,7 +1739,7 @@ function checkDue() {
   const s = D.meta.safety; if (!rec || !s?.due || Date.now() < s.due) return;
   if (Date.now() - dueWarned < 300000) return; dueWarned = Date.now();
   try { navigator.vibrate?.([400, 200, 400]); } catch {}
-  openSheet(`<h2>⏰ עבר זמן החזרה</h2><p>אמרתם שתחזרו עד ${new Date(s.due).toLocaleTimeString('he-IL', {hour:'2-digit', minute:'2-digit'})}. עדכנו את איש הקשר.</p><div class="row"><button class="pri" id="dueX1">הארך בשעה</button><button id="dueMsg">שלח עדכון</button><button id="dueOk">סגור</button></div>`);
+  openSheet(`<h2>⏰ עבר זמן החזרה</h2><p>אמרתם שתחזרו עד ${new Date(s.due).toLocaleTimeString(LOC, {hour:'2-digit', minute:'2-digit'})}. עדכנו את איש הקשר.</p><div class="row"><button class="pri" id="dueX1">הארך בשעה</button><button id="dueMsg">שלח עדכון</button><button id="dueOk">סגור</button></div>`);
   $('#dueX1').onclick = async () => { s.due += 3600000; await setMeta('safety', s); if (sb && me) await sb.from('live_tokens').update({due_at:new Date(s.due).toISOString()}).eq('user_id', me.id); closeSheet(); toast('הוארך בשעה'); };
   $('#dueMsg').onclick = async () => { const t = 'אני בסדר, ממשיך עוד קצת בחיפוש 👍'; if (!(await shareData({text:t}))) copy(t); };
   $('#dueOk').onclick = closeSheet;
@@ -1733,7 +1773,7 @@ function renderColl() {
   const items = D.finds.filter(f => !isJunk(f));
   const total = items.reduce((a, f) => a + (+f.value || 0), 0);
   const byEra = ERAS.map(e => ({e, list:items.filter(f => (f.era || 'לא ידוע') === e)})).filter(x => x.list.length);
-  v.innerHTML = logTabs('coll') + `<h2 class="sec">האוסף שלי</h2><div class="grid2"><div class="card"><div class="big">${items.length}</div><div class="muted">פריטים</div></div><div class="card"><div class="big">₪${total.toLocaleString('he-IL')}</div><div class="muted">שווי משוער</div></div></div>
+  v.innerHTML = logTabs('coll') + `<h2 class="sec">האוסף שלי</h2><div class="grid2"><div class="card"><div class="big">${items.length}</div><div class="muted">פריטים</div></div><div class="card"><div class="big">₪${total.toLocaleString(LOC)}</div><div class="muted">שווי משוער</div></div></div>
     <div class="card"><b>סטטוס</b><div class="chips" style="margin-top:6px">${STATUSES.map(s => { const n = items.filter(f => (f.status || 'נאסף') === s).length; return n ? `<span class="chip">${esc(s)} · ${n}</span>` : ''; }).join('')}</div></div>
     <h2 class="sec">ציר זמן</h2>${byEra.map(x => `<div class="card"><b>${esc(x.e)}</b> <span class="muted">· ${x.list.length}</span><div class="strip" style="margin-top:8px">${x.list.sort((a, b) => b.ts - a.ts).map(f => `<div data-f="${esc(f.id)}" role="button">${f.photo ? `<img src="${photoUrl(f)}" alt="">` : '<div class="ph" style="display:grid;place-items:center;font-size:30px;background:var(--line);width:112px;height:84px">🪙</div>'}<span>${esc(f.title || f.cat)}</span></div>`).join('')}</div></div>`).join('') || '<div class="card muted">עוד אין פריטים באוסף.</div>'}
     <button id="clnAll" style="width:100%;margin-bottom:16px">🧽 מדריך ניקוי לפי מתכת</button>`;
@@ -1802,13 +1842,13 @@ function seasonSheet() {
 async function drawSeason(per) {
   const c = $('#seC'); if (!c) return; const x = c.getContext('2d'), now = new Date();
   const from = per === 'month' ? new Date(now.getFullYear(), now.getMonth(), 1).getTime() : per === 'year' ? new Date(now.getFullYear(), 0, 1).getTime() : 0;
-  const label = per === 'month' ? now.toLocaleDateString('he-IL', {month:'long', year:'numeric'}) : per === 'year' ? String(now.getFullYear()) : 'כל הזמנים';
+  const label = per === 'month' ? now.toLocaleDateString(LOC, {month:'long', year:'numeric'}) : per === 'year' ? String(now.getFullYear()) : 'כל הזמנים';
   const fs = D.finds.filter(f => f.ts >= from), good = fs.filter(f => !isJunk(f)), ts = D.tracks.filter(t => t.start >= from);
   const km = ts.reduce((a, t) => a + t.distance, 0) / 1000, area = ts.reduce((a, t) => a + t.distance * (profById(t.profileId)?.sweep || 1.2), 0);
   x.fillStyle = '#1f4d3a'; x.fillRect(0, 0, 1080, 1350); x.fillStyle = '#f2ead8'; x.fillRect(0, 1150, 1080, 200);
   x.direction = 'rtl'; x.textAlign = 'right'; x.fillStyle = '#fff'; x.font = '700 76px Heebo, sans-serif'; x.fillText('סיכום העונה', 1010, 130);
   x.font = '400 44px Heebo, sans-serif'; x.fillStyle = '#cfe3d8'; x.fillText(label, 1010, 195);
-  const stats = [[ts.length, 'יציאות'], [km.toFixed(1), 'ק״מ'], [fs.length, 'חפירות'], [good.length, 'ממצאים'], [Math.round(area).toLocaleString('he-IL'), 'מ״ר נסרקו'], [fs.length ? Math.round(good.length / fs.length * 100) + '%' : '—', 'הצלחה']];
+  const stats = [[ts.length, 'יציאות'], [km.toFixed(1), 'ק״מ'], [fs.length, 'חפירות'], [good.length, 'ממצאים'], [Math.round(area).toLocaleString(LOC), 'מ״ר נסרקו'], [fs.length ? Math.round(good.length / fs.length * 100) + '%' : '—', 'הצלחה']];
   stats.forEach(([v, l], i) => { const cx = 1010 - (i % 3) * 330, cy = 300 + Math.floor(i / 3) * 170; x.fillStyle = '#ffffff1f'; x.beginPath(); x.roundRect(cx - 300, cy - 20, 300, 150, 24); x.fill(); x.fillStyle = '#f4c542'; x.font = '700 64px Heebo, sans-serif'; x.fillText(String(v), cx - 24, cy + 64); x.fillStyle = '#fff'; x.font = '400 34px Heebo, sans-serif'; x.fillText(l, cx - 24, cy + 112); });
   x.fillStyle = '#fff'; x.font = '700 44px Heebo, sans-serif'; x.fillText('הממצאים הבולטים', 1010, 690);
   const top = good.filter(f => f.photo).sort((a, b) => (+b.value || 0) - (+a.value || 0) || b.ts - a.ts).slice(0, 4);
@@ -1835,7 +1875,7 @@ const SUN = (() => { const rad = Math.PI / 180, J1970 = 2440588, J2000 = 2451545
     const w = Math.acos((Math.sin(-0.833 * rad) - Math.sin(phi) * Math.sin(dec)) / (Math.cos(phi) * Math.cos(dec)));
     const Jset = J2000 + 0.0009 + (w + lw) / (2 * Math.PI) + n + 0.0053 * Math.sin(M) - 0.0069 * Math.sin(2 * Lm);
     return {sunrise:fromJ(Jnoon - (Jset - Jnoon)), sunset:fromJ(Jset)}; }; })();
-const hhmm = d => d.toLocaleTimeString('he-IL', {hour:'2-digit', minute:'2-digit'});
+const hhmm = d => d.toLocaleTimeString(LOC, {hour:'2-digit', minute:'2-digit'});
 function carFor(site) {
   if (site) { const p = D.pois.filter(x => x.type === 'חניה' && !x.poly).map(x => ({x, d:hav([x.lat, x.lng], [site.lat, site.lng])})).sort((a, b) => a.d - b.d)[0]; if (p && p.d < 3000) return [p.x.lat, p.x.lng]; }
   return pos ? [pos.lat, pos.lng] : null;
@@ -1854,9 +1894,10 @@ function sunHud() {
 /* field display: night & gloves */
 function applyDisplay() { document.body.classList.toggle('night', !!D.meta.night); document.body.classList.toggle('glove', !!D.meta.glove); }
 function displayHtml() { return `<h2 class="sec">תצוגה בשטח</h2><div class="card">
+  <label for="dsLang" data-notr>🌐 שפה · Language · Язык</label><select id="dsLang" data-notr>${Object.entries(LANGS).map(([k, v]) => `<option value="${k}"${k === LANG ? ' selected' : ''}>${v[0]}</option>`).join('')}</select>
   <label style="display:flex;gap:10px;align-items:center;color:var(--ink);margin:4px 0"><input type="checkbox" id="dsNight" style="width:24px;min-height:24px"${D.meta.night ? ' checked' : ''}> 🌙 מצב לילה (מסך אדום כהה, שומר על ראיית לילה)</label>
   <label style="display:flex;gap:10px;align-items:center;color:var(--ink);margin:4px 0"><input type="checkbox" id="dsGlove" style="width:24px;min-height:24px"${D.meta.glove ? ' checked' : ''}> 🧤 מצב כפפות (כפתורים גדולים)</label></div>`; }
-function bindDisplay() { const n = $('#dsNight'), g = $('#dsGlove'); if (!n) return; n.onchange = async () => { await setMeta('night', n.checked); applyDisplay(); }; g.onchange = async () => { await setMeta('glove', g.checked); applyDisplay(); }; }
+function bindDisplay() { const n = $('#dsNight'), g = $('#dsGlove'); if (!n) return; $('#dsLang').onchange = e => { try { localStorage.setItem('lang', e.target.value); } catch {} location.reload(); }; n.onchange = async () => { await setMeta('night', n.checked); applyDisplay(); }; g.onchange = async () => { await setMeta('glove', g.checked); applyDisplay(); }; }
 
 /* historic map overlay */
 let histLayer = null;
@@ -1914,25 +1955,25 @@ function parseVoice(raw) {
   const out = []; for (const x of w) { const last = out[out.length - 1]; if (typeof x === 'number' && typeof last === 'number' && last % 10 === 0 && last >= 20 && x < 10) out[out.length - 1] = last + x; else if (x === 10 && typeof last === 'number' && last < 10) out[out.length - 1] = last + 10; else out.push(x); }
   const t = out.map(x => typeof x === 'number' ? String(x) : x).join(' ').replace(/(\d+)\s+ו?(\d)\b/g, (m, a, b) => +a % 10 === 0 && +a >= 20 ? String(+a + +b) : m);
   const num = re => { const m = t.match(re); return m ? +m[1] : null; };
-  let vdi = num(/(?:אות|vdi|VDI|וידי|מספר)\D{0,4}(-?\d{1,3})/), depth = num(/עומק\D{0,4}(\d{1,3})/);
+  let vdi = num(/(?:אות|vdi|VDI|וידי|מספר|signal|number|id|сигнал|номер|ви ди ай)\D{0,4}(-?\d{1,3})/i), depth = num(/(?:עומק|depth|deep|глубина|глубиной)\D{0,4}(\d{1,3})/i);
   const nums = [...t.matchAll(/-?\d{1,3}/g)].map(m => +m[0]);
   if (vdi == null && nums.length) vdi = nums.find(n => n !== depth) ?? null;
   if (depth == null && nums.length > 1) depth = nums.find(n => n !== vdi) ?? null;
   let cat = null, metal = null;
-  if (/ברזל|מסמר|פסולת|זבל|פחית|לשונית|נייר כסף|אלומיניום/.test(t)) { cat = JUNK; if (/ברזל|מסמר/.test(t)) metal = 'ברזל'; if (/אלומיניום|פחית|לשונית/.test(t)) metal = 'אלומיניום'; }
-  else if (/שווא|רעש|כלום|ריק|אין כלום/.test(t)) cat = NOISE;
-  else if (/מטבע/.test(t)) cat = 'מטבע';
-  else if (/טבעת|תכשיט|שרשרת|עגיל/.test(t)) cat = 'תכשיט';
-  else if (/תרמיל|קליע|כדור/.test(t)) cat = 'תרמיל / קליע';
-  else if (/כפתור|סיכה/.test(t)) cat = 'כפתור / סיכה';
-  else if (/ממצא|מצאתי/.test(t)) cat = 'אחר';
+  if (/ברזל|מסמר|פסולת|זבל|פחית|לשונית|נייר כסף|אלומיניום|iron|nail|junk|trash|can|pull ?tab|foil|alumin|желез|гвозд|мусор|банк|фольг|алюмин/i.test(t)) { cat = JUNK; if (/ברזל|מסמר|iron|nail|желез|гвозд/i.test(t)) metal = 'ברזל'; if (/אלומיניום|פחית|לשונית|alumin|can|tab|алюмин|банк/i.test(t)) metal = 'אלומיניום'; }
+  else if (/שווא|רעש|כלום|ריק|אין כלום|false|noise|nothing|empty|ghost|ложн|шум|пусто|ничего/i.test(t)) cat = NOISE;
+  else if (/מטבע|coin|монет/i.test(t)) cat = 'מטבע';
+  else if (/טבעת|תכשיט|שרשרת|עגיל|ring|jewel|chain|earring|кольц|украшен|цепоч|серьг/i.test(t)) cat = 'תכשיט';
+  else if (/תרמיל|קליע|כדור|casing|bullet|shell|гильз|пул/i.test(t)) cat = 'תרמיל / קליע';
+  else if (/כפתור|סיכה|button|badge|pin|пуговиц|значок/i.test(t)) cat = 'כפתור / סיכה';
+  else if (/ממצא|מצאתי|find|found|находк|нашёл|нашел/i.test(t)) cat = 'אחר';
   return {vdi, depth, cat, metal, text:raw};
 }
 function voiceLog(onDone) {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) return toast('הדפדפן לא תומך בזיהוי דיבור');
   try {
-    const r = new SR(); r.lang = 'he-IL'; r.maxAlternatives = 1; toast('🗣 מקשיב… למשל: "אות 45 עומק 15 ברזל"', 5000);
+    const r = new SR(); r.lang = SRL; r.maxAlternatives = 1; toast('🗣 מקשיב… למשל: "אות 45 עומק 15 ברזל"', 5000);
     r.onresult = e => onDone(parseVoice(e.results[0][0].transcript)); r.onerror = ev => toast(ev.error === 'not-allowed' ? 'צריך לאשר גישה למיקרופון' : 'לא שמעתי. נסו שוב'); r.start();
   } catch { toast('אין גישה למיקרופון'); }
 }
@@ -1966,7 +2007,7 @@ function kml() {
   const pt = (lat, lng) => `<Point><coordinates>${lng},${lat}</coordinates></Point>`;
   const circle = z => { const c = []; for (let k = 0; k <= 36; k++) { const a = k * 10 * Math.PI / 180; c.push(`${z.lng + z.radius * Math.sin(a) / (111320 * Math.cos(z.lat * Math.PI / 180))},${z.lat + z.radius * Math.cos(a) / 110540}`); } return `<Polygon><outerBoundaryIs><LinearRing><coordinates>${c.join(' ')}</coordinates></LinearRing></outerBoundaryIs></Polygon>`; };
   const site = id => D.sites.find(s => s.id === id)?.name || '';
-  return `<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>ILDetect</name>
+  return T(`<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>ILDetect</name>
 <Style id="site"><IconStyle><color>ff3a4d1f</color></IconStyle></Style><Style id="poi"><IconStyle><color>ffde862e</color></IconStyle></Style><Style id="find"><IconStyle><color>ff2b82d9</color></IconStyle></Style><Style id="junk"><IconStyle><color>ff8d8c7f</color><scale>0.6</scale></IconStyle></Style>
 <Style id="zone"><LineStyle><color>ff2b39c0</color><width>2</width></LineStyle><PolyStyle><color>402b39c0</color></PolyStyle></Style><Style id="area"><LineStyle><color>ffde862e</color><width>2</width></LineStyle><PolyStyle><color>20de862e</color></PolyStyle></Style><Style id="trk"><LineStyle><color>ff2b82d9</color><width>3</width></LineStyle></Style>
 <Folder><name>אתרים</name>${D.sites.map(s => pm(s.name, s.notes || '', 'site', pt(s.lat, s.lng))).join('')}</Folder>
@@ -1975,13 +2016,13 @@ function kml() {
 <Folder><name>פסולת ואותות שווא</name><visibility>0</visibility>${D.finds.filter(isJunk).map(f => pm(f.cat, [f.vdi != null ? 'VDI ' + f.vdi : '', fmtDate(f.ts)].filter(Boolean).join(' · '), 'junk', pt(f.lat, f.lng))).join('')}</Folder>
 <Folder><name>אזורים אסורים</name>${D.zones.map(z => pm('⛔ ' + z.name, `${z.radius} מ׳${z.notes ? ' · ' + z.notes : ''}`, 'zone', circle(z))).join('')}</Folder>
 <Folder><name>מסלולים</name>${D.tracks.filter(t => t.points?.length > 1).map(t => pm(fmtDate(t.start) + (site(t.siteId) ? ' · ' + site(t.siteId) : ''), `${fmtKm(t.distance)} · ${fmtDur(t.end - t.start)}`, 'trk', `<LineString><tessellate>1</tessellate><coordinates>${t.points.map(q => q[1] + ',' + q[0]).join(' ')}</coordinates></LineString>`)).join('')}</Folder>
-</Document></kml>`;
+</Document></kml>`);
 }
 function csv() {
   const q = v => { let s = String(v ?? ''); if (/^[=+\-@\t\r]/.test(s) && isNaN(+s)) s = "'" + s; return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
   const head = ['תאריך','שם','קטגוריה','מתכת','VDI','עומק (ס״מ)','אתר','קו רוחב','קו אורך','סטטוס','תקופה','שווי (₪)','מיקום אחסון','גלאי','הערות'];
-  const rows = [...D.finds].sort((a, b) => a.ts - b.ts).map(f => [new Date(f.ts).toLocaleString('he-IL'), f.title, f.cat, f.metal, f.vdi, f.depth, D.sites.find(s => s.id === f.siteId)?.name, f.lat?.toFixed(6), f.lng?.toFixed(6), f.status, f.era, f.value, f.storage, f.profileName, f.notes]);
-  return '﻿' + [head, ...rows].map(r => r.map(q).join(',')).join('\r\n');
+  const rows = [...D.finds].sort((a, b) => a.ts - b.ts).map(f => [new Date(f.ts).toLocaleString(LOC), f.title, f.cat, f.metal, f.vdi, f.depth, D.sites.find(s => s.id === f.siteId)?.name, f.lat?.toFixed(6), f.lng?.toFixed(6), f.status, f.era, f.value, f.storage, f.profileName, f.notes]);
+  return '﻿' + [head.map(T), ...rows].map(r => r.map(q).join(',')).join('\r\n');
 }
 function allGpx() {
   return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="ILDetect" xmlns="http://www.topografix.com/GPX/1/1">` +
@@ -2022,7 +2063,7 @@ function drawLost(X) {
   for (const i of X.items.filter(i => i.kind === 'lost' && !i.data?.found)) { const d = i.data;
     L.circle([d.lat, d.lng], {radius:d.radius || 30, color:'#8e44ad', weight:2, fillOpacity:.12}).bindPopup(`<b>🔎 אבד: ${esc(d.what)}</b><br>${esc(d.by || '')} · ${esc(d.when || '')}<br>${esc(d.notes || '')}`).addTo(lostLayer); }
 }
-const evWhen = d => isNaN(new Date(d.when)) ? 'מועד לא ידוע' : new Date(d.when).toLocaleString('he-IL', {weekday:'long', day:'numeric', month:'numeric', hour:'2-digit', minute:'2-digit'});
+const evWhen = d => isNaN(new Date(d.when)) ? 'מועד לא ידוע' : new Date(d.when).toLocaleString(LOC, {weekday:'long', day:'numeric', month:'numeric', hour:'2-digit', minute:'2-digit'});
 function evText(d) { return `🔎 יציאה לגלאי: ${d.title}\n📅 ${evWhen(d)}\n📍 ${d.site || ''}${d.meet ? '\n🤝 מפגש: ' + d.meet : ''}${d.notes ? '\n' + d.notes : ''}\n\nניווט בווייז: ${waze(d.lat, d.lng)}\nמאשרים הגעה באפליקציה, בלשונית "קבוצה" ב־ILDetect`; }
 async function renderExtras(g) {
   const box = $('#grExtra'); if (!box) return; let X;
