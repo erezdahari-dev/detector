@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-uS9O1QGShy6m7yDnXgEMspfF7FxhEHW5TW6wEIDPAKc=' https://unpkg.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://code.jquery.com https://www.govmap.gov.il https://*.govmap.gov.il; style-src 'self' 'unsafe-inline' https://unpkg.com https://fonts.googleapis.com https://*.govmap.gov.il; font-src https://fonts.gstatic.com data:; img-src 'self' https: data: blob:; media-src 'self' blob:; connect-src 'self' https: wss:; frame-src https://*.govmap.gov.il; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-p7srSWfRcBCv3PUOOY7Koec60L/O8fZe1zUaoP3UDMo=' https://unpkg.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://code.jquery.com https://www.govmap.gov.il https://*.govmap.gov.il; style-src 'self' 'unsafe-inline' https://unpkg.com https://fonts.googleapis.com https://*.govmap.gov.il; font-src https://fonts.gstatic.com data:; img-src 'self' https: data: blob:; media-src 'self' blob:; connect-src 'self' https: wss:; frame-src https://*.govmap.gov.il; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ILDetect</title>
 <meta name="theme-color" content="#1f4d3a">
@@ -149,6 +149,11 @@ details.set h2.sec{font-size:15px;color:var(--mute);margin:10px 0 6px}
 .digTools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}.digTools button{min-height:42px;font-size:14px;padding:0 6px;display:flex;align-items:center;justify-content:center;gap:6px}
 body.glove .pad button{min-height:66px;font-size:28px}
 @media (max-height:700px){.pad button{min-height:46px}.digBox output{font-size:36px;min-height:42px}}
+.guideBtn{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;margin:-4px 0 12px;min-height:48px;font-weight:500}
+.gList button{width:100%;display:flex;align-items:center;gap:12px;text-align:start;margin-bottom:6px;min-height:56px;justify-content:flex-start}.gList button i{font-style:normal;font-size:24px;width:32px;text-align:center;flex:none}.gList button span{flex:1}.gList .muted{flex:none}
+.guide{font-size:16px;line-height:1.65}.guide ol,.guide ul{padding-inline-start:20px}.guide li{margin-bottom:8px}
+.tour{text-align:center;padding:8px 4px}.tour .ti{font-size:56px;line-height:1.2}.tour h2{margin:6px 0}.tour p{font-size:17px;line-height:1.6;min-height:84px}
+.dots{display:flex;gap:6px;justify-content:center;margin:8px 0 14px}.dots i{width:8px;height:8px;border-radius:50%;background:var(--line)}.dots i.on{background:var(--accB);width:20px;border-radius:4px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -210,6 +215,7 @@ body.glove .pad button{min-height:66px;font-size:28px}
 <input type="file" id="importFile" accept="application/json,.json" hidden>
 
 <script src="i18n.js"></script>
+<script src="guides.js"></script>
 <script src="config.js"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/proj4js/2.9.0/proj4.js"></script>
@@ -892,7 +898,7 @@ function renderStats() {
 
 /* ---------- more ---------- */
 function renderMore() {
-  $('#v-more').innerHTML = cloudHtml() + profilesHtml() + gearHtml() + permitsHtml() + displayHtml() + offlineHtml() + exportHtml() + `<h2 class="sec">אתרים</h2>
+  $('#v-more').innerHTML = `<h2 class="sec">מדריכים ועזרה</h2><div class="card"><div class="row"><button class="pri" id="mGuides">📚 כל המדריכים</button><button id="mTour">▶ סיור היכרות</button></div></div>` + cloudHtml() + profilesHtml() + gearHtml() + permitsHtml() + displayHtml() + offlineHtml() + exportHtml() + `<h2 class="sec">אתרים</h2>
     ${D.sites.map(s => `<div class="card"><h3>${esc(s.name)}</h3><p class="muted">${esc(s.notes || '')}</p><div class="row">
       <button data-a="go" data-id="${esc(s.id)}">פתח במפה</button><a href="${waze(s.lat, s.lng)}" target="_blank" rel="noopener"><button class="acc">ניווט בווייז</button></a><button data-a="del" data-id="${esc(s.id)}">מחק</button></div></div>`).join('')}
     <h2 class="sec">שיתוף עם חברים</h2>
@@ -920,12 +926,13 @@ function renderMore() {
   $('#xAll').onclick = () => exportAll(false);
   $('#xImp').onclick = () => $('#importFile').click();
   bindCloud(); bindProfiles(); bindGear(); bindPermits(); bindOffline(); bindDisplay(); bindExport();
+  $('#mGuides').onclick = () => guidesSheet(); $('#mTour').onclick = () => tour(0);
 }
 
 
 
 const moreOpen = new Set();
-const MORE_SEC = [['acc','user','חשבון וקבוצות',['חשבון']],['gear','settings','הגלאים והציוד שלי',['הגלאים','רשימת ציוד']],['permits','file-badge','אישורי בעלים',['אישורי']],['places','map-pin','אתרים ואזורים אסורים',['אתרים','אזורים']],['maps','map','מפות לשטח בלי קליטה',['מפות לשטח']],['data','download','ייצוא, גיבוי ושיתוף',['ייצוא','שיתוף']],['display','eye','תצוגה בשטח',['תצוגה']],['rules','triangle-alert','כללי ברזל',['כללי']]];
+const MORE_SEC = [['guides','book-open','מדריכים ועזרה',['מדריכים']],['acc','user','חשבון וקבוצות',['חשבון']],['gear','settings','הגלאים והציוד שלי',['הגלאים','רשימת ציוד']],['permits','file-badge','אישורי בעלים',['אישורי']],['places','map-pin','אתרים ואזורים אסורים',['אתרים','אזורים']],['maps','map','מפות לשטח בלי קליטה',['מפות לשטח']],['data','download','ייצוא, גיבוי ושיתוף',['ייצוא','שיתוף']],['display','eye','תצוגה בשטח',['תצוגה']],['rules','triangle-alert','כללי ברזל',['כללי']]];
 function groupMore(v) {
   const box = {}, order = [];
   let cur = null;
@@ -1423,13 +1430,14 @@ async function renderHome() {
       <details id="hMore"${homeOpen ? ' open' : ''}><summary>תחזית מלאה ותנאים</summary>${site.notes ? `<div class="muted" style="font-size:14px;margin:6px 0">${esc(site.notes)}</div>` : ''}<div id="hCond"><div class="tip">טוען…</div></div></details>` : ''}</div>
     ${sess}
     <div class="qa"><button id="qDig"><i><svg class="ic" aria-hidden="true"><use href="#i-pickaxe"/></svg></i>חפירה</button><button id="qNav"><i><svg class="ic" aria-hidden="true"><use href="#i-compass"/></svg></i>נווט לנקודה</button><button id="qCat"><i><svg class="ic" aria-hidden="true"><use href="#i-coins"/></svg></i>קטלוג מטבעות</button><button class="sos" id="qSos"><i><svg class="ic" aria-hidden="true"><use href="#i-triangle-alert"/></svg></i>תחמושת</button></div>
+    <button class="guideBtn" id="hGuides">📚 מדריכים ועזרה</button>
     <div class="row" style="justify-content:space-between"><h2 class="sec">ממצאים אחרונים</h2><button id="hAll" style="min-height:34px">ליומן</button></div>
     ${good.length ? `<div class="strip">${good.slice(0, 10).map(f => `<div data-f="${esc(f.id)}" role="button">${f.photo ? `<img src="${photoUrl(f)}" alt="">` : '<div class="ph" style="display:grid;place-items:center;font-size:30px;background:var(--line)">🪙</div>'}<span>${esc(f.title || f.cat)}</span></div>`).join('')}</div>` : '<div class="card muted">עוד אין ממצאים. ⛏ חפירה רושמת כל אות בשנייה.</div>'}
     <div id="hScore"></div>
     <div id="hGroup"></div>
     <div class="grid2" style="margin-top:12px"><div class="card"><div class="big">${good.length}</div><div class="muted">ממצאים</div></div><div class="card"><div class="big">${fmtKm(D.tracks.reduce((a, t) => a + t.distance, 0))}</div><div class="muted">נסרקו</div></div></div>`;
   $('#hSite').onchange = e => setSite(e.target.value); if ($('#hMore')) $('#hMore').ontoggle = e => { homeOpen = e.target.open; }; if ($('#hPr')) $('#hPr').onclick = () => { moreOpen.add('gear'); show('more'); }; if ($('#hAna')) $('#hAna').onclick = () => siteAnalysis(site);
-  $('#hGo').onclick = () => { if (!D.meta.site || !D.sites.some(s => s.id === D.meta.site)) { toast('קודם בוחרים מיקום'); $('#hSite').focus(); try { $('#hSite').showPicker(); } catch {} return; } startSession(); }; $('#qDig').onclick = () => { show('map'); digSheet(); }; $('#qNav').onclick = pickNavTarget; $('#qCat').onclick = () => coinCatalog(); $('#qSos').onclick = uxoSheet; $('#hAll').onclick = () => show('finds');
+  $('#hGo').onclick = () => { if (!D.meta.site || !D.sites.some(s => s.id === D.meta.site)) { toast('קודם בוחרים מיקום'); $('#hSite').focus(); try { $('#hSite').showPicker(); } catch {} return; } startSession(); }; $('#qDig').onclick = () => { show('map'); digSheet(); }; $('#qNav').onclick = pickNavTarget; $('#qCat').onclick = () => coinCatalog(); $('#qSos').onclick = uxoSheet; $('#hGuides').onclick = () => guidesSheet(); $('#hAll').onclick = () => show('finds');
   if ($('#hMap')) { $('#hMap').onclick = () => show('map'); $('#hDig').onclick = () => { show('map'); digSheet(); }; }
   v.querySelectorAll('[data-f]').forEach(el => el.onclick = () => showFind(el.dataset.f));
   if (site) loadConds(site).then(async c => { if ($('#hCond') && D.meta.site === site.id) $('#hCond').innerHTML = condsHtml(c); if ($('#hSum') && D.meta.site === site.id) $('#hSum').innerHTML = sumHtml(c, site); try { await loadScores(); if ($('#hSum') && D.meta.site === site.id) $('#hSum').innerHTML = sumHtml(c, site); } catch {} }).catch(e => { console.warn('conditions', e); if ($('#hCond')) $('#hCond').innerHTML = '<div class="tip">אין חיבור — מזג האוויר לא נטען.</div>'; if ($('#hSum')) $('#hSum').innerHTML = `<span>אין חיבור · 🌅 ${hhmm(SUN(site.lat, site.lng).sunset)}</span>`; });
@@ -2209,6 +2217,35 @@ $('#bLayers').onclick = () => { if (!lp.hidden) return closeLp(); lp.hidden = fa
 lp.addEventListener('click', e => { if (e.target.closest('#bArea,#bGov')) closeLp(); setTimeout(updLayersBtn, 60); });
 map.on('click movestart', () => { if (!lp.hidden) closeLp(); });
 new MutationObserver(updLayersBtn).observe(lp, {subtree:true, attributes:true, attributeFilter:['class']});
+/* guides & tour */
+const L3 = o => (o && (o[LANG] || o.he)) || '';
+const MIN = {he:'דק׳ קריאה', en:'min read', ru:'мин чтения'};
+function guidesSheet() {
+  const G = window.GUIDES || [], C = window.GUIDE_CATS || {};
+  openSheet(`<div class="digHead"><h2>📚 מדריכים ועזרה</h2><button class="icb" id="gX" aria-label="סגור">${ic('x')}</button></div>
+    <button class="acc" id="gTour" style="width:100%;margin:6px 0 4px">▶ סיור היכרות</button>
+    <div class="gList" data-notr>${Object.keys(C).map(c => `<h3 style="margin:14px 0 8px">${esc(L3(C[c]))}</h3>${G.filter(g => g.cat === c).map(g => `<button data-g="${esc(g.id)}"><i aria-hidden="true">${g.icon}</i><span>${esc(L3(g.t))}</span><span class="muted">${g.min} ${MIN[LANG] || MIN.he}</span></button>`).join('')}`).join('')}</div>`);
+  $('#gX').onclick = closeSheet; $('#gTour').onclick = () => tour(0);
+  document.querySelectorAll('[data-g]').forEach(b => b.onclick = () => showGuide(b.dataset.g));
+}
+function showGuide(id) {
+  const G = window.GUIDES || [], g = G.find(x => x.id === id); if (!g) return;
+  const same = G.filter(x => x.cat === g.cat), nx = same[same.indexOf(g) + 1];
+  openSheet(`<div class="digHead"><button id="gBack" style="min-height:40px">‹ כל המדריכים</button><button class="icb" id="gX" aria-label="סגור">${ic('x')}</button></div>
+    <div data-notr><div style="font-size:40px;margin-top:8px">${g.icon}</div><h2>${esc(L3(g.t))}</h2><div class="muted" style="font-size:13px">${esc(L3((window.GUIDE_CATS || {})[g.cat]))} · ${g.min} ${MIN[LANG] || MIN.he}</div>
+    <div class="guide">${L3(g.b)}</div>${nx ? `<button class="pri" id="gNext" style="width:100%;margin-top:10px">${esc(L3(nx.t))} ›</button>` : ''}</div>`);
+  $('#gBack').onclick = guidesSheet; $('#gX').onclick = closeSheet; if ($('#gNext')) $('#gNext').onclick = () => showGuide(nx.id);
+  $('#sheet > div').scrollTop = 0;
+}
+function tour(i) {
+  const T0 = window.TOUR || [], st = T0[i]; if (!st) return closeSheet();
+  const [h, p] = st[LANG] || st.he, last = i === T0.length - 1;
+  openSheet(`<div class="tour" data-notr><div class="ti" aria-hidden="true">${st.i}</div><h2>${esc(h)}</h2><p>${esc(p)}</p><div class="dots" aria-label="${i + 1}/${T0.length}">${T0.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div></div>
+    <div class="row" style="justify-content:space-between"><button id="tSkip">${last ? '📚 מדריכים' : 'דלג'}</button><button class="acc" id="tNext" style="min-width:140px">${last ? 'יאללה, מתחילים' : 'הבא ›'}</button></div>`);
+  const done = () => { try { localStorage.setItem('toured', '1'); } catch {} };
+  $('#tNext').onclick = () => { if (last) { done(); closeSheet(); } else tour(i + 1); };
+  $('#tSkip').onclick = () => { done(); if (last) guidesSheet(); else closeSheet(); };
+}
 function show(v) {
   document.querySelectorAll('.view').forEach(e => e.classList.toggle('on', e.id === 'v-' + v));
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
@@ -2232,6 +2269,7 @@ function renderAll() { renderFinds(); renderTracks(); renderStats(); renderColl(
   renderSites(); goSite(); drawMap(); renderAll(); startGps();
   initSb().catch(e => console.warn('supabase', e));
   show('home');
+  try { if (!localStorage.getItem('toured') && !D.finds.length) setTimeout(() => { if (!$('#sheet').classList.contains('on')) tour(0); }, 900); } catch {}
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
 }
