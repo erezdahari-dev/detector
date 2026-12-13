@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>יומן גלאי</title>
+<meta name="theme-color" content="#1f4d3a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="יומן גלאי">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f4ee,#121614);--card:light-dark(#fff,#1c2320);--ink:light-dark(#1b211e,#e9eee9);--mute:light-dark(#5d6a63,#9fb0a6);--line:light-dark(#dcd8cc,#2c3631);--green:#1f4d3a;--acc:#d9822b;--red:#c0392b}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Heebo,system-ui,sans-serif;overflow:hidden}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:0 16px;background:var(--card);border:1px solid var(--line)}
+button.pri{background:var(--green);color:#fff;border-color:var(--green)}
+button.acc{background:var(--acc);color:#fff;border-color:var(--acc)}
+button.dng{background:var(--red);color:#fff;border-color:var(--red)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input,select,textarea{width:100%;min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
+label{display:block;font-size:14px;color:var(--mute);margin:10px 0 4px}
+.app{display:grid;grid-template-rows:auto 1fr auto;height:100dvh}
+header{background:var(--green);color:#fff;padding:calc(env(safe-area-inset-top) + 8px) 12px 8px;display:flex;gap:8px;align-items:center}
+header h1{font-size:18px;margin:0;font-weight:700;white-space:nowrap;flex:none}
+header select{flex:1}
+header select{background:#2c6650;color:#fff;border-color:#3d7a62;min-height:40px}
+main{position:relative;overflow:hidden}
+.view{position:absolute;inset:0;overflow-y:auto;padding:12px;display:none}
+.view.on{display:block}
+#v-map{padding:0}
+#map{position:absolute;inset:0}
+nav{display:grid;grid-template-columns:repeat(5,1fr);background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{border:0;border-radius:0;background:none;font-size:13px;color:var(--mute);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:56px}
+nav button.on{color:var(--green);font-weight:700}
+nav b{font-size:20px;line-height:1}
+.fab{position:absolute;z-index:500;display:flex;flex-direction:column;gap:8px;left:12px;bottom:16px}
+.fab button{box-shadow:0 2px 6px #0003;font-weight:500}
+.tools{position:absolute;z-index:500;right:12px;top:12px;display:flex;flex-direction:column;gap:8px}
+.tools button{width:48px;padding:0;font-size:20px;box-shadow:0 2px 6px #0003}
+.tools button.on{background:var(--acc);color:#fff}
+.hud{position:absolute;z-index:500;right:72px;left:72px;top:12px;background:var(--card);border-radius:12px;padding:8px 12px;box-shadow:0 2px 6px #0003;display:none;font-size:14px;text-align:center}
+.hud.on{display:block}
+.warn{position:absolute;z-index:600;left:12px;right:12px;bottom:16px;background:var(--red);color:#fff;border-radius:12px;padding:12px;font-weight:500;display:none}
+.warn.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
+.card h3{margin:0 0 4px;font-size:17px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.muted{color:var(--mute);font-size:14px}
+.find{display:grid;grid-template-columns:88px 1fr;gap:10px}
+.find img,.ph{width:88px;height:88px;object-fit:cover;border-radius:10px;background:var(--line);display:grid;place-items:center;font-size:30px}
+.chip{display:inline-block;font-size:13px;padding:2px 8px;border-radius:99px;background:light-dark(#e6efe9,#26362e);color:light-dark(#1f4d3a,#a8d5bd);margin-inline-end:4px}
+.chip.old{background:#fde3d4;color:#8a3a0c}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.big{font-size:28px;font-weight:700;line-height:1.1}
+.badge{display:flex;gap:10px;align-items:center;opacity:.4}
+.badge.got{opacity:1}
+.badge i{font-style:normal;font-size:28px}
+.bar{height:10px;border-radius:5px;background:var(--line);position:relative;margin-top:4px}
+.bar span{position:absolute;top:0;bottom:0;background:var(--acc);border-radius:5px}
+.sheet{position:fixed;inset:0;z-index:2000;background:#0007;display:none;align-items:flex-end}
+.sheet.on{display:flex}
+.sheet>div{background:var(--card);width:100%;max-height:92dvh;overflow-y:auto;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+.sheet h2{margin:0 0 6px;font-size:20px}
+.toast{position:fixed;z-index:3000;left:50%;transform:translateX(-50%);bottom:90px;background:#222;color:#fff;padding:10px 16px;border-radius:10px;display:none;max-width:90%}
+.toast.on{display:block}
+h2.sec{font-size:18px;margin:6px 0 10px}
+.leaflet-container{font:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+  <h1>יומן גלאי</h1>
+  <select id="siteSel" aria-label="אתר חיפוש"></select>
+</header>
+<main>
+  <section class="view on" id="v-map">
+    <div id="map"></div>
+    <div class="hud" id="hud"></div>
+    <div class="tools">
+      <button id="bLoc" aria-label="מרכז על המיקום שלי">◎</button>
+      <button id="bHeat" aria-label="מפת חום של ממצאים">🔥</button>
+      <button id="bPoi" aria-label="הוסף נקודת עניין">📍</button>
+      <button id="bZone" aria-label="הוסף אזור אסור">⛔</button>
+    </div>
+    <div class="fab">
+      <button class="acc" id="bFind">＋ ממצא</button>
+      <button class="pri" id="bTrack">▶ התחל מעקב</button>
+    </div>
+    <div class="warn" id="warn"></div>
+  </section>
+  <section class="view" id="v-finds"></section>
+  <section class="view" id="v-tracks"></section>
+  <section class="view" id="v-stats"></section>
+  <section class="view" id="v-more"></section>
+</main>
+<nav id="nav">
+  <button data-v="map" class="on"><b>🗺</b>מפה</button>
+  <button data-v="finds"><b>💰</b>ממצאים</button>
+  <button data-v="tracks"><b>👣</b>מסלולים</button>
+  <button data-v="stats"><b>🏆</b>הישגים</button>
+  <button data-v="more"><b>⚙</b>עוד</button>
+</nav>
+</div>
+
+<div class="sheet" id="sheet"><div id="sheetBody"></div></div>
+<div class="toast" id="toast"></div>
+<input type="file" id="importFile" accept="application/json,.json" hidden>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const toast = (t, ms = 2600) => { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove('on'), ms); };
+const fmtDate = ts => new Date(ts).toLocaleString('he-IL', {day:'numeric', month:'numeric', year:'2-digit', hour:'2-digit', minute:'2-digit'});
+const fmtDur = ms => { const m = Math.round(ms / 60000); return m < 60 ? m + ' דק׳' : Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0') + ' שע׳'; };
+const fmtKm = m => m < 1000 ? Math.round(m) + ' מ׳' : (m / 1000).toFixed(2) + ' ק״מ';
+const hav = (a, b) => { const R = 6371000, r = Math.PI / 180; const dLa = (b[0] - a[0]) * r, dLo = (b[1] - a[1]) * r; const x = Math.sin(dLa / 2) ** 2 + Math.cos(a[0] * r) * Math.cos(b[0] * r) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(x)); };
+
+const CATS = ['מטבע','תכשיט','כפתור / סיכה','כלי / חלק מתכת','תרמיל / קליע','אולי עתיק — לדווח','פסולת','אחר'];
+const JUNK = 'פסולת', OLD = 'אולי עתיק — לדווח';
+const METALS = ['לא ידוע','ברזל','נחושת / ברונזה','אלומיניום','כסף','זהב','סגסוגת'];
+const POI_TYPES = ['חניה','אזור מבטיח','לבדוק שוב','מקום ישיבה / פיקניק','סכנה / מכשול','אחר'];
+
+/* ---------- storage (IndexedDB) ---------- */
+const STORES = ['sites','pois','finds','tracks','zones','meta'];
+let dbh;
+const openDb = () => new Promise((res, rej) => {
+  const r = indexedDB.open('detector-log', 1);
+  r.onupgradeneeded = () => { for (const s of STORES) if (!r.result.objectStoreNames.contains(s)) r.result.createObjectStore(s, {keyPath:'id'}); };
+  r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+});
+const tx = (s, mode, fn) => new Promise((res, rej) => { const t = dbh.transaction(s, mode); const st = t.objectStore(s); const out = fn(st); t.oncomplete = () => res(out && out.result); t.onerror = () => rej(t.error); });
+const put = (s, o) => tx(s, 'readwrite', st => st.put(o));
+const del = (s, id) => tx(s, 'readwrite', st => st.delete(id));
+const all = s => tx(s, 'readonly', st => st.getAll());
+const D = {sites:[], pois:[], finds:[], tracks:[], zones:[], meta:{}};
+async function loadAll() { for (const s of STORES.slice(0, 5)) D[s] = await all(s); const m = await all('meta'); D.meta = Object.fromEntries(m.map(x => [x.id, x.v])); }
+const setMeta = (id, v) => { D.meta[id] = v; return put('meta', {id, v}); };
+
+async function seed() {
+  if (D.meta.seeded) return;
+  const site = {id:'kadima', name:'יער קדימה', lat:32.2879434, lng:34.9274971, zoom:16, notes:'חניון ומתחם פיקניק של קק״ל. אין שירותים.'};
+  await put('sites', site);
+  await put('pois', {id:uid(), siteId:'kadima', name:'חניון יער קדימה', type:'חניה', lat:32.2879434, lng:34.9274971, notes:'נקודת התחלה', ts:Date.now()});
+  await put('zones', {id:uid(), name:'שמורת אלוני קדימה (מיקום משוער)', lat:32.2872984, lng:34.9211473, radius:250, notes:'שמורת טבע — לא מחפשים. הגבול משוער, בדקו בשטח.'});
+  await setMeta('seeded', true);
+  await setMeta('site', 'kadima');
+  await loadAll();
+}
+
+/* ---------- map ---------- */
+const map = L.map('map', {zoomControl:false, attributionControl:true}).setView([32.2879, 34.9275], 16);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19, attribution:'© OpenStreetMap'}).addTo(map);
+const layers = {pois:L.layerGroup().addTo(map), finds:L.layerGroup().addTo(map), zones:L.layerGroup().addTo(map), track:L.layerGroup().addTo(map), view:L.layerGroup().addTo(map)};
+let heat = null, heatOn = false;
+const dot = (color, size = 16, txt = '') => L.divIcon({className:'', iconSize:[size, size], iconAnchor:[size / 2, size / 2], html:`<div style="width:${size}px;height:${size}px;border-radius:50%;background:${color};border:2px solid #fff;box-shadow:0 1px 4px #0006;display:grid;place-items:center;font-size:${size * .55}px;color:#fff">${txt}</div>`});
+const POI_ICON = {'חניה':'P','אזור מבטיח':'★','לבדוק שוב':'?','מקום ישיבה / פיקניק':'☘','סכנה / מכשול':'!','אחר':'•'};
+
+function drawMap() {
+  layers.pois.clearLayers(); layers.finds.clearLayers(); layers.zones.clearLayers();
+  for (const z of D.zones) {
+    L.circle([z.lat, z.lng], {radius:z.radius, color:'#c0392b', weight:2, dashArray:'6 4', fillOpacity:.15})
+      .bindPopup(`<b>⛔ ${esc(z.name)}</b><br>${esc(z.notes || '')}<br><button data-act="delzone" data-id="${esc(z.id)}">מחק אזור</button>`).addTo(layers.zones);
+  }
+  for (const p of D.pois) {
+    L.marker([p.lat, p.lng], {icon:dot('#1f4d3a', 26, POI_ICON[p.type] || '•')})
+      .bindPopup(`<b>${esc(p.name)}</b><br><span class="muted">${esc(p.type)}</span><br>${esc(p.notes || '')}<br><button data-act="delpoi" data-id="${esc(p.id)}">מחק</button>`).addTo(layers.pois);
+  }
+  for (const f of D.finds) {
+    const c = f.cat === JUNK ? '#7f8c8d' : f.cat === OLD ? '#c0392b' : '#d9822b';
+    L.marker([f.lat, f.lng], {icon:dot(c, 18)}).on('click', () => showFind(f.id)).addTo(layers.finds);
+  }
+  drawHeat();
+}
+function drawHeat() {
+  if (heat) { map.removeLayer(heat); heat = null; }
+  if (!heatOn || !L.heatLayer) return;
+  const pts = D.finds.filter(f => f.cat !== JUNK).map(f => [f.lat, f.lng, 1]);
+  heat = L.heatLayer(pts, {radius:28, blur:20, minOpacity:.35}).addTo(map);
+}
+map.on('popupopen', e => {
+  const el = e.popup.getElement();
+  el.querySelectorAll('button[data-act]').forEach(b => b.onclick = async () => {
+    if (b.dataset.act === 'delpoi') await removeItem('pois', b.dataset.id, 'למחוק את הנקודה?');
+    if (b.dataset.act === 'delzone') await removeItem('zones', b.dataset.id, 'למחוק את האזור האסור?');
+    map.closePopup();
+  });
+});
+
+/* ---------- sites ---------- */
+function renderSites() {
+  const sel = $('#siteSel');
+  sel.innerHTML = D.sites.map(s => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('') + '<option value="__new">＋ אתר חדש (מרכז המפה)</option>';
+  sel.value = D.meta.site && D.sites.some(s => s.id === D.meta.site) ? D.meta.site : (D.sites[0]?.id || '__new');
+}
+$('#siteSel').onchange = async e => {
+  if (e.target.value === '__new') { renderSites(); return newSite(); }
+  await setMeta('site', e.target.value); goSite();
+};
+function goSite() { const s = D.sites.find(x => x.id === D.meta.site); if (s) map.setView([s.lat, s.lng], s.zoom || 16); }
+function newSite() {
+  const c = map.getCenter();
+  openSheet(`<h2>אתר חיפוש חדש</h2><p class="muted">האתר יישמר במרכז המפה הנוכחי. הזיזו את המפה קודם אם צריך.</p>
+    <label for="sN">שם האתר</label><input id="sN" placeholder="למשל: חוף פולג">
+    <label for="sNo">הערות</label><textarea id="sNo" rows="2"></textarea>
+    <p class="muted">⚠ ודאו שהאתר אינו אתר עתיקות מוכרז או שמורת טבע.</p>
+    <div class="row"><button class="pri" id="sOk">שמור</button><button id="sX">ביטול</button></div>`);
+  $('#sX').onclick = closeSheet;
+  $('#sOk').onclick = async () => {
+    const name = $('#sN').value.trim(); if (!name) return toast('צריך שם לאתר');
+    const s = {id:uid(), name, lat:c.lat, lng:c.lng, zoom:map.getZoom(), notes:$('#sNo').value.trim()};
+    await put('sites', s); D.sites.push(s); await setMeta('site', s.id); renderSites(); closeSheet(); toast('האתר נשמר');
+  };
+}
+
+/* ---------- GPS ---------- */
+let pos = null, meMarker = null, accCircle = null, follow = false, watchId = null;
+const inZones = new Set();
+function startGps() {
+  if (!('geolocation' in navigator)) return toast('המכשיר לא תומך ב־GPS');
+  watchId = navigator.geolocation.watchPosition(onPos, err => toast(err.code === 1 ? 'צריך לאשר לאפליקציה גישה למיקום בהגדרות הדפדפן' : 'אין קליטת GPS כרגע', 4000), {enableHighAccuracy:true, maximumAge:2000, timeout:20000});
+}
+function onPos(p) {
+  pos = {lat:p.coords.latitude, lng:p.coords.longitude, acc:p.coords.accuracy, ts:p.timestamp};
+  const ll = [pos.lat, pos.lng];
+  if (!meMarker) { meMarker = L.marker(ll, {icon:dot('#2e86de', 18), zIndexOffset:1000}).addTo(map); accCircle = L.circle(ll, {radius:pos.acc, color:'#2e86de', weight:1, fillOpacity:.08}).addTo(map); }
+  else { meMarker.setLatLng(ll); accCircle.setLatLng(ll).setRadius(pos.acc); }
+  if (follow) map.panTo(ll);
+  checkZones(); if (rec) addTrackPoint();
+}
+function checkZones() {
+  const here = [pos.lat, pos.lng]; const hits = [];
+  for (const z of D.zones) {
+    const d = hav(here, [z.lat, z.lng]);
+    if (d <= z.radius) { hits.push(z.name); if (!inZones.has(z.id)) { inZones.add(z.id); try { navigator.vibrate?.([300, 150, 300]); } catch {} } }
+    else if (d > z.radius + 15) inZones.delete(z.id);
+  }
+  const w = $('#warn');
+  if (hits.length) { w.textContent = '⛔ אתם בתוך אזור אסור לחיפוש: ' + hits.join(', ') + '. כבו את הגלאי וצאו מהאזור.'; w.classList.add('on'); }
+  else w.classList.remove('on');
+}
+$('#bLoc').onclick = () => { follow = !follow; $('#bLoc').classList.toggle('on', follow); if (pos) map.setView([pos.lat, pos.lng], Math.max(map.getZoom(), 17)); else toast('מחפש GPS…'); };
+map.on('dragstart', () => { follow = false; $('#bLoc').classList.remove('on'); });
+$('#bHeat').onclick = () => { heatOn = !heatOn; $('#bHeat').classList.toggle('on', heatOn); drawHeat(); if (heatOn && !D.finds.some(f => f.cat !== JUNK)) toast('עדיין אין ממצאים למפת החום'); };
+
+/* ---------- track recording ---------- */
+let rec = null, recLine = null, recTimer = null, wakeLock = null;
+$('#bTrack').onclick = () => rec ? stopTrack() : startTrack();
+async function startTrack() {
+  rec = {id:uid(), siteId:D.meta.site, start:Date.now(), points:[], distance:0};
+  layers.track.clearLayers(); layers.view.clearLayers();
+  recLine = L.polyline([], {color:'#d9822b', weight:5}).addTo(layers.track);
+  $('#bTrack').textContent = '■ עצור מעקב'; $('#bTrack').className = 'dng';
+  $('#hud').classList.add('on'); follow = true; $('#bLoc').classList.add('on');
+  recTimer = setInterval(updHud, 1000); updHud();
+  try { wakeLock = await navigator.wakeLock?.request('screen'); } catch {}
+  if (pos) addTrackPoint();
+  toast('המעקב התחיל. השאירו את המסך דלוק לדיוק מרבי.');
+}
+function addTrackPoint() {
+  if (!pos || pos.acc > 35) return;
+  const p = [pos.lat, pos.lng], last = rec.points[rec.points.length - 1];
+  if (last) { const d = hav([last[0], last[1]], p); if (d < 3) return; rec.distance += d; }
+  rec.points.push([pos.lat, pos.lng, pos.ts]); recLine.addLatLng(p);
+}
+function updHud() { if (!rec) return; const n = D.finds.filter(f => f.ts >= rec.start).length; $('#hud').textContent = `⏱ ${fmtDur(Date.now() - rec.start)} · 👣 ${fmtKm(rec.distance)} · 💰 ${n}`; }
+async function stopTrack() {
+  clearInterval(recTimer); rec.end = Date.now();
+  try { await wakeLock?.release(); } catch {} wakeLock = null;
+  const t = rec; rec = null;
+  $('#bTrack').textContent = '▶ התחל מעקב'; $('#bTrack').className = 'pri'; $('#hud').classList.remove('on');
+  if (t.points.length < 2) { toast('המסלול קצר מדי ולא נשמר'); layers.track.clearLayers(); return; }
+  await put('tracks', t); D.tracks.push(t); toast(`המסלול נשמר: ${fmtKm(t.distance)} ב־${fmtDur(t.end - t.start)}`); checkBadges();
+}
+document.addEventListener('visibilitychange', async () => { if (rec && document.visibilityState === 'visible' && !wakeLock) { try { wakeLock = await navigator.wakeLock?.request('screen'); } catch {} } });
+
+/* ---------- sheet ---------- */
+function openSheet(html) { $('#sheetBody').innerHTML = html; $('#sheet').classList.add('on'); }
+function closeSheet() { $('#sheet').classList.remove('on'); $('#sheetBody').innerHTML = ''; }
+$('#sheet').onclick = e => { if (e.target.id === 'sheet') closeSheet(); };
+function ask(q, yes = 'כן', cls = 'dng') { return new Promise(r => { openSheet(`<h2>${esc(q)}</h2><div class="row" style="margin-top:12px"><button class="${cls}" id="aY">${esc(yes)}</button><button id="aN">ביטול</button></div>`); $('#aY').onclick = () => { closeSheet(); r(true); }; $('#aN').onclick = () => { closeSheet(); r(false); }; }); }
+async function removeItem(store, id, q) { if (!(await ask(q, 'מחק'))) return; await del(store, id); D[store] = D[store].filter(x => x.id !== id); drawMap(); renderAll(); }
+
+/* ---------- photos ---------- */
+async function compress(file) {
+  const img = await createImageBitmap(file).catch(() => null);
+  if (!img) return file;
+  const k = Math.min(1, 1400 / Math.max(img.width, img.height));
+  const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  return await new Promise(r => c.toBlob(b => r(b || file), 'image/jpeg', .82));
+}
+const urls = new Map();
+const photoUrl = f => { if (!f.photo) return ''; if (!urls.has(f.id)) urls.set(f.id, URL.createObjectURL(f.photo)); return urls.get(f.id); };
+
+/* ---------- finds ---------- */
+let pickMode = null;
+$('#bFind').onclick = () => findForm();
+function findForm(existing) {
+  const f = existing || {};
+  const where = existing ? 'המיקום השמור' : pos && pos.acc < 50 ? `המיקום שלי (דיוק ±${Math.round(pos.acc)} מ׳)` : 'מרכז המפה (אין GPS מדויק)';
+  openSheet(`<h2>${existing ? 'עריכת ממצא' : 'ממצא חדש'}</h2><p class="muted">ייקלט ב: ${esc(where)}</p>
+    <label for="fP">תמונה</label><input type="file" id="fP" accept="image/*" capture="environment">
+    <label for="fT">מה זה?</label><input id="fT" value="${esc(f.title || '')}" placeholder="למשל: 10 אגורות 1985">
+    <label for="fC">קטגוריה</label><select id="fC">${CATS.map(c => `<option${c === f.cat ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select>
+    <div class="grid2">
+      <div><label for="fV">אות בגלאי (VDI)</label><input id="fV" type="number" inputmode="numeric" value="${esc(f.vdi ?? '')}"></div>
+      <div><label for="fD">עומק (ס״מ)</label><input id="fD" type="number" inputmode="numeric" value="${esc(f.depth ?? '')}"></div>
+    </div>
+    <label for="fM">מתכת</label><select id="fM">${METALS.map(m => `<option${m === f.metal ? ' selected' : ''}>${esc(m)}</option>`).join('')}</select>
+    <label for="fN">הערות</label><textarea id="fN" rows="2">${esc(f.notes || '')}</textarea>
+    <p class="muted" id="fOld" hidden>⚠ פריט שעשוי להיות עתיק משאירים במקום, מצלמים ומדווחים לרשות העתיקות.</p>
+    <div class="row" style="margin-top:12px"><button class="pri" id="fOk">שמור</button><button id="fX">ביטול</button></div>`);
+  const updOld = () => $('#fOld').hidden = $('#fC').value !== OLD; $('#fC').onchange = updOld; updOld();
+  $('#fX').onclick = closeSheet;
+  $('#fOk').onclick = async () => {
+    $('#fOk').disabled = true;
+    const file = $('#fP').files[0];
+    const c = map.getCenter();
+    const o = existing ? {...existing} : {id:uid(), ts:Date.now(), siteId:D.meta.site, lat:pos && pos.acc < 50 ? pos.lat : c.lat, lng:pos && pos.acc < 50 ? pos.lng : c.lng};
+    Object.assign(o, {title:$('#fT').value.trim(), cat:$('#fC').value, metal:$('#fM').value, notes:$('#fN').value.trim(),
+      vdi:$('#fV').value === '' ? null : +$('#fV').value, depth:$('#fD').value === '' ? null : +$('#fD').value});
+    if (file) { o.photo = await compress(file); urls.delete(o.id); }
+    await put('finds', o); D.finds = D.finds.filter(x => x.id !== o.id).concat(o);
+    closeSheet(); drawMap(); renderAll(); updHud();
+    toast(o.cat === OLD ? 'נשמר. זכרו לדווח לרשות העתיקות.' : 'הממצא נשמר 🎉'); checkBadges();
+  };
+}
+function showFind(id) {
+  const f = D.finds.find(x => x.id === id); if (!f) return;
+  const site = D.sites.find(s => s.id === f.siteId);
+  openSheet(`${f.photo ? `<img src="${photoUrl(f)}" alt="" style="width:100%;max-height:50dvh;object-fit:contain;border-radius:12px;background:#0002">` : ''}
+    <h2>${esc(f.title || f.cat)}</h2>
+    <p><span class="chip${f.cat === OLD ? ' old' : ''}">${esc(f.cat)}</span><span class="chip">${esc(f.metal)}</span></p>
+    <p class="muted">${fmtDate(f.ts)}${site ? ' · ' + esc(site.name) : ''}${f.vdi != null ? ' · VDI ' + esc(f.vdi) : ''}${f.depth != null ? ' · ' + esc(f.depth) + ' ס״מ' : ''}</p>
+    ${f.notes ? `<p>${esc(f.notes)}</p>` : ''}
+    <div class="row"><button class="acc" id="sh">שתף</button><button id="go">במפה</button><button id="ed">ערוך</button><button class="dng" id="dl">מחק</button><button id="cl">סגור</button></div>`);
+  $('#cl').onclick = closeSheet;
+  $('#go').onclick = () => { closeSheet(); show('map'); map.setView([f.lat, f.lng], 19); };
+  $('#ed').onclick = () => findForm(f);
+  $('#dl').onclick = () => removeItem('finds', f.id, 'למחוק את הממצא?');
+  $('#sh').onclick = () => shareFind(f);
+}
+function renderFinds() {
+  const list = [...D.finds].sort((a, b) => b.ts - a.ts);
+  const v = $('#v-finds');
+  v.innerHTML = `<h2 class="sec">הממצאים שלי (${list.length})</h2>` + (list.length ? '' : '<div class="card muted">עדיין אין ממצאים. במפה לוחצים על "＋ ממצא" כשמוצאים משהו.</div>') +
+    list.map(f => `<div class="card find" data-id="${esc(f.id)}" role="button" tabindex="0">
+      ${f.photo ? `<img src="${photoUrl(f)}" alt="">` : '<div class="ph">🪙</div>'}
+      <div><h3>${esc(f.title || f.cat)}</h3>
+      <div><span class="chip${f.cat === OLD ? ' old' : ''}">${esc(f.cat)}</span>${f.vdi != null ? `<span class="chip">VDI ${esc(f.vdi)}</span>` : ''}${f.depth != null ? `<span class="chip">${esc(f.depth)} ס״מ</span>` : ''}</div>
+      <div class="muted">${fmtDate(f.ts)}</div></div></div>`).join('');
+  v.querySelectorAll('.find').forEach(el => el.onclick = () => showFind(el.dataset.id));
+}
+
+/* ---------- POIs & zones ---------- */
+$('#bPoi').onclick = () => startPick('poi');
+$('#bZone').onclick = () => startPick('zone');
+function startPick(kind) {
+  pickMode = kind; $('#bPoi').classList.toggle('on', kind === 'poi'); $('#bZone').classList.toggle('on', kind === 'zone');
+  toast(kind === 'poi' ? 'לחצו על המפה במקום הנקודה (או החזיקו את הכפתור כדי להשתמש במיקום שלי)' : 'לחצו על המפה במרכז האזור האסור', 4000);
+}
+$('#bPoi').oncontextmenu = e => { e.preventDefault(); if (pos) { pickMode = null; $('#bPoi').classList.remove('on'); poiForm(pos.lat, pos.lng); } };
+map.on('click', e => {
+  if (!pickMode) return;
+  const k = pickMode; pickMode = null; $('#bPoi').classList.remove('on'); $('#bZone').classList.remove('on');
+  k === 'poi' ? poiForm(e.latlng.lat, e.latlng.lng) : zoneForm(e.latlng.lat, e.latlng.lng);
+});
+function poiForm(lat, lng) {
+  openSheet(`<h2>נקודת עניין</h2>
+    <label for="pN">שם</label><input id="pN" placeholder="למשל: עץ אקליפטוס גדול">
+    <label for="pT">סוג</label><select id="pT">${POI_TYPES.map(t => `<option>${esc(t)}</option>`).join('')}</select>
+    <label for="pNo">הערות</label><textarea id="pNo" rows="2"></textarea>
+    <div class="row" style="margin-top:12px"><button class="pri" id="pOk">שמור</button><button id="pX">ביטול</button></div>`);
+  $('#pX').onclick = closeSheet;
+  $('#pOk').onclick = async () => {
+    const o = {id:uid(), siteId:D.meta.site, name:$('#pN').value.trim() || $('#pT').value, type:$('#pT').value, notes:$('#pNo').value.trim(), lat, lng, ts:Date.now()};
+    await put('pois', o); D.pois.push(o); closeSheet(); drawMap(); renderAll(); toast('הנקודה נשמרה');
+  };
+}
+function zoneForm(lat, lng) {
+  openSheet(`<h2>אזור אסור לחיפוש</h2><p class="muted">תקבלו התראה ורטט כשתיכנסו לאזור.</p>
+    <label for="zN">שם</label><input id="zN" placeholder="למשל: תל עתיקות">
+    <label for="zR">רדיוס (מטר)</label><input id="zR" type="number" inputmode="numeric" value="150">
+    <label for="zNo">הערות</label><textarea id="zNo" rows="2"></textarea>
+    <div class="row" style="margin-top:12px"><button class="dng" id="zOk">שמור אזור</button><button id="zX">ביטול</button></div>`);
+  $('#zX').onclick = closeSheet;
+  $('#zOk').onclick = async () => {
+    const o = {id:uid(), name:$('#zN').value.trim() || 'אזור אסור', radius:Math.max(10, +$('#zR').value || 150), notes:$('#zNo').value.trim(), lat, lng};
+    await put('zones', o); D.zones.push(o); closeSheet(); drawMap(); if (pos) checkZones(); toast('האזור נשמר');
+  };
+}
+
+/* ---------- tracks list ---------- */
+function renderTracks() {
+  const list = [...D.tracks].sort((a, b) => b.start - a.start);
+  const v = $('#v-tracks');
+  v.innerHTML = `<h2 class="sec">מסלולים (${list.length})</h2>` + (list.length ? '' : '<div class="card muted">עדיין אין מסלולים. במפה לוחצים על "▶ התחל מעקב" ביציאה לשטח.</div>') +
+    list.map(t => { const s = D.sites.find(x => x.id === t.siteId); const n = D.finds.filter(f => f.ts >= t.start && f.ts <= t.end).length;
+      return `<div class="card"><h3>${esc(s ? s.name : 'מסלול')} · ${fmtDate(t.start)}</h3>
+      <p class="muted">👣 ${fmtKm(t.distance)} · ⏱ ${fmtDur(t.end - t.start)} · 💰 ${n} ממצאים</p>
+      <div class="row"><button data-a="show" data-id="${esc(t.id)}">הצג במפה</button><button data-a="share" data-id="${esc(t.id)}" class="acc">שתף</button><button data-a="gpx" data-id="${esc(t.id)}">GPX</button><button data-a="del" data-id="${esc(t.id)}">מחק</button></div></div>`; }).join('');
+  v.querySelectorAll('button[data-a]').forEach(b => b.onclick = () => {
+    const t = D.tracks.find(x => x.id === b.dataset.id);
+    if (b.dataset.a === 'show') { layers.view.clearLayers(); const l = L.polyline(t.points.map(p => [p[0], p[1]]), {color:'#8e44ad', weight:5}).addTo(layers.view); show('map'); map.fitBounds(l.getBounds(), {padding:[30, 30]}); }
+    if (b.dataset.a === 'share') shareTrack(t);
+    if (b.dataset.a === 'gpx') shareFile(new Blob([gpx(t)], {type:'application/gpx+xml'}), `track-${new Date(t.start).toISOString().slice(0, 10)}.gpx`);
+    if (b.dataset.a === 'del') removeItem('tracks', t.id, 'למחוק את המסלול?');
+  });
+}
+const gpx = t => `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="detector-log" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>${esc(fmtDate(t.start))}</name><trkseg>` +
+  t.points.map(p => `<trkpt lat="${p[0]}" lon="${p[1]}"><time>${new Date(p[2]).toISOString()}</time></trkpt>`).join('') + '</trkseg></trk>' +
+  D.finds.filter(f => f.ts >= t.start && f.ts <= t.end).map(f => `<wpt lat="${f.lat}" lon="${f.lng}"><name>${esc(f.title || f.cat)}</name></wpt>`).join('') + '</gpx>';
+
+/* ---------- sharing ---------- */
+const waze = (lat, lng) => `https://waze.com/ul?ll=${lat.toFixed(6)},${lng.toFixed(6)}&navigate=yes`;
+async function shareData(data) {
+  try { if (navigator.canShare && navigator.canShare(data)) { await navigator.share(data); return true; } if (!data.files && navigator.share) { await navigator.share(data); return true; } } catch (e) { if (e.name === 'AbortError') return true; }
+  return false;
+}
+async function shareFind(f) {
+  const s = D.sites.find(x => x.id === f.siteId);
+  const text = `מצאתי ${f.title || f.cat}${s ? ' ב' + s.name : ''}! 🪙\n${f.vdi != null ? 'VDI ' + f.vdi + ' · ' : ''}${f.depth != null ? f.depth + ' ס״מ עומק' : ''}`.trim();
+  const files = f.photo ? [new File([f.photo], 'find.jpg', {type:'image/jpeg'})] : undefined;
+  if (await shareData(files ? {text, files} : {text})) return;
+  if (await shareData({text})) return;
+  copy(text);
+}
+async function shareTrack(t) {
+  const s = D.sites.find(x => x.id === t.siteId);
+  const fs = D.finds.filter(f => f.ts >= t.start && f.ts <= t.end && f.cat !== JUNK);
+  const start = t.points[0];
+  const text = `יצאתי לחפש${s ? ' ב' + s.name : ''} 🔎\n👣 ${fmtKm(t.distance)} · ⏱ ${fmtDur(t.end - t.start)}\n💰 ${fs.length} ממצאים${fs.length ? ': ' + fs.map(f => f.title || f.cat).join(', ') : ''}\n\nנקודת התחלה בווייז: ${waze(start[0], start[1])}`;
+  const files = fs.filter(f => f.photo).slice(0, 6).map((f, i) => new File([f.photo], `find-${i + 1}.jpg`, {type:'image/jpeg'}));
+  if (files.length && await shareData({text, files})) return;
+  if (await shareData({text})) return;
+  copy(text);
+}
+async function shareFile(blob, name) {
+  const file = new File([blob], name, {type:blob.type});
+  if (await shareData({files:[file], title:name})) return;
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+async function copy(text) { try { await navigator.clipboard.writeText(text); toast('הטקסט הועתק — הדביקו בווטסאפ'); } catch { openSheet(`<h2>העתיקו את הטקסט</h2><textarea rows="8" readonly>${esc(text)}</textarea><button id="cX" style="margin-top:8px">סגור</button>`); $('#cX').onclick = closeSheet; } }
+
+/* ---------- backup / import (share with friends) ---------- */
+const b2d = b => new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(b); });
+const d2b = async d => (await fetch(d)).blob();
+async function exportAll(onlySites) {
+  const out = {app:'detector-log', v:1, at:Date.now(), sites:D.sites, pois:D.pois, zones:D.zones};
+  if (!onlySites) { out.tracks = D.tracks; out.finds = await Promise.all(D.finds.map(async f => ({...f, photo:f.photo ? await b2d(f.photo) : null}))); }
+  const name = onlySites ? 'אתרים-ונקודות.json' : `גיבוי-יומן-גלאי-${new Date().toISOString().slice(0, 10)}.json`;
+  shareFile(new Blob([JSON.stringify(out)], {type:'application/json'}), name);
+}
+$('#importFile').onchange = async e => {
+  const file = e.target.files[0]; e.target.value = ''; if (!file) return;
+  try {
+    const data = JSON.parse(await file.text());
+    if (data.app !== 'detector-log') throw new Error('זה לא קובץ של יומן גלאי');
+    let n = 0;
+    for (const s of ['sites','pois','zones','tracks']) for (const o of data[s] || []) { if (!D[s].some(x => x.id === o.id)) { await put(s, o); D[s].push(o); n++; } }
+    for (const f of data.finds || []) { if (D.finds.some(x => x.id === f.id)) continue; const o = {...f, photo:f.photo ? await d2b(f.photo) : null}; await put('finds', o); D.finds.push(o); n++; }
+    renderSites(); drawMap(); renderAll(); toast(`יובאו ${n} פריטים חדשים`);
+  } catch (err) { toast('הייבוא נכשל: ' + err.message, 4000); }
+};
+
+/* ---------- stats, signal log, badges ---------- */
+const BADGES = [
+  {id:'first', i:'🥇', t:'ממצא ראשון', d:'שמרתם את הממצא הראשון', ok:() => D.finds.length >= 1},
+  {id:'coin', i:'🪙', t:'מטבע ראשון', d:'מצאתם מטבע', ok:() => D.finds.some(f => f.cat === 'מטבע')},
+  {id:'ten', i:'🔟', t:'עשירייה', d:'10 ממצאים שאינם פסולת', ok:() => D.finds.filter(f => f.cat !== JUNK).length >= 10},
+  {id:'jewel', i:'💍', t:'תכשיטן', d:'מצאתם תכשיט', ok:() => D.finds.some(f => f.cat === 'תכשיט')},
+  {id:'silver', i:'🥈', t:'כסף אמיתי', d:'ממצא מכסף או מזהב', ok:() => D.finds.some(f => f.metal === 'כסף' || f.metal === 'זהב')},
+  {id:'deep', i:'⛏', t:'צולל עומק', d:'ממצא בעומק 20 ס״מ ומעלה', ok:() => D.finds.some(f => (f.depth || 0) >= 20)},
+  {id:'clean', i:'♻', t:'שומר היער', d:'אספתם 25 פריטי פסולת', ok:() => D.finds.filter(f => f.cat === JUNK).length >= 25},
+  {id:'walk5', i:'👣', t:'5 קילומטר', d:'5 ק״מ של סריקה מצטברת', ok:() => D.tracks.reduce((a, t) => a + t.distance, 0) >= 5000},
+  {id:'sites3', i:'🧭', t:'חוקר', d:'ממצאים ב־3 אתרים שונים', ok:() => new Set(D.finds.map(f => f.siteId)).size >= 3},
+  {id:'honest', i:'🏛', t:'אזרח טוב', d:'סימנתם פריט לדיווח לרשות העתיקות', ok:() => D.finds.some(f => f.cat === OLD)},
+];
+function checkBadges() {
+  const got = new Set(D.meta.badges || []); const nw = BADGES.filter(b => !got.has(b.id) && b.ok());
+  if (!nw.length) return; nw.forEach(b => got.add(b.id)); setMeta('badges', [...got]);
+  setTimeout(() => toast(`🏆 הישג חדש: ${nw.map(b => b.t).join(', ')}`, 3500), 900); renderStats();
+}
+function renderStats() {
+  const good = D.finds.filter(f => f.cat !== JUNK), dist = D.tracks.reduce((a, t) => a + t.distance, 0), time = D.tracks.reduce((a, t) => a + (t.end - t.start), 0);
+  const perHour = time > 0 ? (good.length / (time / 3600000)).toFixed(1) : '—';
+  const got = new Set(D.meta.badges || []);
+  const sig = CATS.map(c => { const fs = D.finds.filter(f => f.cat === c && f.vdi != null); if (!fs.length) return null;
+    const v = fs.map(f => f.vdi), d = D.finds.filter(f => f.cat === c && f.depth != null).map(f => f.depth);
+    return {c, n:fs.length, min:Math.min(...v), max:Math.max(...v), avgD:d.length ? Math.round(d.reduce((a, b) => a + b, 0) / d.length) : null}; }).filter(Boolean);
+  const lo = sig.length ? Math.min(...sig.map(s => s.min), 0) : 0, hi = sig.length ? Math.max(...sig.map(s => s.max), 99) : 99;
+  $('#v-stats').innerHTML = `<h2 class="sec">סטטיסטיקות</h2>
+    <div class="grid2">
+      <div class="card"><div class="big">${good.length}</div><div class="muted">ממצאים (בלי פסולת)</div></div>
+      <div class="card"><div class="big">${D.finds.length - good.length}</div><div class="muted">פסולת שנאספה</div></div>
+      <div class="card"><div class="big">${fmtKm(dist)}</div><div class="muted">נסרקו</div></div>
+      <div class="card"><div class="big">${perHour}</div><div class="muted">ממצאים לשעה</div></div>
+    </div>
+    <h2 class="sec">יומן אותות</h2>
+    <div class="card">${sig.length ? `<p class="muted" style="margin-top:0">טווח ה־VDI שקיבלתם לכל סוג ממצא. ככה לומדים מתי לחפור.</p>` + sig.map(s => `<div style="margin-bottom:10px"><div class="row" style="justify-content:space-between"><b>${esc(s.c)}</b><span class="muted">VDI ${s.min}–${s.max}${s.avgD != null ? ' · עומק ממוצע ' + s.avgD + ' ס״מ' : ''} · ${s.n}</span></div>
+      <div class="bar"><span style="inset-inline-start:${(s.min - lo) / (hi - lo || 1) * 100}%;width:${Math.max(2, (s.max - s.min) / (hi - lo || 1) * 100)}%;${s.c === JUNK ? 'background:#7f8c8d' : ''}"></span></div></div>`).join('') : '<p class="muted" style="margin:0">רשמו VDI ועומק בכל ממצא, ופה יופיע הטווח לכל סוג.</p>'}</div>
+    <h2 class="sec">הישגים (${BADGES.filter(b => got.has(b.id)).length}/${BADGES.length})</h2>
+    <div class="card">${BADGES.map(b => `<div class="badge${got.has(b.id) ? ' got' : ''}" style="margin-bottom:10px"><i>${b.i}</i><div><b>${esc(b.t)}</b><div class="muted">${esc(b.d)}</div></div></div>`).join('')}</div>`;
+}
+
+/* ---------- more ---------- */
+function renderMore() {
+  $('#v-more').innerHTML = `<h2 class="sec">אתרים</h2>
+    ${D.sites.map(s => `<div class="card"><h3>${esc(s.name)}</h3><p class="muted">${esc(s.notes || '')}</p><div class="row">
+      <button data-a="go" data-id="${esc(s.id)}">פתח במפה</button><a href="${waze(s.lat, s.lng)}" target="_blank" rel="noopener"><button class="acc">ניווט בווייז</button></a><button data-a="del" data-id="${esc(s.id)}">מחק</button></div></div>`).join('')}
+    <h2 class="sec">שיתוף עם חברים</h2>
+    <div class="card"><p style="margin-top:0">שלחו לחברים קובץ, והם מייבאים אותו לאפליקציה שלהם.</p><div class="row">
+      <button class="acc" id="xSites">שתף אתרים ונקודות</button><button id="xAll">גיבוי מלא (כולל ממצאים)</button><button id="xImp">ייבוא קובץ</button></div></div>
+    <h2 class="sec">אזורים אסורים</h2>
+    <div class="card">${D.zones.map(z => `<div class="row" style="justify-content:space-between;margin-bottom:6px"><span>⛔ ${esc(z.name)} · ${z.radius} מ׳</span><button data-a="dz" data-id="${esc(z.id)}">מחק</button></div>`).join('') || '<span class="muted">אין</span>'}
+      <p class="muted">הוספה: כפתור ⛔ במפה. השתמשו במפת אתרי העתיקות של רשות העתיקות כדי לבדוק אתרים חדשים.</p></div>
+    <h2 class="sec">כללי ברזל</h2>
+    <div class="card"><ul style="margin:0;padding-inline-start:18px">
+      <li>אסור להשתמש בגלאי מתכות באתר עתיקות בלי רישיון מרשות העתיקות.</li>
+      <li>לא מחפשים בשמורות טבע ובגנים לאומיים.</li>
+      <li>פריט שנראה עתיק משאירים במקום, מצלמים ומדווחים.</li>
+      <li>כל בור ממלאים בחזרה, ואת הפסולת לוקחים איתכם.</li></ul></div>
+    <p class="muted">הנתונים נשמרים רק בטלפון הזה. כדאי לשמור גיבוי מלא מדי פעם.</p>`;
+  const v = $('#v-more');
+  v.querySelectorAll('button[data-a]').forEach(b => b.onclick = async () => {
+    const id = b.dataset.id;
+    if (b.dataset.a === 'go') { await setMeta('site', id); renderSites(); show('map'); goSite(); }
+    if (b.dataset.a === 'del') { if (D.sites.length < 2) return toast('צריך להשאיר לפחות אתר אחד'); await removeItem('sites', id, 'למחוק את האתר? (הממצאים נשארים)'); renderSites(); }
+    if (b.dataset.a === 'dz') removeItem('zones', id, 'למחוק את האזור האסור?');
+  });
+  $('#xSites').onclick = () => exportAll(true);
+  $('#xAll').onclick = () => exportAll(false);
+  $('#xImp').onclick = () => $('#importFile').click();
+}
+
+/* ---------- nav ---------- */
+function show(v) {
+  document.querySelectorAll('.view').forEach(e => e.classList.toggle('on', e.id === 'v-' + v));
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  if (v === 'map') setTimeout(() => map.invalidateSize(), 50);
+}
+$('#nav').onclick = e => { const b = e.target.closest('button'); if (b) show(b.dataset.v); };
+function renderAll() { renderFinds(); renderTracks(); renderStats(); renderMore(); }
+
+(async () => {
+  try { dbh = await openDb(); await loadAll(); await seed(); }
+  catch (e) { toast('האחסון בטלפון לא זמין: ' + e.message, 5000); return; }
+  try { navigator.storage?.persist?.(); } catch {}
+  renderSites(); goSite(); drawMap(); renderAll(); startGps();
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+})();
+}
+</script>
+</body>
+</html>
