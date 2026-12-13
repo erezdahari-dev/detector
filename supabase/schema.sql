@@ -122,3 +122,11 @@ drop policy if exists photos_group_write on storage.objects;
 create policy photos_group_write on storage.objects for insert to authenticated
   with check (bucket_id = 'photos' and (storage.foldername(name))[1] = 'groups'
               and public.is_member(((storage.foldername(name))[2])::uuid));
+
+-- 5. הרשאות טבלה למשתמשים מחוברים (בפרויקטים חדשים הן לא ניתנות אוטומטית). RLS ממשיך לקבוע אילו שורות כל משתמש רואה.
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on public.items to authenticated;
+grant select, insert, update, delete on public.groups to authenticated;
+grant select, delete on public.group_members to authenticated;
+grant select, insert, delete on public.shared to authenticated;
+revoke all on public.items, public.groups, public.group_members, public.shared from anon;
