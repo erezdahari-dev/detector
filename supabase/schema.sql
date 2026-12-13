@@ -321,3 +321,7 @@ create policy rsvps_update on public.rsvps for update to authenticated using (us
 create policy rsvps_delete on public.rsvps for delete to authenticated using (user_id = auth.uid());
 grant select, insert, update, delete on public.rsvps to authenticated;
 revoke all on public.rsvps from anon;
+
+-- 12. v8: מסלולים משותפים לכיסוי קבוצתי ולאתגר החודשי
+alter table public.shared drop constraint if exists shared_kind_check;
+alter table public.shared add constraint shared_kind_check check (kind in ('find','site','poi','zone','event','lost','track'));

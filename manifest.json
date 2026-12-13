@@ -35,5 +35,40 @@
       "type": "image/svg+xml",
       "purpose": "any"
     }
+  ],
+  "shortcuts": [
+    {
+      "name": "התחל יציאה",
+      "short_name": "יציאה",
+      "url": "./?a=start",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "חפירה",
+      "short_name": "חפירה",
+      "url": "./?a=dig",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "מדריכים",
+      "short_name": "מדריכים",
+      "url": "./?a=guides",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
   ]
 }
