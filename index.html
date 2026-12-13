@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>יומן גלאי</title>
+<title>ILDetect</title>
 <meta name="theme-color" content="#1f4d3a">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="יומן גלאי">
+<meta name="apple-mobile-web-app-title" content="ILDetect">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700&display=swap" rel="stylesheet">
@@ -83,7 +83,7 @@ h2.sec{font-size:18px;margin:6px 0 10px}
 <body>
 <div class="app">
 <header>
-  <h1>יומן גלאי</h1>
+  <h1 style="display:flex;align-items:center;gap:6px"><img src="icon.svg" alt="" width="28" height="28" style="border-radius:7px">ILDetect</h1>
   <select id="siteSel" aria-label="אתר חיפוש"></select>
 </header>
 <main>
@@ -578,14 +578,14 @@ const d2b = async d => (await fetch(d)).blob();
 async function exportAll(onlySites) {
   const out = {app:'detector-log', v:1, at:Date.now(), sites:D.sites, pois:D.pois, zones:D.zones};
   if (!onlySites) { out.tracks = D.tracks; out.finds = await Promise.all(D.finds.map(async f => ({...f, photo:f.photo ? await b2d(f.photo) : null}))); }
-  const name = onlySites ? 'אתרים-ונקודות.json' : `גיבוי-יומן-גלאי-${new Date().toISOString().slice(0, 10)}.json`;
+  const name = onlySites ? 'אתרים-ונקודות.json' : `גיבוי-ILDetect-${new Date().toISOString().slice(0, 10)}.json`;
   shareFile(new Blob([JSON.stringify(out)], {type:'application/json'}), name);
 }
 $('#importFile').onchange = async e => {
   const file = e.target.files[0]; e.target.value = ''; if (!file) return;
   try {
     const data = JSON.parse(await file.text());
-    if (data.app !== 'detector-log') throw new Error('זה לא קובץ של יומן גלאי');
+    if (data.app !== 'detector-log') throw new Error('זה לא קובץ של ILDetect');
     let n = 0;
     for (const s of ['sites','pois','zones','tracks']) for (const o of data[s] || []) { if (!D[s].some(x => x.id === o.id)) { await put(s, o); D[s].push(o); n++; } }
     for (const f of data.finds || []) { if (D.finds.some(x => x.id === f.id)) continue; const o = {...f, photo:f.photo ? await d2b(f.photo) : null}; await put('finds', o); D.finds.push(o); n++; }
@@ -811,7 +811,7 @@ async function showGroupFeed(g) {
       return `<div class="card find">${u ? `<img src="${esc(u)}" alt="">` : '<div class="ph">🪙</div>'}<div><h3>${esc(d.title || d.cat)}</h3><div><span class="chip">${esc(d.cat)}</span>${d.vdi != null ? `<span class="chip">VDI ${esc(d.vdi)}</span>` : ''}</div><div class="muted">${esc(d.by)} · ${d.site ? esc(d.site) + ' · ' : ''}${fmtDate(d.ts)}</div></div></div>`; }).join('') : '<p class="muted">עדיין אין ממצאים משותפים.</p>'}`;
   $('#gCl').onclick = closeSheet;
   $('#gImp').onclick = () => importPlaces(g.id);
-  if (isOwner) $('#jcCopy').onclick = () => copy(`הצטרפו לקבוצת "${g.name}" ביומן גלאי 🔎\nhttps://erezdahari-dev.github.io/detector/\nבמסך "עוד" → הצטרפות לקבוצה, קוד: ${g.join_code}`);
+  if (isOwner) $('#jcCopy').onclick = () => copy(`הצטרפו לקבוצת "${g.name}" ב־ILDetect 🔎\nhttps://erezdahari-dev.github.io/detector/\nבמסך "עוד" → הצטרפות לקבוצה, קוד: ${g.join_code}`);
   $('#gLeave').onclick = async () => {
     if (!(await ask(isOwner ? 'למחוק את הקבוצה וכל מה ששותף בה?' : 'לעזוב את הקבוצה?', isOwner ? 'מחק' : 'עזוב'))) return;
     const {error} = isOwner ? await sb.from('groups').delete().eq('id', g.id) : await sb.from('group_members').delete().eq('group_id', g.id).eq('user_id', me.id);
