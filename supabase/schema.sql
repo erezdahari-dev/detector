@@ -302,3 +302,22 @@ create policy shared_update on public.shared for update to authenticated
   using (owner = auth.uid() and public.is_allowed())
   with check (owner = auth.uid() and public.is_allowed() and public.is_member(group_id));
 grant update (data) on public.shared to authenticated;
+
+-- 11. v4: יציאות קבוצתיות, לוח "אבד לי" ואישורי הגעה
+alter table public.shared drop constraint if exists shared_kind_check;
+alter table public.shared add constraint shared_kind_check check (kind in ('find','site','poi','zone','event','lost'));
+create table if not exists public.rsvps (
+  shared_id uuid not null references public.shared(id) on delete cascade,
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  status text not null check (status in ('yes','car','ride','no')),
+  seats int check (seats between 0 and 8),
+  display_name text check (char_length(display_name) <= 100),
+  updated_at timestamptz not null default now(),
+  primary key (shared_id, user_id));
+alter table public.rsvps enable row level security;
+create policy rsvps_select on public.rsvps for select to authenticated using (public.is_allowed() and public.is_member(public.shared_group(shared_id)));
+create policy rsvps_insert on public.rsvps for insert to authenticated with check (user_id = auth.uid() and public.is_allowed() and public.is_member(public.shared_group(shared_id)));
+create policy rsvps_update on public.rsvps for update to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid() and public.is_allowed() and public.is_member(public.shared_group(shared_id)));
+create policy rsvps_delete on public.rsvps for delete to authenticated using (user_id = auth.uid());
+grant select, insert, update, delete on public.rsvps to authenticated;
+revoke all on public.rsvps from anon;
