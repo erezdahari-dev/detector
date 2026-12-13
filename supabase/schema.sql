@@ -217,3 +217,34 @@ drop policy if exists req_delete on public.access_requests;
 create policy req_delete on public.access_requests for delete to authenticated using (user_id = auth.uid() or public.is_admin());
 grant select, insert, delete on public.access_requests to authenticated;
 revoke all on public.access_requests from anon;
+
+-- 8. לייקים ותגובות בפיד הקבוצה
+create or replace function public.shared_group(sid uuid) returns uuid language sql stable security definer set search_path = public as $$
+  select group_id from public.shared where id = sid;
+$$;
+revoke all on function public.shared_group(uuid) from public, anon;
+grant execute on function public.shared_group(uuid) to authenticated;
+create table if not exists public.reactions (
+  shared_id uuid not null references public.shared(id) on delete cascade,
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  created_at timestamptz not null default now(), primary key (shared_id, user_id));
+create table if not exists public.comments (
+  id uuid primary key default gen_random_uuid(),
+  shared_id uuid not null references public.shared(id) on delete cascade,
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  display_name text check (char_length(display_name) <= 100),
+  body text not null check (char_length(body) between 1 and 300),
+  created_at timestamptz not null default now());
+alter table public.reactions enable row level security;
+alter table public.comments enable row level security;
+create policy reactions_select on public.reactions for select to authenticated using (public.is_allowed() and public.is_member(public.shared_group(shared_id)));
+create policy reactions_insert on public.reactions for insert to authenticated with check (user_id = auth.uid() and public.is_allowed() and public.is_member(public.shared_group(shared_id)));
+create policy reactions_delete on public.reactions for delete to authenticated using (user_id = auth.uid());
+create policy comments_select on public.comments for select to authenticated using (public.is_allowed() and public.is_member(public.shared_group(shared_id)));
+create policy comments_insert on public.comments for insert to authenticated with check (user_id = auth.uid() and public.is_allowed() and public.is_member(public.shared_group(shared_id)));
+create policy comments_delete on public.comments for delete to authenticated using (user_id = auth.uid());
+grant select, insert, delete on public.reactions, public.comments to authenticated;
+revoke all on public.reactions, public.comments from anon;
+create index if not exists reactions_shared_idx on public.reactions(shared_id);
+create index if not exists comments_shared_idx on public.comments(shared_id);
+create index if not exists shared_group_idx on public.shared(group_id, created_at desc);
