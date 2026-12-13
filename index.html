@@ -72,6 +72,11 @@ nav b{font-size:20px;line-height:1}
 .toast.on{display:block}
 h2.sec{font-size:18px;margin:6px 0 10px}
 .leaflet-container{font:inherit}
+#gmWrap{position:absolute;inset:0;z-index:900;background:var(--bg);display:none;flex-direction:column}
+#gmWrap.on{display:flex}
+#gmBar{display:flex;gap:8px;align-items:center;padding:8px;background:var(--card);border-bottom:1px solid var(--line)}
+#gm{flex:1;position:relative}
+#gmHide{position:absolute;left:-9999px;top:0;width:400px;height:400px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -90,12 +95,14 @@ h2.sec{font-size:18px;margin:6px 0 10px}
       <button id="bHeat" aria-label="מפת חום של ממצאים">🔥</button>
       <button id="bPoi" aria-label="הוסף נקודת עניין">📍</button>
       <button id="bZone" aria-label="הוסף אזור אסור">⛔</button>
+      <button id="bGov" aria-label="אתרי עתיקות ב-GovMap">🏛</button>
     </div>
     <div class="fab">
       <button class="acc" id="bFind">＋ ממצא</button>
       <button class="pri" id="bTrack">▶ התחל מעקב</button>
     </div>
     <div class="warn" id="warn"></div>
+    <div id="gmWrap"><div id="gmBar"><button id="gmClose">✕ חזרה</button><span class="muted" id="gmMsg">אתרי עתיקות מוכרזים (GovMap)</span></div><div id="gm"></div></div>
   </section>
   <section class="view" id="v-finds"></section>
   <section class="view" id="v-tracks"></section>
@@ -115,7 +122,9 @@ h2.sec{font-size:18px;margin:6px 0 10px}
 <div class="toast" id="toast"></div>
 <input type="file" id="importFile" accept="application/json,.json" hidden>
 
+<script src="config.js"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/proj4js/2.9.0/proj4.js"></script>
 <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
 <script>
 {
@@ -238,7 +247,7 @@ function onPos(p) {
   if (!meMarker) { meMarker = L.marker(ll, {icon:dot('#2e86de', 18), zIndexOffset:1000}).addTo(map); accCircle = L.circle(ll, {radius:pos.acc, color:'#2e86de', weight:1, fillOpacity:.08}).addTo(map); }
   else { meMarker.setLatLng(ll); accCircle.setLatLng(ll).setRadius(pos.acc); }
   if (follow) map.panTo(ll);
-  checkZones(); if (rec) addTrackPoint();
+  checkZones(); checkAntiquities(); if (rec) addTrackPoint();
 }
 function checkZones() {
   const here = [pos.lat, pos.lng]; const hits = [];
@@ -247,6 +256,7 @@ function checkZones() {
     if (d <= z.radius) { hits.push(z.name); if (!inZones.has(z.id)) { inZones.add(z.id); try { navigator.vibrate?.([300, 150, 300]); } catch {} } }
     else if (d > z.radius + 15) inZones.delete(z.id);
   }
+  if (typeof antiHit !== 'undefined' && antiHit) { hits.push('אתר עתיקות מוכרז (GovMap)'); if (!inZones.has('_gov')) { inZones.add('_gov'); try { navigator.vibrate?.([300, 150, 300]); } catch {} } } else inZones.delete('_gov');
   const w = $('#warn');
   if (hits.length) { w.textContent = '⛔ אתם בתוך אזור אסור לחיפוש: ' + hits.join(', ') + '. כבו את הגלאי וצאו מהאזור.'; w.classList.add('on'); }
   else w.classList.remove('on');
@@ -545,6 +555,50 @@ function renderMore() {
   $('#xSites').onclick = () => exportAll(true);
   $('#xAll').onclick = () => exportAll(false);
   $('#xImp').onclick = () => $('#importFile').click();
+}
+
+
+/* ---------- GovMap antiquities ---------- */
+const CFG = window.APP_CONFIG || {};
+const ITM = '+proj=tmerc +lat_0=31.7343936111111 +lon_0=35.2045169444444 +k=1.0000067 +x_0=219529.584 +y_0=626907.39 +ellps=GRS80 +towgs84=-24.0024,-17.1032,-17.8444,-0.33077,-1.85269,1.66969,5.4248 +units=m +no_defs';
+const toItm = (lat, lng) => { const [x, y] = proj4('EPSG:4326', ITM, [lng, lat]); return {x, y}; };
+const govLink = () => 'https://www.govmap.gov.il/?lay=' + encodeURIComponent(CFG.antiquitiesLayer || '246737');
+let gmState = 'none', gmLoading = null, antiHit = false;
+const loadScript = src => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('טעינה נכשלה: ' + src)); document.head.append(s); });
+function loadGov() {
+  if (!CFG.govmapToken) return Promise.reject(new Error('אין עדיין מפתח GovMap'));
+  if (gmLoading) return gmLoading;
+  gmLoading = (async () => {
+    if (!window.jQuery) await loadScript('https://code.jquery.com/jquery-3.7.1.min.js');
+    await loadScript('https://www.govmap.gov.il/govmap/api/govmap.api.js');
+    const c = pos ? toItm(pos.lat, pos.lng) : toItm(map.getCenter().lat, map.getCenter().lng);
+    govmap.createMap('gm', {token:CFG.govmapToken, layers:[String(CFG.antiquitiesLayer)], showXY:false, identifyOnClick:true, isEmbeddedToggle:false, background:'3', layersMode:1, zoomButtons:true, center:c, level:9});
+    gmState = 'ready';
+  })().catch(e => { gmLoading = null; gmState = 'error'; throw e; });
+  return gmLoading;
+}
+$('#bGov').onclick = async () => {
+  if (!CFG.govmapToken) {
+    openSheet(`<h2>אתרי עתיקות</h2><p>החיבור ל־GovMap יופעל אחרי שתוסיפו מפתח לקובץ <b>config.js</b> במאגר.</p><p class="muted">בינתיים אפשר לפתוח את שכבת העתיקות ישירות ב־GovMap ולבדוק את האזור.</p><div class="row"><a href="${govLink()}" target="_blank" rel="noopener"><button class="acc">פתח ב־GovMap</button></a><button id="gX">סגור</button></div>`);
+    $('#gX').onclick = closeSheet; return;
+  }
+  $('#gmWrap').classList.add('on'); $('#gmMsg').textContent = 'טוען את GovMap…';
+  try { await loadGov(); $('#gmMsg').textContent = 'אתרי עתיקות מוכרזים (GovMap)'; if (pos) { const c = toItm(pos.lat, pos.lng); try { govmap.zoomToXY({x:c.x, y:c.y, level:9, marker:true}); } catch {} } }
+  catch (e) { $('#gmMsg').textContent = 'GovMap לא נטען: ' + e.message; }
+};
+$('#gmClose').onclick = () => $('#gmWrap').classList.remove('on');
+let lastAntiCheck = 0;
+async function checkAntiquities() {
+  if (!CFG.govmapToken || !pos || pos.acc > 60 || Date.now() - lastAntiCheck < 30000) return;
+  lastAntiCheck = Date.now();
+  try {
+    await loadGov();
+    const c = toItm(pos.lat, pos.lng);
+    const r = await govmap.getLayerData({LayerName:String(CFG.antiquitiesLayer), Point:{x:c.x, y:c.y}, Radius:15});
+    const list = r && (r.data || r.Data || r.entities || r.Entities || r);
+    antiHit = Array.isArray(list) ? list.length > 0 : !!(list && Object.keys(list).length);
+    checkZones();
+  } catch (e) { console.warn('antiquities check', e); }
 }
 
 /* ---------- nav ---------- */
