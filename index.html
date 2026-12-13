@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-/6GIgfVmuYFXeeyShLlDb9wmmY7Dd9nJArnECMSezOA=' https://unpkg.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://code.jquery.com https://www.govmap.gov.il https://*.govmap.gov.il; style-src 'self' 'unsafe-inline' https://unpkg.com https://fonts.googleapis.com https://*.govmap.gov.il; font-src https://fonts.gstatic.com data:; img-src 'self' https: data: blob:; media-src 'self' blob:; connect-src 'self' https: wss:; frame-src https://*.govmap.gov.il; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-E1/3APUmUQd8ofJfU2aDCg1OhUaQMp+hbS61Ym4bsCk=' https://unpkg.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://code.jquery.com https://www.govmap.gov.il https://*.govmap.gov.il; style-src 'self' 'unsafe-inline' https://unpkg.com https://fonts.googleapis.com https://*.govmap.gov.il; font-src https://fonts.gstatic.com data:; img-src 'self' https: data: blob:; media-src 'self' blob:; connect-src 'self' https: wss:; frame-src https://*.govmap.gov.il; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ILDetect</title>
 <meta name="theme-color" content="#1f4d3a">
@@ -218,6 +218,7 @@ const LANGS = {he:['עברית','he-IL','rtl'], en:['English','en-GB','ltr'], ru
 const LANG = (() => { let l = null; try { l = localStorage.getItem('lang'); } catch {} if (!LANGS[l]) { const n = (navigator.language || '').slice(0, 2); l = n === 'ru' ? 'ru' : 'he'; } return l; })();
 const LOC = LANGS[LANG][1], SRL = {he:'he-IL', en:'en-US', ru:'ru-RU'}[LANG];
 document.documentElement.lang = LANG; document.documentElement.dir = LANGS[LANG][2];
+try { history.scrollRestoration = 'manual'; } catch {} window.scrollTo(0, 0); addEventListener('load', () => { window.scrollTo(0, 0); document.querySelectorAll('.view').forEach(v => v.scrollTop = 0); });
 const TR = (() => {
   if (LANG === 'he' || !window.I18N_DICT) return null;
   const k = LANG === 'en' ? 0 : 1, H = /[א-ת]/, HG = /[א-ת]/g, NUM = /\d+(?:[.,]\d+)?/g;
@@ -1897,7 +1898,7 @@ function displayHtml() { return `<h2 class="sec">תצוגה בשטח</h2><div cl
   <label for="dsLang" data-notr>🌐 שפה · Language · Язык</label><select id="dsLang" data-notr>${Object.entries(LANGS).map(([k, v]) => `<option value="${k}"${k === LANG ? ' selected' : ''}>${v[0]}</option>`).join('')}</select>
   <label style="display:flex;gap:10px;align-items:center;color:var(--ink);margin:4px 0"><input type="checkbox" id="dsNight" style="width:24px;min-height:24px"${D.meta.night ? ' checked' : ''}> 🌙 מצב לילה (מסך אדום כהה, שומר על ראיית לילה)</label>
   <label style="display:flex;gap:10px;align-items:center;color:var(--ink);margin:4px 0"><input type="checkbox" id="dsGlove" style="width:24px;min-height:24px"${D.meta.glove ? ' checked' : ''}> 🧤 מצב כפפות (כפתורים גדולים)</label></div>`; }
-function bindDisplay() { const n = $('#dsNight'), g = $('#dsGlove'); if (!n) return; $('#dsLang').onchange = e => { try { localStorage.setItem('lang', e.target.value); } catch {} location.reload(); }; n.onchange = async () => { await setMeta('night', n.checked); applyDisplay(); }; g.onchange = async () => { await setMeta('glove', g.checked); applyDisplay(); }; }
+function bindDisplay() { const n = $('#dsNight'), g = $('#dsGlove'); if (!n) return; $('#dsLang').onchange = e => { try { localStorage.setItem('lang', e.target.value); } catch {} e.target.blur(); window.scrollTo(0, 0); location.reload(); }; n.onchange = async () => { await setMeta('night', n.checked); applyDisplay(); }; g.onchange = async () => { await setMeta('glove', g.checked); applyDisplay(); }; }
 
 /* historic map overlay */
 let histLayer = null;
