@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-E1/3APUmUQd8ofJfU2aDCg1OhUaQMp+hbS61Ym4bsCk=' https://unpkg.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://code.jquery.com https://www.govmap.gov.il https://*.govmap.gov.il; style-src 'self' 'unsafe-inline' https://unpkg.com https://fonts.googleapis.com https://*.govmap.gov.il; font-src https://fonts.gstatic.com data:; img-src 'self' https: data: blob:; media-src 'self' blob:; connect-src 'self' https: wss:; frame-src https://*.govmap.gov.il; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-wODFfgijfz1T9ZSSQwdLo+veG8w0GdDsWIco3TnPZeY=' https://unpkg.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://code.jquery.com https://www.govmap.gov.il https://*.govmap.gov.il; style-src 'self' 'unsafe-inline' https://unpkg.com https://fonts.googleapis.com https://*.govmap.gov.il; font-src https://fonts.gstatic.com data:; img-src 'self' https: data: blob:; media-src 'self' blob:; connect-src 'self' https: wss:; frame-src https://*.govmap.gov.il; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ILDetect</title>
 <meta name="theme-color" content="#1f4d3a">
@@ -524,7 +524,7 @@ let pos = null, meMarker = null, accCircle = null, follow = false, watchId = nul
 const inZones = new Set();
 function startGps() {
   if (!('geolocation' in navigator)) return toast('המכשיר לא תומך ב־GPS');
-  watchId = navigator.geolocation.watchPosition(onPos, err => toast(err.code === 1 ? 'צריך לאשר לאפליקציה גישה למיקום בהגדרות הדפדפן' : 'אין קליטת GPS כרגע', 4000), {enableHighAccuracy:true, maximumAge:2000, timeout:20000});
+  let gpsWarned = 0; watchId = navigator.geolocation.watchPosition(onPos, err => { if (err.code === 1) return toast('צריך לאשר לאפליקציה גישה למיקום בהגדרות הדפדפן', 4000); if (err.code === 3 && pos && Date.now() - pos.ts < 90000) return; if (Date.now() - gpsWarned > 120000) { gpsWarned = Date.now(); toast('אין קליטת GPS כרגע', 4000); } }, {enableHighAccuracy:true, maximumAge:2000, timeout:20000});
 }
 function onPos(p) {
   pos = {lat:p.coords.latitude, lng:p.coords.longitude, acc:p.coords.accuracy, ts:p.timestamp};
@@ -578,7 +578,7 @@ async function stopTrack() {
   const t = rec; rec = null; endLive();
   $('#bTrack').innerHTML = '<svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>התחל מעקב'; $('#bTrack').className = 'pri'; $('#hud').classList.remove('on');
   if (t.points.length < 2) { toast('המסלול קצר מדי ולא נשמר'); layers.track.clearLayers(); drawCoverage(); renderHome(); return; }
-  await put('tracks', t); D.tracks.push(t); drawCoverage(); renderHome(); toast(`המסלול נשמר: ${fmtKm(t.distance)} ב־${fmtDur(t.end - t.start)}`); checkBadges();
+  await put('tracks', t); D.tracks.push(t); drawCoverage(); renderAll(); toast(`המסלול נשמר: ${fmtKm(t.distance)} ב־${fmtDur(t.end - t.start)}`); checkBadges();
 }
 document.addEventListener('visibilitychange', async () => { if (rec && document.visibilityState === 'visible' && !wakeLock) { try { wakeLock = await navigator.wakeLock?.request('screen'); } catch {} } });
 
@@ -726,7 +726,7 @@ function renderTracks() {
   const list = [...D.tracks].sort((a, b) => b.start - a.start);
   const v = $('#v-tracks');
   v.innerHTML = logTabs('tracks') + `<h2 class="sec">מסלולים (${list.length})</h2>` + (list.length ? '' : '<div class="card muted">עדיין אין מסלולים. במפה לוחצים על "▶ התחל מעקב" ביציאה לשטח.</div>') +
-    list.map(t => { const s = D.sites.find(x => x.id === t.siteId); const n = D.finds.filter(f => f.ts >= t.start && f.ts <= t.end).length;
+    list.map(t => { const s = D.sites.find(x => x.id === t.siteId); const n = D.finds.filter(f => f.ts >= t.start && f.ts <= t.end && !isJunk(f)).length;
       return `<div class="card"><h3>${esc(s ? s.name : 'מסלול')} · ${fmtDate(t.start)}</h3>
       <p class="muted">👣 ${fmtKm(t.distance)} · ⏱ ${fmtDur(t.end - t.start)} · 💰 ${n} ממצאים</p>
       <div class="row"><button data-a="show" data-id="${esc(t.id)}">הצג במפה</button><button data-a="share" data-id="${esc(t.id)}" class="acc">שתף</button><button data-a="gpx" data-id="${esc(t.id)}">GPX</button><button data-a="del" data-id="${esc(t.id)}">מחק</button></div></div>`; }).join('');
@@ -760,7 +760,7 @@ async function shareFind(f) {
 }
 async function shareTrack(t) {
   const s = D.sites.find(x => x.id === t.siteId);
-  const fs = D.finds.filter(f => f.ts >= t.start && f.ts <= t.end && f.cat !== JUNK);
+  const fs = D.finds.filter(f => f.ts >= t.start && f.ts <= t.end && !isJunk(f));
   const start = t.points[0];
   const text = `יצאתי לחפש${s ? ' ב' + s.name : ''} 🔎\n👣 ${fmtKm(t.distance)} · ⏱ ${fmtDur(t.end - t.start)}\n💰 ${fs.length} ממצאים${fs.length ? ': ' + fs.map(f => f.title || f.cat).join(', ') : ''}\n\nנקודת התחלה בווייז: ${waze(start[0], start[1])}`;
   const files = fs.filter(f => f.photo).slice(0, 6).map((f, i) => new File([f.photo], `find-${i + 1}.jpg`, {type:'image/jpeg'}));
@@ -1426,14 +1426,16 @@ const CATALOG = [
   {p:'⚠ תחמושת', name:'תרמיל, קליע, רסס או פגז', years:'', metal:'פליז / פלדה', cat:'תרמיל / קליע', note:'לא נוגעים בשום דבר שנראה כמו תחמושת. ⚠ תחמושת במסך הבית.'}
 ];
 function coinCatalog(onPick) {
+  const saved = onPick && $('#sheet').classList.contains('on') ? [...$('#sheetBody').childNodes] : null;
+  const back = () => { if (saved) { $('#sheetBody').replaceChildren(...saved); $('#sheet').classList.add('on'); } else closeSheet(); };
   const draw = q => {
     const rows = CATALOG.filter(c => !q || (c.name + c.p + c.metal + c.years).includes(q));
     let last = ''; return rows.map(c => { const hd = c.p !== last ? `<h3 style="margin:12px 0 6px">${esc(c.p)}</h3>` : ''; last = c.p; const i = CATALOG.indexOf(c); return hd + `<div class="card" ${onPick ? `data-ci="${i}" role="button"` : ''} style="padding:10px"><b>${esc(c.name)}</b>${c.years ? ` <span class="muted">${esc(c.years)}</span>` : ''}<div class="muted">${esc(c.metal)}</div>${c.note ? `<div style="font-size:14px">${esc(c.note)}</div>` : ''}</div>`; }).join('') || '<p class="muted">לא נמצא.</p>';
   };
   openSheet(`<h2>📖 קטלוג מטבעות ופריטים</h2><input id="ccQ" placeholder="חיפוש: מיל, אגורה, כסף…"><div id="ccL">${draw('')}</div><p class="muted" style="font-size:12px">מידע כללי לזיהוי ראשוני בלבד — שנים וסגסוגות יכולות להשתנות בין הנפקות. לאימות מול קטלוג מקצועי.</p><button id="ccX" style="width:100%">סגור</button>`);
-  const bind = () => document.querySelectorAll('[data-ci]').forEach(el => el.onclick = () => { const c = CATALOG[+el.dataset.ci]; closeSheet(); onPick(c); });
+  const bind = () => document.querySelectorAll('[data-ci]').forEach(el => el.onclick = () => { const c = CATALOG[+el.dataset.ci]; back(); onPick(c); });
   $('#ccQ').oninput = e => { $('#ccL').innerHTML = draw(e.target.value.trim()); bind(); }; bind();
-  $('#ccX').onclick = () => { closeSheet(); };
+  $('#ccX').onclick = back;
 }
 
 /* antiquities report */
