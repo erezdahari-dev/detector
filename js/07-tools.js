@@ -197,7 +197,7 @@ async function pushLive(force) {
 function checkDue() {
   const s = D.meta.safety; if (!rec || !s?.due || Date.now() < s.due) return;
   if (Date.now() - dueWarned < 300000) return; dueWarned = Date.now();
-  try { navigator.vibrate?.([400, 200, 400]); } catch {}
+  if (!notify('due', '⏰ עבר זמן החזרה', 'עדכנו את איש הקשר.', [400, 200, 400])) return;
   openSheet(`<h2>⏰ עבר זמן החזרה</h2><p>אמרתם שתחזרו עד ${new Date(s.due).toLocaleTimeString(LOC, {hour:'2-digit', minute:'2-digit'})}. עדכנו את איש הקשר.</p><div class="row"><button class="pri" id="dueX1">הארך בשעה</button><button id="dueMsg">שלח עדכון</button><button id="dueOk">סגור</button></div>`);
   Q('#dueX1').onclick = async () => { s.due += 3600000; await setMeta('safety', s); if (sb && me) await sb.from('live_tokens').update({due_at:new Date(s.due).toISOString()}).eq('user_id', me.id); closeSheet(); toast('הוארך בשעה'); };
   Q('#dueMsg').onclick = async () => { const t = 'אני בסדר, ממשיך עוד קצת בחיפוש 👍'; if (!(await shareData({text:t}))) copy(t); };

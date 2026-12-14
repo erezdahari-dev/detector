@@ -25,7 +25,7 @@ function sunHud() {
   const car = rec.car || (rec.points[0] && [rec.points[0][0], rec.points[0][1]]); if (!car) return '';
   const left = Math.round((SUN(here[0], here[1]).sunset - Date.now()) / 60000), walk = walkMin(hav(here, car));
   if (left < -60 || left > 600) return '';
-  if (left - walk <= 20 && !rec.sunWarned) { rec.sunWarned = true; try { navigator.vibrate?.([200, 100, 200, 100, 200]); } catch {} toast(`🌅 השקיעה בעוד ${Math.max(0, left)} דק׳ וההליכה לרכב כ־${walk} דק׳. הגיע הזמן לחזור.`, 7000); }
+  if (left - walk <= 20 && !rec.sunWarned) { rec.sunWarned = true; const m = `🌅 השקיעה בעוד ${Math.max(0, left)} דק׳ וההליכה לרכב כ־${walk} דק׳. הגיע הזמן לחזור.`; if (notify('sun', '🌅 השקיעה מתקרבת', m, [200, 100, 200, 100, 200])) toast(m, 7000); }
   return ` · 🌅 ${left > 0 ? left + ' דק׳' : 'שקעה'} · 🚗 ${walk} דק׳`;
 }
 
@@ -36,6 +36,110 @@ function displayHtml() { return `<h2 class="sec">תצוגה בשטח</h2><div cl
   <label style="display:flex;gap:10px;align-items:center;color:var(--ink);margin:4px 0"><input type="checkbox" id="dsNight" style="width:24px;min-height:24px"${D.meta.night ? ' checked' : ''}> 🌙 מצב לילה (מסך אדום כהה, שומר על ראיית לילה)</label>
   <label style="display:flex;gap:10px;align-items:center;color:var(--ink);margin:4px 0"><input type="checkbox" id="dsGlove" style="width:24px;min-height:24px"${D.meta.glove ? ' checked' : ''}> 🧤 מצב כפפות (כפתורים גדולים)</label></div>`; }
 function bindDisplay() { const n = Q('#dsNight'), g = Q('#dsGlove'); if (!n) return; Q('#dsLang').onchange = e => { try { localStorage.setItem('lang', e.target.value); } catch {} e.target.blur(); window.scrollTo(0, 0); location.reload(); }; n.onchange = async () => { await setMeta('night', n.checked); applyDisplay(); }; g.onchange = async () => { await setMeta('glove', g.checked); applyDisplay(); }; }
+
+/* notifications: the user chooses whether and which alerts */
+const NOTIF_KINDS = [
+  ['zone', '⛔ כניסה לאזור אסור או לאתר עתיקות', 'רטט והודעה כשאתם נכנסים לאזור שסימנתם כאסור, או לאתר עתיקות מוכרז.'],
+  ['sun', '🌅 השקיעה מתקרבת', 'כשנשארות כ־20 דקות עד השקיעה, כולל זמן ההליכה חזרה לרכב.'],
+  ['due', '⏰ עבר זמן החזרה', 'כשעבר הזמן שקבעתם לחזרה מהיציאה. מומלץ להשאיר פועל.'],
+  ['arrive', '🎯 הגעתם ליעד', 'בזמן ניווט לנקודה, כשאתם מגיעים אליה.'],
+  ['group', '👥 פעילות בקבוצה', 'ממצאים, יציאות ובקשות "אבד לי" חדשים, ותגובות על ממצאים ששיתפתם. דורש חשבון מחובר.'],
+];
+const NOTIF_DEF = {on:true, zone:true, sun:true, due:true, arrive:true, group:true, vib:true, sound:false, sys:false};
+const notifCfg = () => ({...NOTIF_DEF, ...(D.meta.notif || {})});
+let audioCtx = null;
+function beep(n) {
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    for (let i = 0; i < n; i++) { const o = audioCtx.createOscillator(), g = audioCtx.createGain(), t = audioCtx.currentTime + i * 0.3; o.frequency.value = 880; g.gain.value = 0.15; o.connect(g); g.connect(audioCtx.destination); o.start(t); o.stop(t + 0.18); }
+  } catch {}
+}
+async function sysNotify(title, body, tag) {
+  try {
+    if (!('Notification' in window) || Notification.permission !== 'granted') return false;
+    const opt = {body, tag, icon:'icon-192.png', badge:'icon-192.png', lang:LANG, dir:LANGS[LANG][2] === 'rtl' ? 'rtl' : 'ltr'};
+    const r = navigator.serviceWorker ? await navigator.serviceWorker.getRegistration() : null;
+    if (r) await r.showNotification(title, opt); else new Notification(title, opt);
+    return true;
+  } catch { return false; }
+}
+/* returns true when the alert is enabled, so the caller shows its in-app message */
+function notify(kind, title, body, vib) {
+  const c = notifCfg(); if (!c.on || !c[kind]) return false;
+  if (c.vib && vib) { try { navigator.vibrate?.(vib); } catch {} }
+  if (c.sound) beep(kind === 'due' || kind === 'zone' ? 3 : 2);
+  if (c.sys && document.visibilityState === 'hidden') sysNotify(T(title), body ? T(body) : '', kind);
+  return true;
+}
+function notifHtml() {
+  const c = notifCfg(), tg = (id, on, title, desc, attr = '') => `<label class="tg"><input type="checkbox" ${attr}id="${id}"${on ? ' checked' : ''}><span><b>${title}</b>${desc ? `<br><span class="muted">${desc}</span>` : ''}</span></label>`;
+  return `<h2 class="sec">התראות</h2><div class="card">
+    ${tg('nOn', c.on, '🔔 להפעיל התראות', 'כשכבוי, האפליקציה לא תרטוט, לא תשמיע צליל ולא תציג הודעות התראה. הפס האדום באזור אסור עדיין יוצג במפה.')}
+    <fieldset id="nBody" style="border:0;padding:0;margin:0"${c.on ? '' : ' disabled'}>
+      <p class="nH"><b>אילו התראות לקבל</b></p>
+      ${NOTIF_KINDS.map(([k, t, d]) => tg('nk-' + k, c[k], t, d, `data-nk="${k}" `)).join('')}
+      <p class="nH"><b>איך להתריע</b></p>
+      ${tg('nVib', c.vib, '📳 רטט', '')}
+      ${tg('nSound', c.sound, '🔊 צליל', 'שימושי עם אוזניות, כשהטלפון בכיס.')}
+      ${tg('nSys', c.sys && 'Notification' in window && Notification.permission === 'granted', '📲 התראה בטלפון כשהאפליקציה ברקע', 'למשל כשהמסך כבוי בזמן יציאה. הדפדפן יבקש הרשאה. עובד רק כל עוד האפליקציה פתוחה ברקע.')}
+      <button id="nTest" style="margin-top:8px">🔔 נסו התראה</button>
+    </fieldset></div>`;
+}
+function bindNotif() {
+  if (!Q('#nOn')) return;
+  const save = async patch => { await setMeta('notif', {...notifCfg(), ...patch}); };
+  Q('#nOn').onchange = async e => { await save({on:e.target.checked}); Q('#nBody').disabled = !e.target.checked; };
+  document.querySelectorAll('[data-nk]').forEach(b => b.onchange = async () => {
+    await save({[b.dataset.nk]:b.checked});
+    if (b.dataset.nk === 'due' && !b.checked) toast('⚠ בלי התראה על זמן החזרה, איש הקשר שלכם הוא הגיבוי היחיד.', 5000);
+    if (b.dataset.nk === 'group' && b.checked && !D.meta.notifSeen) await setMeta('notifSeen', new Date().toISOString());
+  });
+  Q('#nVib').onchange = e => save({vib:e.target.checked});
+  Q('#nSound').onchange = e => { save({sound:e.target.checked}); if (e.target.checked) beep(1); };
+  Q('#nSys').onchange = async e => {
+    const b = e.target;
+    if (!b.checked) return save({sys:false});
+    if (!('Notification' in window)) { b.checked = false; return toast('הדפדפן הזה לא תומך בהתראות. ב־iPhone צריך קודם להוסיף את האפליקציה למסך הבית.', 6000); }
+    let perm = Notification.permission;
+    if (perm === 'default') { try { perm = await Notification.requestPermission(); } catch { perm = 'denied'; } }
+    if (perm !== 'granted') { b.checked = false; await save({sys:false}); return toast('לא ניתנה הרשאה להתראות. אפשר לאשר אותה בהגדרות הדפדפן.', 5000); }
+    await save({sys:true}); toast('✔ התראות בטלפון הופעלו');
+  };
+  Q('#nTest').onclick = async () => {
+    const c = notifCfg();
+    if (c.vib) { try { navigator.vibrate?.([200, 100, 200]); } catch {} }
+    if (c.sound) beep(2);
+    if (c.sys) await sysNotify('ILDetect', T('🔔 כך נראית התראה'), 'test');
+    toast('🔔 כך נראית התראה');
+  };
+}
+/* group activity: checked every few minutes while the app is open */
+let groupPollBusy = false;
+async function pollGroupNews() {
+  const c = notifCfg();
+  if (groupPollBusy || !c.on || !c.group || !sb || !me || !access.allowed || !myGroups.length) return;
+  const seen = D.meta.notifSeen, now = new Date().toISOString();
+  if (!seen) { await setMeta('notifSeen', now); return; }
+  groupPollBusy = true;
+  try {
+    const gids = myGroups.map(g => g.id);
+    const {data:sh, error} = await sb.from('shared').select('id,kind,data,owner,created_at').in('group_id', gids).neq('owner', me.id).in('kind', ['find', 'event', 'lost']).gt('created_at', seen).order('created_at', {ascending:false}).limit(20);
+    if (error) throw error;
+    const {data:cm} = await sb.from('comments').select('shared_id,user_id,display_name,created_at').neq('user_id', me.id).gt('created_at', seen).limit(50);
+    let mineCm = [];
+    if (cm && cm.length) { const ids = [...new Set(cm.map(x => x.shared_id))]; const {data:own} = await sb.from('shared').select('id').in('id', ids).eq('owner', me.id); const set = new Set((own || []).map(x => x.id)); mineCm = cm.filter(x => set.has(x.shared_id)); }
+    await setMeta('notifSeen', now);
+    const items = [];
+    for (const r of sh || []) { const d = r.data || {}; items.push(r.kind === 'find' ? ['👥 ממצא חדש בקבוצה', [d.by, d.title || d.cat].filter(Boolean).join(': ')] : r.kind === 'event' ? ['📅 יציאה קבוצתית חדשה', d.title || d.site || ''] : ['🔎 בקשת "אבד לי" חדשה', d.what || '']); }
+    for (const x of mineCm) items.push(['💬 תגובה חדשה על ממצא ששיתפתם', x.display_name || '']);
+    if (!items.length) return;
+    const [title, body] = items.length === 1 ? items[0] : [T(`👥 ${items.length} עדכונים חדשים בקבוצה`), items.map(i => T(i[0]).replace(/^\S+\s/, '')).slice(0, 3).join(' · ')];
+    if (notify('group', title, String(body).slice(0, 140), [120, 80, 120])) toast(`${T(title)}${body ? ' · ' + body : ''}`, 6000);
+  } catch (e) { console.warn('group news', e); }
+  finally { groupPollBusy = false; }
+}
+setInterval(() => { if (document.visibilityState === 'visible' || notifCfg().sys) pollGroupNews(); }, 180000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') pollGroupNews(); });
 
 /* historic map overlay */
 let histLayer = null;

@@ -177,7 +177,7 @@ function updNav() {
   Q('#navDist').textContent = d < 1000 ? Math.round(d) + ' מ׳' : (d / 1000).toFixed(2) + ' ק״מ';
   Q('#navArrow').style.transform = `rotate(${heading == null ? br : br - heading}deg)`;
   Q('#navHint').textContent = (heading == null ? 'החץ מכוון ביחס לצפון (אין מצפן). ' : '') + `דיוק GPS ±${Math.round(pos.acc)} מ׳`;
-  if (d < Math.max(4, pos.acc) && !navBuzz) { navBuzz = true; try { navigator.vibrate?.([200, 100, 200, 100, 400]); } catch {} toast('🎯 הגעתם!'); }
+  if (d < Math.max(4, pos.acc) && !navBuzz) { navBuzz = true; if (notify('arrive', '🎯 הגעתם!', '', [200, 100, 200, 100, 400])) toast('🎯 הגעתם!'); }
 }
 Q('#navClose').onclick = () => { navT = null; Q('#navOv').classList.remove('on'); window.removeEventListener('deviceorientationabsolute', onOrient); window.removeEventListener('deviceorientation', onOrient); };
 function pickNavTarget() {

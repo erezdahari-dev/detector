@@ -22,6 +22,7 @@
       update(p) { op = 'update'; payload = p; return b; },
       delete() { op = 'delete'; return b; },
       eq(k, v) { filters.push(r => r[k] === v); return b; },
+      gt(k, v) { filters.push(r => String(r[k]) > String(v)); return b; },
       gte(k, v) { filters.push(r => String(r[k]) >= String(v)); return b; },
       neq(k, v) { filters.push(r => r[k] !== v); return b; },
       in(k, v) { filters.push(r => v.includes(r[k])); return b; },

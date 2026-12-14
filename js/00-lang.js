@@ -1,6 +1,6 @@
 // ILDetect · 00-lang
 /* ---------- version & local error log ---------- */
-const APP_VER = 'v25';
+const APP_VER = 'v26';
 const logErr = (msg, src) => { try {
   const clean = x => String(x || '').replace(/[^\s@]+@[^\s@]+\.[^\s@]+/g, '[email]').slice(0, 400);
   const a = JSON.parse(localStorage.getItem('errlog') || '[]');
