@@ -97,7 +97,7 @@ function onPos(p) {
   if (!meMarker) { meMarker = L.marker(ll, {title:'המיקום שלי', alt:'המיקום שלי', keyboard:false, icon:dot('#2e86de', 18), zIndexOffset:1000}).addTo(map); accCircle = L.circle(ll, {radius:pos.acc, color:'#2e86de', weight:1, fillOpacity:.08}).addTo(map); }
   else { meMarker.setLatLng(ll); accCircle.setLatLng(ll).setRadius(pos.acc); }
   if (follow) map.panTo(ll);
-  checkZones(); checkAntiquities(); if (rec) addTrackPoint(); if (navT) updNav();
+  checkZones(); checkAntiquities(); if (rec && (!IS_NATIVE || p.nat)) addTrackPoint(); if (navT) updNav();
 }
 function checkZones() {
   const here = [pos.lat, pos.lng]; const hits = [];
@@ -128,7 +128,7 @@ async function startTrack() {
   recTimer = setInterval(updHud, 1000); updHud();
   try { wakeLock = await navigator.wakeLock?.request('screen'); } catch {}
   if (pos) addTrackPoint();
-  toast('המעקב התחיל. השאירו את המסך דלוק לדיוק מרבי.');
+  toast(IS_NATIVE ? 'המעקב התחיל. אפשר לכבות את המסך, המסלול ממשיך להירשם.' : 'המעקב התחיל. השאירו את המסך דלוק לדיוק מרבי.');
 }
 function addTrackPoint() {
   if (!pos || pos.acc > 35) return;
@@ -137,7 +137,7 @@ function addTrackPoint() {
   rec.points.push([pos.lat, pos.lng, pos.ts]); recLine.addLatLng(p); drawCoverage(); pushLive();
 }
 Q('#hud').onclick = () => { if (rec?.car) navTo({name:'🚗 הרכב', lat:rec.car[0], lng:rec.car[1]}); };
-function updHud() { if (!rec) return; Q('#hud').classList.toggle('car', !!rec.car); Q('#hud').setAttribute('role', 'button'); Q('#hud').setAttribute('aria-label', 'נווט לרכב'); const fs = D.finds.filter(f => f.ts >= rec.start), n = fs.filter(f => !isJunk(f)).length; Q('#hud').textContent = `⏱ ${fmtDur(Date.now() - rec.start)} · 👣 ${fmtKm(rec.distance)} · ⛏ ${fs.length} · 💰 ${n}` + hudArea() + sunHud(); if (Q('#v-home').classList.contains('on')) renderHome(); }
+function updHud() { if (!rec) return; Q('#hud').classList.toggle('car', !!rec.car); Q('#hud').setAttribute('role', 'button'); Q('#hud').setAttribute('aria-label', 'נווט לרכב'); const fs = D.finds.filter(f => f.ts >= rec.start), n = fs.filter(f => !isJunk(f)).length; Q('#hud').textContent = `⏱ ${fmtDur(Date.now() - rec.start)} · 👣 ${fmtKm(rec.distance)}${rec.steps > 0 ? ` · 🚶 ${rec.steps.toLocaleString()}` : ''} · ⛏ ${fs.length} · 💰 ${n}` + hudArea() + sunHud(); if (Q('#v-home').classList.contains('on')) renderHome(); }
 async function stopTrack() {
   clearInterval(recTimer); rec.end = Date.now();
   try { await wakeLock?.release(); } catch {} wakeLock = null;

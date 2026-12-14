@@ -52,6 +52,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           git fetch -q origin main
-          ANDROID_CHANGED=$(git diff --name-only origin/main HEAD -- android .github/workflows/android.yml | head -1)
+          ANDROID_CHANGED=$(git diff --name-only origin/main HEAD -- native js index.html i18n.js guides.js config.js .github/workflows/android.yml | head -1)
           git push origin HEAD:main
           if [ -n "$ANDROID_CHANGED" ]; then gh workflow run android.yml --ref main; fi

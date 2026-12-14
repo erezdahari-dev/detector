@@ -1,27 +1,35 @@
-# בונה את אפליקציית האנדרואיד (Trusted Web Activity) מתיקיית android/.
+# בונה את אפליקציית האנדרואיד (Capacitor) מתיקיית native/ עם קבצי האתר.
 # החתימה: מפתח ההעלאה נשמר רק בסודות של המאגר (ANDROID_KEYSTORE_B64, ANDROID_KEYSTORE_PASSWORD).
 name: android
 on:
-  push:
-    branches: [main]
-    paths: ['android/**', '.github/workflows/android.yml']
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v5
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: native/package-lock.json
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
           cache: gradle
           cache-dependency-path: |
-            android/*.gradle*
-            android/**/gradle-wrapper.properties
+            native/android/*.gradle*
+            native/android/**/gradle-wrapper.properties
+      - name: קבצי האפליקציה
+        working-directory: native
+        run: |
+          npm ci
+          node prepare.mjs
+          npx cap sync android
       - name: מפתח החתימה מהסודות
         env:
           KS_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
@@ -35,17 +43,28 @@ jobs:
             echo "SIGNED=no" >> "$GITHUB_ENV"
           fi
       - name: בנייה
-        working-directory: android
+        working-directory: native/android
         env:
           ILD_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-        run: ./gradlew --no-daemon bundleRelease assembleRelease || (echo 'retry after 60s'; sleep 60; ./gradlew --no-daemon bundleRelease assembleRelease)
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon bundleRelease assembleRelease || (echo 'retry after 60s'; sleep 60; ./gradlew --no-daemon bundleRelease assembleRelease)
       - name: ניקוי המפתח
         if: always()
         run: rm -f "$RUNNER_TEMP/upload.keystore"
+      - name: שמות קבצים
+        run: |
+          mkdir out
+          cp native/android/app/build/outputs/bundle/release/*.aab out/ILDetect.aab
+          cp native/android/app/build/outputs/apk/release/*.apk out/ILDetect.apk
       - uses: actions/upload-artifact@v5
         with:
           name: ildetect-android-${{ env.SIGNED == 'yes' && 'signed' || 'unsigned' }}
-          path: |
-            android/app/build/outputs/bundle/release/*.aab
-            android/app/build/outputs/apk/release/*.apk
+          path: out/*
           if-no-files-found: error
+      - name: ה-APK לענף apk (להורדה ובדיקה בטלפון)
+        run: |
+          cp out/ILDetect.apk /tmp/ILDetect.apk
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -q --orphan apk && git rm -rqf . && git clean -fdxq
+          cp /tmp/ILDetect.apk . && git add ILDetect.apk && git commit -qm "Android build ${GITHUB_RUN_NUMBER} (${SIGNED})" && git push -qf origin apk

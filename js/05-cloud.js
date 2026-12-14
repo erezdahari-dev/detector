@@ -98,12 +98,19 @@ async function initSb() {
   window.addEventListener('online', () => flush());
   if (me) fullSync(); renderMore();
 }
-const signIn = () => sb.auth.signInWithOAuth({provider:'google', options:{redirectTo:location.origin + location.pathname}});
+const AUTH_BACK = IS_NATIVE ? 'app.ildetect://auth' : location.origin + location.pathname;
+async function signIn() {
+  if (!IS_NATIVE) return sb.auth.signInWithOAuth({provider:'google', options:{redirectTo:AUTH_BACK}});
+  // Google does not allow sign-in inside an app's web view: open it in a browser tab that returns to the app.
+  const {data, error} = await sb.auth.signInWithOAuth({provider:'google', options:{redirectTo:AUTH_BACK, skipBrowserRedirect:true}});
+  if (error || !data?.url) return toast('ההתחברות נכשלה: ' + (error?.message || ''), 4000);
+  await window.Capacitor.registerPlugin('Browser').open({url:data.url});
+}
 async function emailSignIn() {
   const inp = document.querySelector('#v-more #cMail'), email = inp.value.trim();
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return toast('כתובת המייל לא תקינה');
   const b = document.querySelector('#v-more #cMailOk'); b.disabled = true;
-  const {error} = await sb.auth.signInWithOtp({email, options:{emailRedirectTo:location.origin + location.pathname}});
+  const {error} = await sb.auth.signInWithOtp({email, options:{emailRedirectTo:AUTH_BACK}});
   b.disabled = false;
   if (error) return toast('השליחה נכשלה: ' + error.message, 4000);
   openSheet(`<h2>בדקו את המייל 📬</h2><p>שלחנו קישור כניסה אל <b>${esc(email)}</b>. פתחו אותו <b>באותו טלפון ובאותו דפדפן</b>.</p><p class="muted">לא הגיע? בדקו בתיקיית הספאם.</p><button id="mX">הבנתי</button>`);

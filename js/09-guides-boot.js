@@ -179,7 +179,7 @@ async function consentGate() { if (!consentOk()) await consentScreen(false); }
     if (act === 'guides') setTimeout(() => guidesSheet(), 300);
   }
   try { if (!act && !localStorage.getItem('toured') && !D.finds.length) setTimeout(() => { if (!Q('#sheet').classList.contains('on')) tour(0); }, 900); } catch {}
-  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  if ('serviceWorker' in navigator && location.protocol === 'https:' && !IS_NATIVE) {
     const had = !!navigator.serviceWorker.controller;
     navigator.serviceWorker.register('sw.js').then(r => { setInterval(() => r.update().catch(() => {}), 3600000); }).catch(() => {});
     navigator.serviceWorker.addEventListener('controllerchange', () => {

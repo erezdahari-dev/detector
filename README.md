@@ -121,8 +121,16 @@ python3 tools/csp.py
 - כשהדומיין מוכן: מוסיפים קובץ `CNAME` עם `ildetect.app`, מגדירים את הדומיין ב־GitHub Pages ומפעילים HTTPS, ומוסיפים את הכתובת ב־Supabase (Authentication → URL Configuration).
 
 ## אפליקציית אנדרואיד (Google Play)
-- תיקיית `android/`: פרויקט Trusted Web Activity שנוצר עם Bubblewrap. שם החבילה `app.ildetect.twa`, והוא פותח את https://ildetect.app.
-- הבנייה מתבצעת ב־GitHub Actions (`android.yml`) בכל שינוי ב־android/, או בהפעלה ידנית. התוצר הוא קובץ AAB להעלאה ל־Play, וקובץ APK.
-- החתימה נעשית עם מפתח העלאה שנשמר רק בסודות המאגר: `ANDROID_KEYSTORE_B64` ו־`ANDROID_KEYSTORE_PASSWORD`.
-- `.well-known/assetlinks.json` מאמת שהאפליקציה שייכת לאתר. אחרי ההעלאה הראשונה ל־Play צריך להוסיף לו גם את טביעת האצבע של מפתח החתימה של Google (App signing key certificate).
-- בכל גרסה חדשה בחנות מעלים את `appVersionCode` ב־android/app/build.gradle ובקובץ twa-manifest.json.
+- החתימה נעשית עם מפתח העלאה שנשמר רק בסודות המאגר: `ANDROID_KEYSTORE_B64` ו־`ANDROID_KEYSTORE_PASSWORD`. שם החבילה `app.ildetect.twa`.
+- מספר הגרסה (versionCode) נקבע אוטומטית ממספר הריצה ב-GitHub Actions, כך שכל בנייה גבוהה מהקודמת.
+
+## אפליקציית אנדרואיד (Capacitor)
+
+התיקייה `native/` היא אפליקציית אנדרואיד אמיתית שעוטפת את אותו קוד של האתר:
+
+- **הקלטת מסלול ברקע**: שירות קדמי (התראה "ILDetect מקליט מסלול") שממשיך לרשום GPS כשהמסך כבוי. הקוד ב-`native/android/app/src/main/java/app/ildetect/twa/`.
+- **ספירת צעדים** ממונה הצעדים של הטלפון, מוצגת בפס העליון ובסיכום היציאה.
+- **התחברות**: Google ומייל חוזרים לאפליקציה דרך `app.ildetect://auth` (צריך להופיע ב-Supabase → Authentication → URL Configuration → Redirect URLs).
+- `js/10-native.js` מחבר את כל זה לאפליקציה; באתר הוא לא עושה כלום.
+- הבנייה: GitHub Actions → `android` (מופעלת אוטומטית אחרי בדיקות כשהקוד משתנה). התוצרים: `ILDetect.aab` ל-Google Play ו-`ILDetect.apk` לבדיקה, וה-APK נשמר גם בענף `apk`.
+- מקומית: `cd native && npm ci && node prepare.mjs && npx cap sync android` (דורש Node 24), ואז לפתוח את `native/android` ב-Android Studio.

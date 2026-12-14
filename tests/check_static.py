@@ -12,7 +12,7 @@ base = os.environ.get('BASE_REF')
 if base:
     try:
         changed = subprocess.run(['git', 'diff', '--name-only', base, 'HEAD'], cwd=ROOT, capture_output=True, text=True).stdout.split()
-        app = [f for f in changed if not f.startswith(('tests/', '.github/', 'supabase/', 'tools/', 'android/', '.well-known/', 'store/')) and f not in ('README.md', '.gitignore', 'CNAME', '.nojekyll')]
+        app = [f for f in changed if not f.startswith(('tests/', '.github/', 'supabase/', 'tools/', 'android/', '.well-known/', 'store/', 'native/')) and f not in ('README.md', '.gitignore', 'CNAME', '.nojekyll')]
         old = subprocess.run(['git', 'show', f'{base}:sw.js'], cwd=ROOT, capture_output=True, text=True).stdout
         oldv = re.search(r"SHELL = 'shell-v(\d+)'", old)
         ok('הגרסה עלתה מאז הפריסה הקודמת (כשקבצי האפליקציה השתנו)', not app or not oldv or int(shell[1:]) > int(oldv.group(1)), (oldv and oldv.group(1), shell, app[:4]))
@@ -39,5 +39,11 @@ ok('תרגומים: אנגלית ורוסית לכל מחרוזת', not empty, e
 
 g = rd('guides.js')
 ok('מדריכים: שלוש שפות', g.count('he:`') == g.count('en:`') == g.count('ru:`'), (g.count('he:`'), g.count('en:`'), g.count('ru:`')))
+# The Android build (native/prepare.mjs) rewrites these exact strings in index.html.
+import re as _re
+_prep = open(os.path.join(ROOT, 'native', 'prepare.mjs'), encoding='utf-8').read()
+_idx = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
+_want = [eval(m) for m in _re.findall(r"rep\(('[^']*'|\"[^\"]*\")", _prep)]
+ok('אפליקציית האנדרואיד: כל מה שמוחלף בבנייה קיים ב-index.html', _want and all(w in _idx for w in _want), [w for w in _want if w not in _idx])
 print('\n'.join(R))
 sys.exit(0 if all(r.startswith('✅') for r in R) else 1)

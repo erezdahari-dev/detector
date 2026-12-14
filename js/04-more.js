@@ -33,7 +33,7 @@ function outingSummary(t, safe, saved) {
   openSheet(`<h2>🏁 סיכום יציאה${site ? ' · ' + esc(site.name) : ''}</h2>
     ${svg}
     ${t.cond ? `<p class="muted" style="margin:8px 0 0">${esc(condLine(t.cond))}</p>` : ''}
-    <div class="sumGrid"><div><b>${fmtDur(t.end - t.start)}</b>זמן</div><div><b>${fmtKm(t.distance)}</b>מרחק</div><div><b>${fs.length}</b>חפירות</div><div><b>${good.length}</b>ממצאים</div><div><b>${junk}</b>פסולת</div><div><b>${noise}</b>שווא</div></div>
+    <div class="sumGrid"><div><b>${fmtDur(t.end - t.start)}</b>זמן</div><div><b>${fmtKm(t.distance)}</b>מרחק</div>${t.steps > 0 ? `<div><b>${t.steps.toLocaleString()}</b>צעדים</div>` : ''}<div><b>${fs.length}</b>חפירות</div><div><b>${good.length}</b>ממצאים</div><div><b>${junk}</b>פסולת</div><div><b>${noise}</b>שווא</div></div>
     ${best ? `<div class="card" role="button" id="osBest" style="display:flex;gap:10px;align-items:center">${best.photo ? `<img src="${photoUrl(best)}" alt="" style="width:64px;height:64px;object-fit:cover;border-radius:10px">` : `<div class="gph" style="width:64px;height:64px;border-radius:10px;font-size:30px;display:grid;place-items:center;background:var(--bg)">${CAT_IC[best.cat] || '🪙'}</div>`}<div><div class="muted" style="font-size:13px">הממצא של היום</div><b>${esc(best.title || best.cat)}</b>${best.vdi != null ? `<div class="muted">VDI ${esc(best.vdi)}${best.depth != null ? ' · ' + esc(best.depth) + ' ס״מ' : ''}</div>` : ''}</div></div>` : '<p class="muted">היום בלי ממצאים, וזה חלק מהתחביב. הנתונים נשמרו ויעזרו בפעם הבאה.</p>'}
     ${t.badges?.length ? `<p>🏆 הישגים חדשים: ${t.badges.map(esc).join(', ')}</p>` : ''}
     ${saved ? '' : '<p class="muted">המסלול היה קצר מדי ולא נשמר, אבל החפירות נשמרו ביומן.</p>'}
