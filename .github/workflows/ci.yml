@@ -10,7 +10,6 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
-  pages: write
 concurrency:
   group: tests-${{ github.ref }}
   cancel-in-progress: true
@@ -46,8 +45,5 @@ jobs:
           if-no-files-found: ignore
       - name: פריסה — קידום main
         if: github.ref == 'refs/heads/dev' && github.event_name == 'push'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          git push origin HEAD:main
-          gh api -X POST "repos/${{ github.repository }}/pages/builds" || true
+        # הדחיפה ל־main מפעילה את הפריסה של GitHub Pages בעצמה.
+        run: git push origin HEAD:main

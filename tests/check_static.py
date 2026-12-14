@@ -11,9 +11,11 @@ ok('מספר הגרסה ב־sw.js תואם לאפליקציה', shell == ver, (s
 base = os.environ.get('BASE_REF')
 if base:
     try:
+        changed = subprocess.run(['git', 'diff', '--name-only', base, 'HEAD'], cwd=ROOT, capture_output=True, text=True).stdout.split()
+        app = [f for f in changed if not f.startswith(('tests/', '.github/', 'supabase/', 'tools/')) and f not in ('README.md', '.gitignore')]
         old = subprocess.run(['git', 'show', f'{base}:sw.js'], cwd=ROOT, capture_output=True, text=True).stdout
         oldv = re.search(r"SHELL = 'shell-v(\d+)'", old)
-        ok('הגרסה עלתה מאז הפריסה הקודמת', not oldv or int(shell[1:]) > int(oldv.group(1)), (oldv and oldv.group(1), shell))
+        ok('הגרסה עלתה מאז הפריסה הקודמת (כשקבצי האפליקציה השתנו)', not app or not oldv or int(shell[1:]) > int(oldv.group(1)), (oldv and oldv.group(1), shell, app[:4]))
     except Exception as e: ok('השוואת גרסה', False, e)
 
 before = {f: rd(f) for f in ['index.html', 'watch.html', 'terms.html', 'privacy.html']}
