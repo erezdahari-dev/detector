@@ -5,7 +5,7 @@ AXE=open(NM+'axe-core/axe.min.js').read()
 async def main():
   async with async_playwright() as p:
     b=await p.chromium.launch()
-    c=await b.new_context(**p.devices['Pixel 7'],service_workers='block',bypass_csp=True); pg=await c.new_page(); errs=[]
+    c=await b.new_context(**p.devices['Pixel 7'],service_workers='block',bypass_csp=True,timezone_id='Asia/Jerusalem'); pg=await c.new_page(); errs=[]
     pg.on('pageerror',lambda e:errs.append(str(e))); pg.on('console',lambda m: errs.append('CSP '+m.text[:120]) if 'Content Security' in m.text else None)
     async def route(r):
       u=r.request.url

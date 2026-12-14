@@ -15,7 +15,7 @@ R=[]
 def ok(name, cond, extra=''): R.append(('✅' if cond else '❌')+' '+name+(' — '+str(extra) if extra else ''))
 SR="""window.__say='';window.SpeechRecognition=window.webkitSpeechRecognition=class{start(){setTimeout(()=>this.onresult&&this.onresult({results:[[{transcript:window.__say}]]}),50)}};"""
 async def mk(b, fake=True):
-  c=await b.new_context(viewport={'width':390,'height':844},geolocation={'latitude':32.2879,'longitude':34.9275,'accuracy':5},permissions=['geolocation','microphone'],accept_downloads=True,service_workers='block',bypass_csp=True)
+  c=await b.new_context(viewport={'width':390,'height':844},geolocation={'latitude':32.2879,'longitude':34.9275,'accuracy':5},permissions=['geolocation','microphone'],accept_downloads=True,service_workers='block',bypass_csp=True,timezone_id='Asia/Jerusalem')
   pg=await c.new_page(); errs=[]; tiles=[]
   pg.on('pageerror',lambda e:errs.append(str(e)))
   pg.on('console',lambda m: errs.append('CSP: '+m.text[:200]) if 'Content Security Policy' in m.text else None)
