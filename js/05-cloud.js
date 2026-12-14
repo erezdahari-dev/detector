@@ -79,7 +79,7 @@ async function tryPendingJoin() {
     const {error} = await sb.rpc('join_group', {code});
     try { localStorage.removeItem('pendingJoin'); } catch {}
     if (error) { toast('ההצטרפות לקבוצה לא הצליחה: ' + error.message, 5000); return; }
-    toast('👥 הצטרפת לקבוצה!', 4000); await loadGroups().catch(() => {}); renderGroup(true); renderMore();
+    toast('👥 הצטרפתם לקבוצה!', 4000); await loadGroups().catch(() => {}); renderGroup(true); renderMore();
   } finally { joinBusy = false; }
 }
 async function fullSync(manual) {
@@ -119,14 +119,14 @@ function pickGroup(title, withHelp) {
   });
 }
 async function shareFindToGroup(f, helpDefault) {
-  const pick = await pickGroup(helpDefault ? 'בקשת עזרה בזיהוי מהקבוצה' : 'שיתוף הממצא לקבוצה', helpDefault ? 'on' : 'off'); if (!pick) return; const gid = pick.gid;
+  const pick = await pickGroup(helpDefault ? 'בקשת עזרה בזיהוי מהקבוצה' : 'שיתוף הממצא בקבוצה', helpDefault ? 'on' : 'off'); if (!pick) return; const gid = pick.gid;
   try {
     let photo_path = null;
     if (f.photo) { photo_path = `groups/${gid}/${f.id}.jpg`; const {error} = await sb.storage.from('photos').upload(photo_path, f.photo, {upsert:true, contentType:'image/jpeg'}); if (error) throw error; }
     const site = D.sites.find(s => s.id === f.siteId);
     const data = {title:f.title, cat:f.cat, metal:f.metal, vdi:f.vdi, depth:f.depth, ts:f.ts, site:site?.name || '', by:myName(), findId:f.id, help:pick.help, lat:Math.round(f.lat * 1000) / 1000, lng:Math.round(f.lng * 1000) / 1000};
     const {error} = await sb.from('shared').insert({group_id:gid, kind:'find', data, photo_path}); if (error) throw error;
-    feedCache = {}; toast(pick.help ? '❓ נשלח לקבוצה. התשובות יופיעו בתגובות.' : 'שותף לקבוצה. המיקום עוגל לכ־100 מטר.');
+    feedCache = {}; toast(pick.help ? '❓ נשלח לקבוצה. התשובות יופיעו בתגובות.' : 'שותף בקבוצה. המיקום עוגל לכ־100 מטר.');
   } catch (e) { toast('השיתוף נכשל: ' + (e.message || e), 4000); }
 }
 async function sharePlaces() {
@@ -162,7 +162,7 @@ async function showGroupFeed(g) {
   Q('#gImp').onclick = () => importPlaces(g.id);
   if (isOwner) Q('#jcCopy').onclick = () => shareInvite(g); if (false) copy(`הצטרפו לקבוצת "${g.name}" ב־ILDetect 🔎\nhttps://erezdahari-dev.github.io/detector/\nבמסך "עוד" → הצטרפות לקבוצה, קוד: ${g.join_code}`);
   Q('#gLeave').onclick = async () => {
-    if (!(await ask(isOwner ? 'למחוק את הקבוצה וכל מה ששותף בה?' : 'לעזוב את הקבוצה?', isOwner ? 'מחק' : 'עזוב'))) return;
+    if (!(await ask(isOwner ? 'למחוק את הקבוצה ואת כל מה ששותף בה?' : 'לעזוב את הקבוצה?', isOwner ? 'מחק' : 'עזוב'))) return;
     const {error} = isOwner ? await sb.from('groups').delete().eq('id', g.id) : await sb.from('group_members').delete().eq('group_id', g.id).eq('user_id', me.id);
     if (error) return toast(error.message); await loadGroups(); renderMore();
   };
@@ -183,7 +183,7 @@ function cloudHtml() {
 function bindCloud() {
   if (!sb) return;
   const q = s => document.querySelector('#v-more ' + s);
-  if (!me) { const agreed = async () => { if (!q('#cAgree').checked) { toast('צריך לאשר את התקנון ומדיניות הפרטיות', 3500); return false; } await setMeta('consent', {v:1, ts:Date.now()}); return true; };
+  if (!me) { const agreed = async () => { if (!q('#cAgree').checked) { toast('צריך לאשר את התקנון ואת מדיניות הפרטיות', 3500); return false; } await setMeta('consent', {v:1, ts:Date.now()}); return true; };
     if (q('#cIn')) q('#cIn').onclick = async () => { if (await agreed()) signIn(); }; q('#cMailOk').onclick = async () => { if (await agreed()) emailSignIn(); }; return; }
   if (access.checked && !access.allowed) {
     q('#cRe').onclick = () => fullSync(true); q('#cOut').onclick = signOut;
@@ -202,7 +202,7 @@ function bindCloud() {
   q('#cOut').onclick = signOut;
   if (q('#cDel')) q('#cDel').onclick = deleteAccount;
   if (q('#ngOk')) q('#ngOk').onclick = async () => { const name = q('#ngName').value.trim(); if (!name) return toast('צריך שם לקבוצה'); const {error} = await sb.from('groups').insert({name}); if (error) return toast(error.message); await loadGroups(); renderMore(); toast('הקבוצה נוצרה. פתחו אותה כדי לקבל קוד הזמנה.'); };
-  if (q('#jgOk')) q('#jgOk').onclick = async () => { const code = q('#jgCode').value.trim(); if (!code) return toast('צריך קוד'); const {error} = await sb.rpc('join_group', {code}); if (error) return toast(error.message.includes('invalid') ? 'הקוד לא נמצא' : error.message); await loadGroups(); renderMore(); toast('הצטרפת לקבוצה'); };
+  if (q('#jgOk')) q('#jgOk').onclick = async () => { const code = q('#jgCode').value.trim(); if (!code) return toast('צריך קוד'); const {error} = await sb.rpc('join_group', {code}); if (error) return toast(error.message.includes('invalid') ? 'הקוד לא נמצא' : error.message); await loadGroups(); renderMore(); toast('הצטרפתם לקבוצה'); };
   const sp = q('#shPl'); if (sp) sp.onclick = sharePlaces;
 }
 
@@ -279,7 +279,7 @@ async function deleteAccount() {
       closeSheet(); toast('החשבון נמחק.', 4000); setTimeout(() => location.reload(), 1200);
     } catch (e) {
       const m = String(e.message || e);
-      toast(m.includes('last_admin') ? 'אתה המנהל היחיד. קודם הוסף מנהל נוסף, ואז אפשר למחוק את החשבון.' : 'המחיקה נכשלה: ' + m, 6000);
+      toast(m.includes('last_admin') ? 'אין מנהל נוסף. קודם מוסיפים מנהל, ואחר כך אפשר למחוק את החשבון.' : 'המחיקה נכשלה: ' + m, 6000);
       Q('#dlGo').disabled = false; Q('#dlGo').textContent = 'מחק לצמיתות';
     }
   };

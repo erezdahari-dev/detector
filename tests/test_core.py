@@ -47,7 +47,7 @@ async def main():
     await pg.click('nav [data-v=home]'); await pg.wait_for_timeout(500); await pg.click('#hAna'); await pg.wait_for_timeout(300)
     a=await pg.inner_text('#sheetBody'); ok('ניתוח אתר', 'ניתוח' in a and 'VDI' in a, a[:120].replace('\n',' | ')); await pg.click('#saX')
     await pg.click('nav [data-v=finds]'); await pg.click('[data-lt=stats]'); await pg.wait_for_timeout(300)
-    ok('מונה ניקוי', 'ניקית את הטבע' in await pg.inner_text('#v-stats'))
+    ok('מונה ניקוי', 'ניקיתם את הטבע' in await pg.inner_text('#v-stats'))
     # group
     pg.on('dialog', lambda d: asyncio.ensure_future(d.accept('3')))
     await pg.click('nav [data-v=group]'); await pg.wait_for_timeout(1200)

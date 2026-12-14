@@ -63,7 +63,7 @@ async def main():
     c,pg,errs,t=await mk(b); await pg.add_init_script("window.__allowed=false")
     await pg.goto('https://app/?join=PEND01'); await pg.wait_for_timeout(3000)
     ok('לא מאושר: הקוד נשמר להמשך', await pg.evaluate("localStorage.getItem('pendingJoin')")=='PEND01' and not any(r[0]=='join_group' for r in await pg.evaluate("window.__rpc||[]")))
-    ok('לא מאושר: הודעה על ההזמנה', 'הוזמנת לקבוצה' in await pg.inner_text('#toast'))
+    ok('לא מאושר: הודעה על ההזמנה', 'הוזמנתם לקבוצה' in await pg.inner_text('#toast'))
     m=await pg.locator('#rqMsg').input_value() if await pg.locator('#rqMsg').count() else ''
     ok('בקשת הגישה ממולאת בקוד', 'PEND01' in m, m)
     await c.close()
@@ -77,7 +77,7 @@ async def main():
     await pg.fill('#dlConf','מחקק'); ok('מילה שגויה לא פותחת', await pg.locator('#dlGo').is_disabled())
     await pg.evaluate("window.__rpcErr={delete_my_account:'last_admin'}")
     await pg.fill('#dlConf','מחק'); await pg.click('#dlGo'); await pg.wait_for_timeout(600)
-    ok('מנהל יחיד: הודעה ברורה', 'המנהל היחיד' in await pg.inner_text('#toast'))
+    ok('מנהל יחיד: הודעה ברורה', 'אין מנהל נוסף' in await pg.inner_text('#toast'))
     await pg.evaluate("window.__rpcErr={}; window.__T.shared.push({id:'s-mine',group_id:'g1',owner:'u-me',kind:'find',photo_path:'groups/g1/p.jpg',data:{}}); window.__files=['a.jpg','b.jpg']")
     await pg.check('#dlLocal'); await pg.evaluate("localStorage.setItem('lang','en'); localStorage.setItem('zz','1')")
     await pg.click('#dlGo'); await pg.wait_for_timeout(700)

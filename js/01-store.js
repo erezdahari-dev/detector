@@ -16,14 +16,14 @@ const rawDel = (s, id) => tx(s, 'readwrite', st => st.delete(id));
 const del = async (s, id, fromServer) => { const r = await rawDel(s, id); if (SYNCED.includes(s) && !fromServer) queueSync(s, id); return r; };
 const all = s => tx(s, 'readonly', st => st.getAll());
 const D = {sites:[], pois:[], finds:[], tracks:[], zones:[], permits:[], meta:{}};
-async function loadAll() { for (const s of SYNCED) D[s] = await all(s); const m = await all('meta'); D.meta = Object.fromEntries(m.map(x => [x.id, x.v])); }
+async function loadAll() { for (const s of SYNCED) D[s] = await all(s); D.pois.forEach(p => { if (p.type === 'חניה') p.type = 'חנייה'; }); const m = await all('meta'); D.meta = Object.fromEntries(m.map(x => [x.id, x.v])); }
 const setMeta = (id, v) => { D.meta[id] = v; return put('meta', {id, v}); };
 
 async function seed() {
   if (D.meta.seeded) return;
   const site = {id:'kadima', name:'יער קדימה', lat:32.2879434, lng:34.9274971, zoom:16, notes:'חניון ומתחם פיקניק של קק״ל. אין שירותים.'};
   await put('sites', site);
-  await put('pois', {id:uid(), siteId:'kadima', name:'חניון יער קדימה', type:'חניה', lat:32.2879434, lng:34.9274971, notes:'נקודת התחלה', ts:Date.now()});
+  await put('pois', {id:uid(), siteId:'kadima', name:'חניון יער קדימה', type:'חנייה', lat:32.2879434, lng:34.9274971, notes:'נקודת התחלה', ts:Date.now()});
   await put('zones', {id:uid(), name:'שמורת אלוני קדימה (מיקום משוער)', lat:32.2872984, lng:34.9211473, radius:250, notes:'שמורת טבע — לא מחפשים. הגבול משוער, בדקו בשטח.'});
   await setMeta('seeded', true);
   await setMeta('site', 'kadima');
@@ -42,8 +42,8 @@ async function seed2() {
     {siteId:'kadima', name:'צומת דרך היער', type:'אזור מבטיח', lat:32.28818, lng:34.92546, notes:'מיקום משוער. מקום עצירה טבעי, כדאי לסרוק סביב הצומת.'},
     {siteId:'kadima', name:'צומת דרכי עפר דרומית', type:'לבדוק שוב', lat:32.28554, lng:34.92653, notes:'מיקום משוער.'},
     {siteId:'kadima', name:'שולי היער ליד כביש 562', type:'אזור מבטיח', lat:32.28763, lng:34.9303, notes:'מיקום משוער. להיזהר מהכביש.'},
-    {siteId:'poleg', name:'חוף פולג — אזור הכניסה', type:'חניה', lat:32.2731288, lng:34.833096, notes:''},
-    {siteId:'michmoret', name:'חוף מכמורת — אזור הכניסה', type:'חניה', lat:32.407109, lng:34.8675898, notes:''}
+    {siteId:'poleg', name:'חוף פולג — אזור הכניסה', type:'חנייה', lat:32.2731288, lng:34.833096, notes:''},
+    {siteId:'michmoret', name:'חוף מכמורת — אזור הכניסה', type:'חנייה', lat:32.407109, lng:34.8675898, notes:''}
   ];
   const zones = [
     {name:'בית העלמין קדימה', lat:32.2834271, lng:34.9253356, radius:120, notes:'בית עלמין — לא מחפשים.'},
@@ -66,7 +66,7 @@ async function seed3() {
   const pois = [
     {siteId:'hadera', name:'שולחנות פיקניק על שביל ישראל', type:'מקום ישיבה / פיקניק', lat:32.4194644, lng:34.8913641, notes:'אזור עצירה של מטיילים.'},
     {siteId:'hadera', name:'יער חדרה — צפון', type:'אזור מבטיח', lat:32.4320361, lng:34.8971175, notes:'שבילי הליכה ושטחים פתוחים.'},
-    {siteId:'ilanot-east', name:'חניון יער אילנות', type:'חניה', lat:32.2912368, lng:34.8967742, notes:'חניה נגישה ומגרש משחקים.'}
+    {siteId:'ilanot-east', name:'חניון יער אילנות', type:'חנייה', lat:32.2912368, lng:34.8967742, notes:'חנייה נגישה ומגרש משחקים.'}
   ];
   const zones = [
     {name:'שמורת בריכת יער (חדרה)', lat:32.410999, lng:34.898113, radius:350, notes:'שמורת טבע — אסור לחפש. הגבול משוער.'},
@@ -89,7 +89,7 @@ async function seed4() {
   const pois = [
     {siteId:'herz-north', name:'חוף הצופים', type:'אזור מבטיח', lat:32.1743888, lng:34.8005398, notes:'שקט יותר בימי חול בבוקר.'},
     {siteId:'herz-north', name:'חוף הרצליה', type:'אזור מבטיח', lat:32.1670727, lng:34.7973614, notes:'ליד המעלית והמצילה, ובקו המים אחרי סערה.'},
-    {siteId:'herz-south', name:'החוף הדרומי — חניה', type:'חניה', lat:32.1567948, lng:34.7949796, notes:'חניה חינם.'},
+    {siteId:'herz-south', name:'החוף הדרומי — חנייה', type:'חנייה', lat:32.1567948, lng:34.7949796, notes:'חנייה חינם.'},
     {siteId:'herz-south', name:'החוף הנפרד', type:'לבדוק שוב', lat:32.1521445, lng:34.7938316, notes:'ימים נפרדים לגברים ולנשים — לבדוק לפני שמגיעים.'},
     {siteId:'herz-park', name:'מתחם המנגלים', type:'מקום ישיבה / פיקניק', lat:32.1665741, lng:34.8216367, notes:'שולחנות ודשא. סורקים בפסים סביב השולחנות.'},
     {siteId:'herz-park', name:'מגרש המשחקים הגדול', type:'אזור מבטיח', lat:32.1697851, lng:34.8229929, notes:'רק כשאין ילדים בסביבה.'}
@@ -114,9 +114,9 @@ async function seed5() {
   ];
   const pois = [
     {siteId:'rosh-haayin', name:'מצפור אילן', type:'אזור מבטיח', lat:32.0988349, lng:34.9822174, notes:'נקודת תצפית ומקום עצירה.'},
-    {siteId:'rosh-haayin', name:'כניסה מרחוב ה׳ באייר', type:'חניה', lat:32.0969619, lng:34.9736176, notes:'שבילי הליכה ואזורי צל.'},
-    {siteId:'rosh-haayin', name:'חניון נחל רבה', type:'חניה', lat:32.1013547, lng:34.9694657, notes:''},
-    {siteId:'horshim', name:'יער חורשים — חניון', type:'חניה', lat:32.145008, lng:34.971757, notes:'שולחנות פיקניק ומקומות מדורה.'},
+    {siteId:'rosh-haayin', name:'כניסה מרחוב ה׳ באייר', type:'חנייה', lat:32.0969619, lng:34.9736176, notes:'שבילי הליכה ואזורי צל.'},
+    {siteId:'rosh-haayin', name:'חניון נחל רבה', type:'חנייה', lat:32.1013547, lng:34.9694657, notes:''},
+    {siteId:'horshim', name:'יער חורשים — חניון', type:'חנייה', lat:32.145008, lng:34.971757, notes:'שולחנות פיקניק ומקומות מדורה.'},
     {siteId:'ben-shemen', name:'יער בן שמן — מרכז', type:'מקום ישיבה / פיקניק', lat:31.9469992, lng:34.9507802, notes:'אזור פיקניק ומנגלים.'}
   ];
   const zones = [

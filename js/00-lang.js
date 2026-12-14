@@ -1,6 +1,6 @@
 // ILDetect · 00-lang
 /* ---------- version & local error log ---------- */
-const APP_VER = 'v22';
+const APP_VER = 'v23';
 const logErr = (msg, src) => { try {
   const clean = x => String(x || '').replace(/[^\s@]+@[^\s@]+\.[^\s@]+/g, '[email]').slice(0, 400);
   const a = JSON.parse(localStorage.getItem('errlog') || '[]');
@@ -64,5 +64,5 @@ const NOISE = 'אות שווא';
 const isJunk = f => f.cat === 'פסולת' || f.cat === NOISE;
 const JUNK = 'פסולת', OLD = 'אולי עתיק — לדווח';
 const METALS = ['לא ידוע','ברזל','נחושת / ברונזה','אלומיניום','כסף','זהב','סגסוגת'];
-const POI_TYPES = ['חניה','אזור מבטיח','לבדוק שוב','מקום ישיבה / פיקניק','סכנה / מכשול','אחר'];
+const POI_TYPES = ['חנייה','אזור מבטיח','לבדוק שוב','מקום ישיבה / פיקניק','סכנה / מכשול','אחר'];
 

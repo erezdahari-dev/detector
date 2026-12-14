@@ -51,7 +51,7 @@ function showFind(id) {
     ${f.size ? `<p class="muted">📏 קוטר משוער: ${esc(f.size)} מ״מ</p>` : ''}
     ${f.notes ? `<p>${esc(f.notes)}</p>` : ''}
     ${f.status || f.storage || f.value != null ? `<p class="muted">${esc([f.status, f.era && f.era !== 'לא ידוע' ? f.era : '', f.storage ? '📦 ' + f.storage : '', f.value != null ? '₪' + f.value : ''].filter(Boolean).join(' · '))}</p>` : ''}
-    <div class="row"><button class="acc" id="sh">שתף</button>${sb && me ? '<button id="shg">שתף לקבוצה</button>' : ''}<button id="go">במפה</button><button id="nv">🧭 נווט</button><button id="ed">ערוך</button>${f.cat === OLD ? '<button id="iaa">🏛 דיווח</button>' : ''}<button id="cl">סגור</button></div>
+    <div class="row"><button class="acc" id="sh">שתף</button>${sb && me ? '<button id="shg">שתף בקבוצה</button>' : ''}<button id="go">במפה</button><button id="nv">🧭 נווט</button><button id="ed">ערוך</button>${f.cat === OLD ? '<button id="iaa">🏛 דיווח</button>' : ''}<button id="cl">סגור</button></div>
     ${f.photo ? `<div class="row" style="margin-top:8px"><span class="muted" style="align-self:center">מה זה?</span><button id="lens">🔍 Google</button>${sb && me && access.allowed ? '<button id="askg">❓ שאל את הקבוצה</button>' : ''}${CFG.aiIdentify && sb && me && access.allowed ? '<button id="ai">🤖 זיהוי</button>' : ''}</div>` : ''}
     <details style="margin-top:10px"><summary class="muted" style="min-height:40px;display:flex;align-items:center">עוד פעולות</summary><div class="row" style="margin-top:6px">${f.cat !== OLD ? '<button id="iaa">🏛 דיווח לרשות העתיקות</button>' : ''}<button id="cln">🧽 מדריך ניקוי</button>${f.photo ? '<button id="msr">📏 מדידת קוטר</button>' : ''}<button class="dng" id="dl">מחק</button></div></details>`);
   Q('#cl').onclick = closeSheet;

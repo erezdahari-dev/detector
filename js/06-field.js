@@ -78,7 +78,7 @@ function startSession() {
   openSheet(`<h2>יציאה · ${esc(site?.name || 'שטח')}</h2>
     <label for="ssP">גלאי</label>${ps.length ? `<select id="ssP">${ps.map(p => `<option value="${esc(p.id)}"${p.id === D.meta.activeProfile ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}</select>` : '<p class="muted" style="margin:4px 0">בחרו את הגלאי שלכם (אפשר לדייק את ההגדרות אחר כך במסך "עוד"):</p>'}
     ${ps.length ? '' : `<select id="ssQ" aria-label="דגם הגלאי"><option value="">בחרו דגם…</option>${Object.entries(DETECTORS).map(([b, ms]) => `<optgroup label="${esc(b)}">${ms.map(m => `<option>${esc(b + ' ' + m)}</option>`).join('')}</optgroup>`).join('')}</select>`}
-    <div class="row" style="justify-content:space-between;margin:14px 0 6px"><h3 style="margin:0">ציוד</h3><button id="ssAll" style="min-height:36px">✔ סמן הכל</button></div>${gear().map((g, i) => `<label style="display:flex;gap:10px;align-items:center;color:var(--ink);margin:6px 0"><input type="checkbox" data-gc="${i}" style="width:24px;min-height:24px"${(D.meta.gearChecked || []).includes(g) ? ' checked' : ''}> ${esc(g)}</label>`).join('')}
+    <div class="row" style="justify-content:space-between;margin:14px 0 6px"><h3 style="margin:0">ציוד</h3><button id="ssAll" style="min-height:36px">✔ סמן הכול</button></div>${gear().map((g, i) => `<label style="display:flex;gap:10px;align-items:center;color:var(--ink);margin:6px 0"><input type="checkbox" data-gc="${i}" style="width:24px;min-height:24px"${(D.meta.gearChecked || []).includes(g) ? ' checked' : ''}> ${esc(g)}</label>`).join('')}
     ${permitWarn(site)}
     <h3 style="margin:14px 0 6px">בטיחות</h3>
     <label for="ssDue">אחזור עד</label><input id="ssDue" type="time" value="${dueDefault()}">
@@ -120,7 +120,7 @@ Q('#bCov').onclick = () => { covOn = !covOn; Q('#bCov').classList.toggle('on', c
 function vdiHint(v, pid) {
   if (v === '' || isNaN(v)) return '';
   const near = D.finds.filter(f => f.vdi != null && Math.abs(f.vdi - v) <= 2 && (!pid || !f.profileId || f.profileId === pid));
-  if (!near.length) return 'אין עדיין חפירות קודמות עם VDI כזה ביומן שלך.';
+  if (!near.length) return 'אין עדיין חפירות קודמות עם VDI כזה ביומן שלכם.';
   const by = {}; near.forEach(f => by[f.cat] = (by[f.cat] || 0) + 1);
   return 'לפי היומן שלך (±2): ' + Object.entries(by).sort((a, b) => b[1] - a[1]).map(([c, n]) => `${c} ×${n}`).join(' · ');
 }
@@ -132,11 +132,11 @@ function digSheet(at) {
   openSheet(`<div class="digHead"><h2>${ic('pickaxe')} חפירה ${pr ? `<span class="muted" style="font-size:14px">· ${esc(pr.name)}</span>` : ''}</h2><button id="dX" class="icb" aria-label="סגור">${ic('x')}</button></div>
     <div class="digBox"><output id="dVo" aria-live="polite" aria-label="VDI">—</output><span class="muted">VDI</span></div>
     <input id="dV" type="hidden" value="">
-    ${at ? '<p class="muted" style="margin:2px 0;font-size:13px">📍 בנקודה שנבחרה במפה</p>' : ''}${rep ? `<p style="margin:2px 0;font-size:13px;color:var(--accB)">↺ כבר חפרת כאן: ${rep.vdi != null ? 'VDI ' + esc(rep.vdi) + ' · ' : ''}${esc(rep.title || rep.cat)} · ${fmtDur(Date.now() - rep.ts)}</p>` : ''}
+    ${at ? '<p class="muted" style="margin:2px 0;font-size:13px">📍 בנקודה שנבחרה במפה</p>' : ''}${rep ? `<p style="margin:2px 0;font-size:13px;color:var(--accB)">↺ כבר חפרתם כאן: ${rep.vdi != null ? 'VDI ' + esc(rep.vdi) + ' · ' : ''}${esc(rep.title || rep.cat)} · ${fmtDur(Date.now() - rep.ts)}</p>` : ''}
     <p class="muted" id="dHint" style="min-height:20px;margin:2px 0 6px;font-size:13px"></p>
     <div class="pad" id="dPad" role="group" aria-label="מקלדת VDI">${['1','2','3','4','5','6','7','8','9','±','0','⌫'].map(k => `<button data-k="${k}" aria-label="${k === '⌫' ? 'מחק' : k === '±' ? 'פלוס מינוס' : k}">${k === '⌫' ? ic('delete') : k}</button>`).join('')}</div>
     <div class="digDep chips" id="dDep"><span>עומק ס״מ</span>${[5,10,15,20,30,40].map(d => `<button data-d="${d}">${d}</button>`).join('')}</div>
-    <div class="digTools"><button id="dVoice">🗣 אמור הכל</button><button id="dMic">${ic('mic')} הערה</button><button id="dTone">🔊 הקלט צליל</button></div>
+    <div class="digTools"><button id="dVoice">🗣 אמור הכול</button><button id="dMic">${ic('mic')} הערה</button><button id="dTone">🔊 הקלט צליל</button></div>
     <span class="muted" id="dNote" style="font-size:13px"></span>
     <div class="big3"><button id="dJ">🗑 פסולת</button><button id="dN">∅ שווא</button><button class="acc" id="dF">💰 ממצא</button></div>`);
   const vEl = Q('#dV'), setV = x => { vEl.value = x; Q('#dVo').textContent = x === '' || x === '-' ? (x || '—') : x; Q('#dHint').textContent = vdiHint(x === '' || x === '-' ? '' : +x, pr?.id); };
@@ -149,7 +149,7 @@ function digSheet(at) {
   Q('#dX').onclick = closeSheet;
   let tone = null;
   Q('#dVoice').onclick = () => voiceLog(v => { if (v.vdi == null && vEl.value !== '' && vEl.value !== '-') v.vdi = +vEl.value; if (v.depth == null && depth != null) v.depth = depth; saveVoice(v, tone); });
-  Q('#dTone').onclick = async () => { const b = Q('#dTone'); b.disabled = true; b.textContent = '🔴 מקליט… קרבו לרמקול'; try { tone = await recordTone(4); b.textContent = '✔ הצליל הוקלט'; } catch (e) { toast(e.name === 'NotAllowedError' ? 'צריך לאשר גישה למיקרופון' : e.message); b.textContent = '🔊 הקלט צליל'; } b.disabled = false; };
+  Q('#dTone').onclick = async () => { const b = Q('#dTone'); b.disabled = true; b.textContent = '🔴 מקליט… קרבו את הטלפון לרמקול'; try { tone = await recordTone(4); b.textContent = '✔ הצליל הוקלט'; } catch (e) { toast(e.name === 'NotAllowedError' ? 'צריך לאשר גישה למיקרופון' : e.message); b.textContent = '🔊 הקלט צליל'; } b.disabled = false; };
   const quick = async cat => {
     const c = map.getCenter(), ll = here || {lat:c.lat, lng:c.lng};
     const o = {id:uid(), ts:Date.now(), siteId:D.meta.site, lat:ll.lat, lng:ll.lng, title:'', cat, metal:'לא ידוע', notes:note, vdi:vEl.value === '' || vEl.value === '-' ? null : +vEl.value, depth, profileId:pr?.id || null, profileName:pr?.name || ''};
@@ -261,7 +261,7 @@ async function renderHome() {
   if (site) loadConds(site).then(async c => { if (Q('#hCond') && D.meta.site === site.id) Q('#hCond').innerHTML = condsHtml(c); if (Q('#hSum') && D.meta.site === site.id) Q('#hSum').innerHTML = sumHtml(c, site); try { await loadScores(); if (Q('#hSum') && D.meta.site === site.id) Q('#hSum').innerHTML = sumHtml(c, site); } catch {} }).catch(e => { console.warn('conditions', e); if (Q('#hCond')) Q('#hCond').innerHTML = '<div class="tip">אין חיבור — מזג האוויר לא נטען.</div>'; if (Q('#hSum')) Q('#hSum').innerHTML = `<span>אין חיבור · 🌅 ${hhmm(SUN(site.lat, site.lng).sunset)}</span>`; });
   fillScores();
   const gf = activeGroup && feedCache[activeGroup];
-  if (gf && gf.items.length && Q('#hGroup')) { const top = gf.items[0], d = top.data || {}; Q('#hGroup').innerHTML = `<div class="card" role="button" id="hGrp"><b>👥 חדש בקבוצה</b><div>${esc(d.by || '')}: ${esc(d.title || d.cat)}${d.site ? ' · ' + esc(d.site) : ''}</div><div class="muted">${gf.items.length} ממצאים משותפים · לחצו לקבוצה</div></div>`; Q('#hGrp').onclick = () => show('group'); }
+  if (gf && gf.items.length && Q('#hGroup')) { const top = gf.items[0], d = top.data || {}; Q('#hGroup').innerHTML = `<div class="card" role="button" id="hGrp"><b>👥 חדש בקבוצה</b><div>${esc(d.by || '')}: ${esc(d.title || d.cat)}${d.site ? ' · ' + esc(d.site) : ''}</div><div class="muted">${gf.items.length} ממצאים משותפים · לחצו למעבר לקבוצה</div></div>`; Q('#hGrp').onclick = () => show('group'); }
 }
 
 /* coin & item catalog (general reference) */
@@ -321,7 +321,7 @@ async function iaaReport(f) {
   await ensureLib('proj').catch(() => {});
   const s = D.sites.find(x => x.id === f.siteId); let itm = '';
   try { const c = toItm(f.lat, f.lng); itm = `רשת ישראל החדשה: ${Math.round(c.x)}, ${Math.round(c.y)}`; } catch {}
-  const text = `דיווח על ממצא אפשרי של עתיקה\nתאריך ושעה: ${new Date(f.ts).toLocaleString(LOC)}\nמיקום (WGS84): ${f.lat.toFixed(6)}, ${f.lng.toFixed(6)}\n${itm}\nקישור למפה: https://maps.google.com/?q=${f.lat.toFixed(6)},${f.lng.toFixed(6)}\nאזור: ${s?.name || '—'}\nתיאור: ${f.title || f.cat}${f.notes ? ' — ' + f.notes : ''}\nעומק משוער: ${f.depth != null ? f.depth + ' ס״מ' : '—'}\nהממצא: הושאר במקום / נאסף (למחוק את המיותר)\nשם ומספר טלפון למגע: `;
+  const text = `דיווח על ממצא אפשרי של עתיקה\nתאריך ושעה: ${new Date(f.ts).toLocaleString(LOC)}\nמיקום (WGS84): ${f.lat.toFixed(6)}, ${f.lng.toFixed(6)}\n${itm}\nקישור למפה: https://maps.google.com/?q=${f.lat.toFixed(6)},${f.lng.toFixed(6)}\nאזור: ${s?.name || '—'}\nתיאור: ${f.title || f.cat}${f.notes ? ' — ' + f.notes : ''}\nעומק משוער: ${f.depth != null ? f.depth + ' ס״מ' : '—'}\nהממצא: הושאר במקום / נאסף (למחוק את המיותר)\nשם ומספר טלפון ליצירת קשר: `;
   openSheet(`<h2>🏛 דיווח לרשות העתיקות</h2><p>הדיווח מוכן עם המיקום המדויק והתמונה. שלחו אותו לרשות העתיקות בערוץ הרשמי שמופיע באתר שלהם.</p><textarea id="iaT" rows="10">${esc(text)}</textarea><div class="row" style="margin-top:8px"><button class="pri" id="iaS">שתף עם תמונה</button><button id="iaC">העתק</button><a href="https://www.antiquities.org.il" target="_blank" rel="noopener"><button>אתר רשות העתיקות</button></a></div><p class="muted">מצאתם פריט שנראה עתיק? משאירים אותו במקום ומצלמים.</p><button id="iaX" style="width:100%">סגור</button>`);
   Q('#iaX').onclick = closeSheet; Q('#iaC').onclick = () => copy(Q('#iaT').value);
   Q('#iaS').onclick = async () => { const t = Q('#iaT').value, files = f.photo ? [new File([f.photo], 'find.jpg', {type:'image/jpeg'})] : undefined; if (files && await shareData({text:t, files})) return; if (await shareData({text:t})) return; copy(t); };
@@ -364,7 +364,7 @@ async function loadFeed(gid, force) {
 }
 const CHALLENGES = [
   {id:'km', i:'🥾', t:'מרתון הסריקה', d:'הכי הרבה ק״מ סריקה החודש (מסלולים משותפים)', unit:'ק״מ'},
-  {id:'coins', i:'🪙', t:'ציד מטבעות', d:'הכי הרבה מטבעות ששותפו לקבוצה החודש', unit:'מטבעות'},
+  {id:'coins', i:'🪙', t:'ציד מטבעות', d:'הכי הרבה מטבעות ששותפו בקבוצה החודש', unit:'מטבעות'},
   {id:'sites', i:'🧭', t:'חוקרי שטח', d:'ממצאים משותפים בהכי הרבה אתרים שונים', unit:'אתרים'},
   {id:'early', i:'🌅', t:'ציפורי בוקר', d:'הכי הרבה יציאות שהתחילו לפני 8:00 בבוקר', unit:'יציאות'}];
 async function challengeHtml(g, F, nameOf, month) {
@@ -411,13 +411,13 @@ async function renderGroup(fetchNow) {
   const card = i => { const d = i.data || {}, help = d.help && !d.solved, u = i.photo_path && F.signed[i.photo_path], lk = likes(i.id), mine = lk.some(r => r.user_id === me.id), cms = F.cm.filter(c => c.shared_id === i.id);
     return `<div class="card">${u ? `<img src="${esc(u)}" alt="" style="width:100%;max-height:260px;object-fit:cover;border-radius:10px">` : ''}${help ? '<div class="chip old" style="margin-top:8px">❓ עזרה בזיהוי</div>' : d.solved ? `<div class="chip" style="margin-top:8px">✅ זוהה${d.solvedBy ? ' ע״י ' + esc(d.solvedBy) : ''}</div>` : ''}<h3 style="margin-top:8px">${esc(d.title || d.cat)}</h3><div class="muted">${esc(d.by || nameOf(i.owner))}${d.site ? ' · ' + esc(d.site) : ''} · ${fmtDate(new Date(i.created_at).getTime())}${d.vdi != null ? ' · VDI ' + esc(d.vdi) : ''}</div>
       <div class="row" style="margin-top:8px"><button class="like${mine ? ' on' : ''}" data-lk="${esc(i.id)}">${mine ? '❤️' : '🤍'} ${lk.length}</button><button class="like" data-cm="${esc(i.id)}">💬 ${cms.length}</button>${i.owner === me.id ? `<button class="like" data-rm="${esc(i.id)}">הסר</button>` : ''}</div>
-      <div data-cbox="${esc(i.id)}" hidden>${cms.map(c => `<div style="margin-top:6px"><b>${esc(c.display_name || nameOf(c.user_id))}:</b> ${esc(c.body)}${c.user_id === me.id ? ` <button class="like" data-cd="${esc(c.id)}" style="min-height:28px">✕</button>` : ''}${help && i.owner === me.id && c.user_id !== me.id ? ` <button class="like" data-acc="${esc(i.id)}" data-ans="${esc(c.id)}" style="min-height:28px">✔ זה הזיהוי</button>` : ''}</div>`).join('')}<div class="row" style="margin-top:6px"><input data-ci="${esc(i.id)}" maxlength="300" placeholder="${help ? 'מה לדעתך זה?' : 'תגובה…'}" style="flex:1"><button data-cs="${esc(i.id)}">שלח</button></div></div></div>`; };
+      <div data-cbox="${esc(i.id)}" hidden>${cms.map(c => `<div style="margin-top:6px"><b>${esc(c.display_name || nameOf(c.user_id))}:</b> ${esc(c.body)}${c.user_id === me.id ? ` <button class="like" data-cd="${esc(c.id)}" style="min-height:28px">✕</button>` : ''}${help && i.owner === me.id && c.user_id !== me.id ? ` <button class="like" data-acc="${esc(i.id)}" data-ans="${esc(c.id)}" style="min-height:28px">✔ זה הזיהוי</button>` : ''}</div>`).join('')}<div class="row" style="margin-top:6px"><input data-ci="${esc(i.id)}" maxlength="300" placeholder="${help ? 'מה לדעתכם זה?' : 'תגובה…'}" style="flex:1"><button data-cs="${esc(i.id)}">שלח</button></div></div></div>`; };
   const chal = await challengeHtml(g, F, nameOf, month);
   if (activeGroup !== g.id || !Q('#grFeed')) return;
   Q('#grFeed').innerHTML = `${chal}${fom ? `<div class="card" style="border-color:var(--acc)"><b>🏆 ממצא החודש</b> <span class="muted">(הכי הרבה לבבות)</span><div>${esc(fom.data?.title || fom.data?.cat)} — ${esc(fom.data?.by || nameOf(fom.owner))} · ❤️ ${likes(fom.id).length}</div></div>` : ''}
     ${boardHtml ? `<div class="card"><b>📊 טבלת החודש</b> <span class="muted">(ממצאים משותפים)</span>${boardHtml}</div>` : ''}
     <div class="row" style="justify-content:space-between"><b>${F.mem.length} חברים</b><div class="row">${F.items.some(i => i.data?.help && !i.data?.solved) ? `<button id="grHelp" class="${helpOnly ? 'acc' : ''}" style="min-height:34px">❓ מחכים לזיהוי (${F.items.filter(i => i.data?.help && !i.data?.solved).length})</button>` : ''}<button id="grRef" style="min-height:34px">↻ רענן</button></div></div>
-    ${F.items.filter(i => !helpOnly || (i.data?.help && !i.data?.solved)).map(card).join('') || '<div class="card muted">עוד אין ממצאים משותפים. בכל ממצא יש כפתור "שתף לקבוצה".</div>'}`;
+    ${F.items.filter(i => !helpOnly || (i.data?.help && !i.data?.solved)).map(card).join('') || '<div class="card muted">עוד אין ממצאים משותפים. בכל ממצא יש כפתור "שתף בקבוצה".</div>'}`;
   Q('#grRef').onclick = () => renderGroup(true);
   if (Q('#grHelp')) Q('#grHelp').onclick = () => { helpOnly = !helpOnly; renderGroup(); };
   const v2 = Q('#grFeed');
@@ -430,19 +430,19 @@ async function renderGroup(fetchNow) {
     const data = {...it.data, help:false, solved:true, title:cm.body.slice(0, 80), solvedBy:cm.display_name || nameOf(cm.user_id)};
     const {error} = await sb.from('shared').update({data}).eq('id', it.id); if (error) return toast(error.message);
     const loc = D.finds.find(x => x.id === it.data?.findId); if (loc) { const o = {...loc, title:cm.body.slice(0, 80), notes:[loc.notes, `זוהה ע״י ${data.solvedBy} בקבוצה`].filter(Boolean).join('\n')}; await put('finds', o); D.finds = D.finds.filter(x => x.id !== o.id).concat(o); renderAll(); }
-    toast('✅ סומן כמזוהה ועודכן בממצא שלך'); renderGroup(true);
+    toast('✅ סומן כמזוהה ועודכן בממצא שלכם'); renderGroup(true);
   });
   v2.querySelectorAll('[data-rm]').forEach(b => b.onclick = async () => { if (!(await ask('להסיר את הממצא מהקבוצה?', 'הסר'))) return; const it = F.items.find(x => x.id === b.dataset.rm); await sb.from('shared').delete().eq('id', b.dataset.rm); if (it?.photo_path) { try { await sb.storage.from('photos').remove([it.photo_path]); } catch {} } renderGroup(true); });
 }
 function bindGroupManage(v, g) {
   const q = s => v.querySelector(s);
   q('#ngOk').onclick = async () => { const name = q('#ngName').value.trim(); if (!name) return toast('צריך שם לקבוצה'); const {data, error} = await sb.from('groups').insert({name}).select().single(); if (error) return toast(error.message); await loadGroups(); activeGroup = data.id; await setMeta('activeGroup', data.id); renderGroup(true); toast('הקבוצה נוצרה'); };
-  q('#jgOk').onclick = async () => { const code = q('#jgCode').value.trim(); if (!code) return toast('צריך קוד'); const {data, error} = await sb.rpc('join_group', {code}); if (error) return toast(error.message.includes('invalid') ? 'הקוד לא נמצא' : error.message); await loadGroups(); activeGroup = data.id; await setMeta('activeGroup', data.id); renderGroup(true); toast('הצטרפת לקבוצה'); };
+  q('#jgOk').onclick = async () => { const code = q('#jgCode').value.trim(); if (!code) return toast('צריך קוד'); const {data, error} = await sb.rpc('join_group', {code}); if (error) return toast(error.message.includes('invalid') ? 'הקוד לא נמצא' : error.message); await loadGroups(); activeGroup = data.id; await setMeta('activeGroup', data.id); renderGroup(true); toast('הצטרפתם לקבוצה'); };
   if (!g) return;
   if (q('#gInv')) q('#gInv').onclick = () => shareInvite(g); if (false) copy(`הצטרפו לקבוצת "${g.name}" ב־ILDetect 🔎\nhttps://erezdahari-dev.github.io/detector/\nמתחברים במסך "עוד", ואז בלשונית "קבוצה" → הצטרפות עם קוד: ${g.join_code}`);
   q('#gShP').onclick = async () => { const rows = [...D.sites.map(o => ({kind:'site', o})), ...D.pois.map(o => ({kind:'poi', o})), ...D.zones.map(o => ({kind:'zone', o}))].map(({kind, o}) => ({group_id:g.id, kind, data:{...plain(o), by:myName()}})); const {error} = await sb.from('shared').insert(rows); toast(error ? 'השיתוף נכשל: ' + error.message : `שותפו ${rows.length} פריטים`); };
   q('#gImp').onclick = () => importPlaces(g.id);
-  q('#gLeave').onclick = async () => { const own = g.owner === me.id; if (!(await ask(own ? 'למחוק את הקבוצה וכל מה ששותף בה?' : 'לעזוב את הקבוצה?', own ? 'מחק' : 'עזוב'))) return; const {error} = own ? await sb.from('groups').delete().eq('id', g.id) : await sb.from('group_members').delete().eq('group_id', g.id).eq('user_id', me.id); if (error) return toast(error.message); await loadGroups(); activeGroup = null; renderGroup(true); };
+  q('#gLeave').onclick = async () => { const own = g.owner === me.id; if (!(await ask(own ? 'למחוק את הקבוצה ואת כל מה ששותף בה?' : 'לעזוב את הקבוצה?', own ? 'מחק' : 'עזוב'))) return; const {error} = own ? await sb.from('groups').delete().eq('id', g.id) : await sb.from('group_members').delete().eq('group_id', g.id).eq('user_id', me.id); if (error) return toast(error.message); await loadGroups(); activeGroup = null; renderGroup(true); };
 }
 
 

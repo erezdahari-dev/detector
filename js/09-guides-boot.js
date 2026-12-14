@@ -59,8 +59,8 @@ function renderAll() { Object.keys(RENDER).forEach(k => dirty.add(k)); const v =
   show('home');
   const qs = new URLSearchParams(location.search), jc = qs.get('join');
   if (jc && /^[\w-]{4,40}$/.test(jc)) { try { localStorage.setItem('pendingJoin', jc); } catch {} history.replaceState(null, '', location.pathname);
-    if (!me) { moreOpen.add('acc'); show('more'); setTimeout(() => toast('👥 הוזמנת לקבוצה! מתחברים כאן, ואחרי אישור המנהל תצורפו אוטומטית.', 7000), 400); }
-    else if (!access.allowed) { moreOpen.add('acc'); show('more'); setTimeout(() => toast('👥 הוזמנת לקבוצה! שלחו בקשת גישה, ואחרי האישור תצורפו אוטומטית.', 7000), 400); }
+    if (!me) { moreOpen.add('acc'); show('more'); setTimeout(() => toast('👥 הוזמנתם לקבוצה! מתחברים כאן, ואחרי אישור המנהל תצורפו אוטומטית.', 7000), 400); }
+    else if (!access.allowed) { moreOpen.add('acc'); show('more'); setTimeout(() => toast('👥 הוזמנתם לקבוצה! שלחו בקשת גישה, ואחרי האישור תצורפו אוטומטית.', 7000), 400); }
     else tryPendingJoin(); }
   const act = qs.get('a');
   if (act) { history.replaceState(null, '', location.pathname);

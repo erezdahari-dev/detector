@@ -140,7 +140,7 @@ function errLog() { try { return JSON.parse(localStorage.getItem('errlog') || '[
 function bugReport() {
   const errs = errLog();
   openSheet(`<div class="digHead"><h2>🐞 דיווח על תקלה</h2><button class="icb" id="bgX" aria-label="סגור">${ic('x')}</button></div>
-    <p class="muted" style="margin:4px 0">מה קרה? מה ניסית לעשות, ובאיזה מסך?</p>
+    <p class="muted" style="margin:4px 0">מה קרה? מה ניסיתם לעשות, ובאיזה מסך?</p>
     <textarea id="bgT" rows="4" maxlength="800"></textarea>
     <label style="display:flex;gap:10px;align-items:center;color:var(--ink);margin:8px 0"><input type="checkbox" id="bgD" checked style="width:24px;min-height:24px;flex:none"> לצרף פרטים טכניים: גרסה, דפדפן ו־${errs.length} שגיאות אחרונות</label>
     <p class="muted" style="margin:0 0 8px">הפרטים לא כוללים מיקומים, ממצאים או תמונות. כתובות מייל מוסתרות. ההודעה נשלחת רק כשאתם לוחצים "שלח".</p>

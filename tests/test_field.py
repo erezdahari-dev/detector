@@ -19,7 +19,7 @@ async def main():
     ok('ביטול חפירה אחרונה', n1==1 and n2==0, (n1,n2))
     # repeat hint
     await pg.click('#bDig'); await pg.click('[data-k="5"]'); await pg.click('#dN'); await pg.wait_for_timeout(300)
-    await pg.click('#bDig'); await pg.wait_for_timeout(200); h=await pg.inner_text('#sheetBody'); ok('התראת "כבר חפרת כאן"', 'כבר חפרת כאן' in h); await pg.click('#dX')
+    await pg.click('#bDig'); await pg.wait_for_timeout(200); h=await pg.inner_text('#sheetBody'); ok('התראת "כבר חפרת כאן"', 'כבר חפרתם כאן' in h); await pg.click('#dX')
     # long press dig
     await pg.click('#map', button='right', position={'x':120,'y':300}); await pg.wait_for_timeout(300)
     ok('חפירה בלחיצה ארוכה על המפה', 'בנקודה שנבחרה במפה' in await pg.inner_text('#sheetBody')); await pg.click('[data-k="7"]'); await pg.click('#dJ'); await pg.wait_for_timeout(300)

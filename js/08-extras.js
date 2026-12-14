@@ -15,7 +15,7 @@ const SUN = (() => { const rad = Math.PI / 180, J1970 = 2440588, J2000 = 2451545
     return {sunrise:fromJ(Jnoon - (Jset - Jnoon)), sunset:fromJ(Jset)}; }; })();
 const hhmm = d => d.toLocaleTimeString(LOC, {hour:'2-digit', minute:'2-digit'});
 function carFor(site) {
-  if (site) { const p = D.pois.filter(x => x.type === 'חניה' && !x.poly).map(x => ({x, d:hav([x.lat, x.lng], [site.lat, site.lng])})).sort((a, b) => a.d - b.d)[0]; if (p && p.d < 3000) return [p.x.lat, p.x.lng]; }
+  if (site) { const p = D.pois.filter(x => x.type === 'חנייה' && !x.poly).map(x => ({x, d:hav([x.lat, x.lng], [site.lat, site.lng])})).sort((a, b) => a.d - b.d)[0]; if (p && p.d < 3000) return [p.x.lat, p.x.lng]; }
   return pos ? [pos.lat, pos.lng] : null;
 }
 const walkMin = m => Math.round(m * 1.4 / 75); // ~4.5 קמ״ש, פי 1.4 על קו אווירי
@@ -89,7 +89,7 @@ function condInsights(siteId) {
 }
 function insightsHtml(siteId) {
   const I = condInsights(siteId);
-  if (I.n < 3) return `<h3 style="margin:10px 0 4px">🌦 תנאים והצלחה</h3><p class="muted">אחרי 3 יציאות לפחות (יש ${I.n}) יופיע כאן באילו תנאים אתה מוצא הכי הרבה. האפליקציה שומרת את מזג האוויר והקרקע בכל יציאה.</p>`;
+  if (I.n < 3) return `<h3 style="margin:10px 0 4px">🌦 תנאים והצלחה</h3><p class="muted">אחרי 3 יציאות לפחות (יש ${I.n}) יופיע כאן באילו תנאים אתם מוצאים הכי הרבה. האפליקציה שומרת את מזג האוויר והקרקע בכל יציאה.</p>`;
   if (!I.rows.length) return `<h3 style="margin:10px 0 4px">🌦 תנאים והצלחה</h3><p class="muted">עוד אין מספיק יציאות בתנאים שונים כדי להשוות.</p>`;
   return `<h3 style="margin:10px 0 4px">🌦 תנאים והצלחה</h3>${I.head ? `<p>🏆 <b>${esc(I.head.best)}</b>: פי ${I.head.x.toFixed(1)} ממצאים לשעה לעומת <b>${esc(I.head.worst)}</b></p>` : ''}${I.rows.map(r => `<div class="muted" style="margin-top:6px">${esc(r.g)}</div>${r.ks.map(k => `<div class="row" style="justify-content:space-between"><span>${esc(k.k)}</span><span class="muted">${k.r.toFixed(1)} ממצאים לשעה · ${k.n} יציאות</span></div>`).join('')}`).join('')}`;
 }
@@ -211,7 +211,7 @@ function bindExport() {
 /* nature-keeper counter */
 const JUNK_G = 20;
 function junkHtml() { const n = D.finds.filter(f => f.cat === JUNK).length, kg = n * JUNK_G / 1000;
-  return `<div class="card" style="border-color:#27ae60"><b>♻ ניקית את הטבע</b><div class="big" style="margin-top:4px">${n} פריטים</div><div class="muted">≈ ${kg < 1 ? Math.round(kg * 1000) + ' גרם' : kg.toFixed(1) + ' ק״ג'} של ברזל, פחיות ופסולת מתכת (הערכה של כ־${JUNK_G} גרם לפריט)</div>${n < 100 ? `<div class="bar"><span style="inset-inline-start:0;width:${n}%;background:#27ae60"></span></div><div class="muted">עוד ${100 - n} לגביע "שומר טבע"</div>` : ''}</div>`; }
+  return `<div class="card" style="border-color:#27ae60"><b>♻ ניקיתם את הטבע</b><div class="big" style="margin-top:4px">${n} פריטים</div><div class="muted">≈ ${kg < 1 ? Math.round(kg * 1000) + ' גרם' : kg.toFixed(1) + ' ק״ג'} של ברזל, פחיות ופסולת מתכת (הערכה של כ־${JUNK_G} גרם לפריט)</div>${n < 100 ? `<div class="bar"><span style="inset-inline-start:0;width:${n}%;background:#27ae60"></span></div><div class="muted">עוד ${100 - n} לגביע "שומר טבע"</div>` : ''}</div>`; }
 
 /* group outings & lost items */
 const lostLayer = L.layerGroup().addTo(map);
@@ -276,9 +276,9 @@ function eventForm(g) {
     <label for="evT">כותרת</label><input id="evT" maxlength="80" value="יוצאים לחפש">
     <label for="evW">מתי</label><input id="evW" type="datetime-local" value="${local(d0)}">
     <label for="evS">לאן</label><select id="evS">${siteOptions(false)}</select>
-    <label for="evM">נקודת מפגש</label><input id="evM" maxlength="120" placeholder="למשל: החניה בכניסה ליער">
+    <label for="evM">נקודת מפגש</label><input id="evM" maxlength="120" placeholder="למשל: החנייה בכניסה ליער">
     <label for="evN">הערות</label><textarea id="evN" rows="2" maxlength="400" placeholder="ציוד, שתייה, מה מחפשים"></textarea>
-    <div class="row" style="margin-top:12px"><button class="pri" id="evOk">פרסם לקבוצה</button><button id="evX">ביטול</button></div>`);
+    <div class="row" style="margin-top:12px"><button class="pri" id="evOk">פרסם בקבוצה</button><button id="evX">ביטול</button></div>`);
   if (D.meta.site) Q('#evS').value = D.meta.site;
   Q('#evX').onclick = closeSheet;
   Q('#evOk').onclick = async () => {
@@ -310,7 +310,7 @@ function lostForm(g) {
     const ll = where === 'me' && pos ? [pos.lat, pos.lng] : [c.lat, c.lng];
     const data = {what, when:Q('#lsD').value.trim(), lat:ll[0], lng:ll[1], radius, contact:Q('#lsC').value.trim(), notes:Q('#lsN').value.trim(), by:myName(), found:false};
     Q('#lsOk').disabled = true; const {error} = await sb.from('shared').insert({group_id:g.id, kind:'lost', data}); if (error) { Q('#lsOk').disabled = false; return toast(error.message); }
-    closeSheet(); toast('🔎 פורסם לקבוצה'); await loadExtras(g.id, true); renderExtras(g);
+    closeSheet(); toast('🔎 פורסם בקבוצה'); await loadExtras(g.id, true); renderExtras(g);
   };
 }
 
