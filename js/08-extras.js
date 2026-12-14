@@ -44,7 +44,7 @@ const validXyz = u => /^https:\/\/[^\s"'<>]+$/.test(u) && u.includes('{z}') && u
 function histSetup() {
   openSheet(`<h2>📜 מפה היסטורית</h2>
     <p>שכבה של מפה ישנה מעל המפה הרגילה, עם פס שקיפות. ככה רואים איפה היו מחנות, דרכים, בארות וכפרים שכבר נעלמו.</p>
-    <p class="muted">מפות שנות ה־40 כבר מובנות באפליקציה. כאן אפשר להוסיף מפה ישנה נוספת: מדביקים כתובת שמכילה {z}, {x} ו־{y}. רוב המשתמשים לא צריכים את זה.</p>
+    <p class="muted">מפות שנות ה־40 כבר מובנות באפליקציה. כאן אפשר להוסיף מפה ישנה נוספת: הדביקו כתובת שמכילה {z}, {x} ו־{y}. רוב המשתמשים לא צריכים את זה.</p>
     <label for="hsN">שם</label><input id="hsN" value="${esc(D.meta.histName || 'מפות 1940')}">
     <label for="hsU">כתובת אריחים</label><input id="hsU" dir="ltr" placeholder="https://…/{z}/{x}/{y}.png" value="${esc(D.meta.histUrl || '')}">
     <div class="row" style="margin-top:12px"><button class="pri" id="hsOk">שמור והצג</button>${D.meta.histUrl ? '<button id="hsDel">הסר</button>' : ''}<button id="hsX">ביטול</button></div>`);
@@ -232,7 +232,7 @@ function drawLost(X) {
     L.circle([d.lat, d.lng], {radius:d.radius || 30, color:'#8e44ad', weight:2, fillOpacity:.12}).bindPopup(`<b>🔎 אבד: ${esc(d.what)}</b><br>${esc(d.by || '')} · ${esc(d.when || '')}<br>${esc(d.notes || '')}`).addTo(lostLayer); }
 }
 const evWhen = d => isNaN(new Date(d.when)) ? 'מועד לא ידוע' : new Date(d.when).toLocaleString(LOC, {weekday:'long', day:'numeric', month:'numeric', hour:'2-digit', minute:'2-digit'});
-function evText(d) { return `🔎 יציאה לגלאי: ${d.title}\n📅 ${evWhen(d)}\n📍 ${d.site || ''}${d.meet ? '\n🤝 מפגש: ' + d.meet : ''}${d.notes ? '\n' + d.notes : ''}\n\nניווט בווייז: ${waze(d.lat, d.lng)}\nמאשרים הגעה באפליקציה, בלשונית "קבוצה" ב־ILDetect`; }
+function evText(d) { return `🔎 יציאה לגלאי: ${d.title}\n📅 ${evWhen(d)}\n📍 ${d.site || ''}${d.meet ? '\n🤝 מפגש: ' + d.meet : ''}${d.notes ? '\n' + d.notes : ''}\n\nניווט בווייז: ${waze(d.lat, d.lng)}\nאשרו הגעה באפליקציה, בלשונית "קבוצה" ב־ILDetect`; }
 async function renderExtras(g) {
   const box = Q('#grExtra'); if (!box) return; let X;
   try { X = await loadExtras(g.id); } catch (e) { box.innerHTML = `<div class="card muted">יציאות ואבדות לא נטענו: ${esc(e.message || e)}</div>`; return; }
@@ -292,11 +292,11 @@ function eventForm(g) {
 }
 function lostForm(g) {
   const c = map.getCenter(), here = pos && pos.acc < 80;
-  openSheet(`<h2>🔎 אבד לי משהו</h2><p class="muted">מפרסמים לחברי הקבוצה, ומי שבאזור יכול לצאת לחפש עם גלאי.</p>
+  openSheet(`<h2>🔎 אבד לי משהו</h2><p class="muted">המודעה תפורסם לחברי הקבוצה, ומי שנמצא באזור יוכל לצאת לחפש עם גלאי.</p>
     <label for="lsW">מה אבד</label><input id="lsW" maxlength="80" placeholder="למשל: טבעת נישואין זהב">
     <label for="lsD">מתי</label><input id="lsD" maxlength="40" placeholder="למשל: אתמול בצהריים">
     <label>איפה</label><div class="chips" id="lsWhere">${here ? '<button data-w="me" class="on">המיקום שלי</button>' : ''}<button data-w="map"${here ? '' : ' class="on"'}>מרכז המפה</button></div>
-    <p class="muted">למיקום מדויק: פותחים את המפה, ממרכזים על המקום ואז חוזרים לכאן.</p>
+    <p class="muted">למיקום מדויק: פתחו את המפה, מרכזו אותה על המקום וחזרו לכאן.</p>
     <label for="lsR">רדיוס חיפוש (מ׳)</label><div class="chips" id="lsR">${[10, 30, 100, 300].map(r => `<button data-r="${r}"${r === 30 ? ' class="on"' : ''}>${r}</button>`).join('')}</div>
     <label for="lsC">טלפון ליצירת קשר (לא חובה)</label><input id="lsC" type="tel" maxlength="30"><p class="muted">⚠ המספר יוצג לכל חברי הקבוצה.</p>
     <label for="lsN">פרטים</label><textarea id="lsN" rows="2" maxlength="400" placeholder="חוף, חול רטוב, ליד המציל…"></textarea>
@@ -326,7 +326,7 @@ async function shareTrackCov(t) {
 const fcov = L.layerGroup(); let fcovOn = false, fcovData = null, fcovAt = 0;
 async function loadFcov() {
   if (!sb || !me || !access.allowed) { toast('צריך להתחבר ולהיות בקבוצה (מסך "עוד")'); return null; }
-  const gid = activeGroup || D.meta.activeGroup || myGroups[0]?.id; if (!gid) { toast('עוד אין קבוצה. יוצרים או מצטרפים במסך "קבוצה".'); return null; }
+  const gid = activeGroup || D.meta.activeGroup || myGroups[0]?.id; if (!gid) { toast('עוד אין לכם קבוצה. צרו קבוצה או הצטרפו לקבוצה במסך "קבוצה".'); return null; }
   if (fcovData && Date.now() - fcovAt < 120000) return fcovData;
   const since = new Date(Date.now() - 90 * 86400000).toISOString();
   const {data, error} = await sb.from('shared').select('owner,created_at,data').eq('group_id', gid).eq('kind', 'track').gte('created_at', since).limit(300);

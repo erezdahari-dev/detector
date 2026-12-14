@@ -106,7 +106,7 @@ async function emailSignIn() {
   const {error} = await sb.auth.signInWithOtp({email, options:{emailRedirectTo:location.origin + location.pathname}});
   b.disabled = false;
   if (error) return toast('השליחה נכשלה: ' + error.message, 4000);
-  openSheet(`<h2>בדקו את המייל 📬</h2><p>שלחנו קישור כניסה אל <b>${esc(email)}</b>. פותחים אותו <b>באותו טלפון ובאותו דפדפן</b>.</p><p class="muted">לא הגיע? בודקים בתיקיית הספאם.</p><button id="mX">הבנתי</button>`);
+  openSheet(`<h2>בדקו את המייל 📬</h2><p>שלחנו קישור כניסה אל <b>${esc(email)}</b>. פתחו אותו <b>באותו טלפון ובאותו דפדפן</b>.</p><p class="muted">לא הגיע? בדקו בתיקיית הספאם.</p><button id="mX">הבנתי</button>`);
   Q('#mX').onclick = closeSheet;
 }
 async function signOut() { if (!(await ask('להתנתק? הנתונים יישארו בטלפון.', 'התנתק', 'pri'))) return; await sb.auth.signOut(); me = null; myGroups = []; renderMore(); }
@@ -279,7 +279,7 @@ async function deleteAccount() {
       closeSheet(); toast('החשבון נמחק.', 4000); setTimeout(() => location.reload(), 1200);
     } catch (e) {
       const m = String(e.message || e);
-      toast(m.includes('last_admin') ? 'אין מנהל נוסף. קודם מוסיפים מנהל, ואחר כך אפשר למחוק את החשבון.' : 'המחיקה נכשלה: ' + m, 6000);
+      toast(m.includes('last_admin') ? 'אין מנהל נוסף. הוסיפו מנהל, ואחר כך תוכלו למחוק את החשבון.' : 'המחיקה נכשלה: ' + m, 6000);
       Q('#dlGo').disabled = false; Q('#dlGo').textContent = 'מחק לצמיתות';
     }
   };

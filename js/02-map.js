@@ -12,7 +12,7 @@ const junkLayer = L.layerGroup(), cvs = L.canvas({padding:.3});
 const showJunkLayer = () => { const on = map.getZoom() >= 17; if (on && !map.hasLayer(junkLayer)) junkLayer.addTo(map); else if (!on && map.hasLayer(junkLayer)) junkLayer.remove(); };
 map.on('zoomend', () => showJunkLayer());
 const dot = (color, size = 16, txt = '') => L.divIcon({className:'', iconSize:[size, size], iconAnchor:[size / 2, size / 2], html:`<div style="width:${size}px;height:${size}px;border-radius:50%;background:${color};border:2px solid #fff;box-shadow:0 1px 4px #0006;display:grid;place-items:center;font-size:${size * .55}px;color:#fff">${txt}</div>`});
-const POI_ICON = {'חנייה':'P','חניה':'P','אזור מבטיח':'★','לבדוק שוב':'?','מקום ישיבה / פיקניק':'☘','סכנה / מכשול':'!','אחר':'•'};
+const POI_ICON = {'חנייה':'P','חנייה':'P','אזור מבטיח':'★','לבדוק שוב':'?','מקום ישיבה / פיקניק':'☘','סכנה / מכשול':'!','אחר':'•'};
 
 function drawMap() {
   layers.pois.clearLayers(); layers.finds.clearLayers(); layers.zones.clearLayers();

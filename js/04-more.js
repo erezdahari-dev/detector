@@ -85,7 +85,7 @@ function renderMore() {
     ${D.sites.map(s => `<div class="card"><h3>${esc(s.name)}</h3><p class="muted">${esc(s.notes || '')}</p><div class="row">
       <button data-a="go" data-id="${esc(s.id)}">פתח במפה</button><a href="${waze(s.lat, s.lng)}" target="_blank" rel="noopener"><button class="acc">ניווט בווייז</button></a><button data-a="del" data-id="${esc(s.id)}">מחק</button></div></div>`).join('')}
     <h2 class="sec">שיתוף עם חברים</h2>
-    <div class="card"><p style="margin-top:0">שלחו לחברים קובץ, והם מייבאים אותו לאפליקציה שלהם.</p><div class="row">
+    <div class="card"><p style="margin-top:0">שלחו לחברים קובץ, והם יוכלו לייבא אותו לאפליקציה שלהם.</p><div class="row">
       <button class="acc" id="xSites">שתף אתרים ונקודות</button><button id="xAll">גיבוי מלא (כולל ממצאים)</button><button id="xImp">ייבוא קובץ</button></div></div>
     <h2 class="sec">אזורים אסורים</h2>
     <div class="card">${D.zones.map(z => `<div class="row" style="justify-content:space-between;margin-bottom:6px"><span>⛔ ${esc(z.name)} · ${z.radius} מ׳</span><button data-a="dz" data-id="${esc(z.id)}">מחק</button></div>`).join('') || '<span class="muted">אין</span>'}
@@ -95,7 +95,7 @@ function renderMore() {
       <li>אסור להשתמש בגלאי מתכות באתר עתיקות בלי רישיון מרשות העתיקות.</li>
       <li>לא מחפשים בשמורות טבע, בגנים לאומיים ובבתי עלמין.</li>
       <li>בשדות ובשטחים חקלאיים מחפשים רק באישור החקלאי או בעל הקרקע.</li>
-      <li>פריט שנראה עתיק משאירים במקום, מצלמים ומדווחים.</li>
+      <li>פריט שנראה עתיק — השאירו אותו במקום, צלמו אותו ודווחו עליו.</li>
       <li>כל בור ממלאים בחזרה, ואת הפסולת לוקחים איתכם.</li></ul></div>
     <p class="muted">הנתונים נשמרים רק בטלפון הזה. כדאי לשמור גיבוי מלא מדי פעם.</p>`;
   const v = Q('#v-more'); groupMore(v);
@@ -143,7 +143,7 @@ function bugReport() {
     <p class="muted" style="margin:4px 0">מה קרה? מה ניסיתם לעשות, ובאיזה מסך?</p>
     <textarea id="bgT" rows="4" maxlength="800"></textarea>
     <label style="display:flex;gap:10px;align-items:center;color:var(--ink);margin:8px 0"><input type="checkbox" id="bgD" checked style="width:24px;min-height:24px;flex:none"> לצרף פרטים טכניים: גרסה, דפדפן ו־${errs.length} שגיאות אחרונות</label>
-    <p class="muted" style="margin:0 0 8px">הפרטים לא כוללים מיקומים, ממצאים או תמונות. כתובות מייל מוסתרות. ההודעה נשלחת רק כשאתם לוחצים "שלח".</p>
+    <p class="muted" style="margin:0 0 8px">הפרטים לא כוללים מיקומים, ממצאים או תמונות. כתובות מייל מוסתרות. ההודעה תישלח רק כשתלחצו על "שלח".</p>
     <div class="row"><button class="pri" id="bgS">✉ שלח במייל</button><button id="bgC">📋 העתק</button>${errs.length ? '<button id="bgClr">נקה שגיאות</button>' : ''}</div>`);
   const text = () => {
     let t = `ILDetect ${APP_VER}\n${Q('#bgT').value.trim()}`;

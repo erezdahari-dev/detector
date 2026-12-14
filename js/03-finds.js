@@ -20,7 +20,7 @@ function findForm(existing, pre) {
       <div class="grid2"><div><label for="fEra">תקופה</label><select id="fEra">${ERAS.map(s => `<option${s === (f.era || 'לא ידוע') ? ' selected' : ''}>${esc(s)}</option>`).join('')}</select></div><div><label for="fVal">שווי משוער (₪)</label><input id="fVal" type="number" inputmode="numeric" value="${esc(f.value ?? '')}"></div></div>
       <label for="fSto">איפה שמור</label><input id="fSto" value="${esc(f.storage || '')}" placeholder="למשל: קופסה 2, מגירה עליונה">
     </details>
-    <p class="muted" id="fOld" hidden>⚠ פריט שעשוי להיות עתיק משאירים במקום, מצלמים ומדווחים לרשות העתיקות.</p>
+    <p class="muted" id="fOld" hidden>⚠ אם הפריט עשוי להיות עתיק, השאירו אותו במקום, צלמו אותו ודווחו לרשות העתיקות.</p>
     <div class="row" style="margin-top:12px"><button class="pri" id="fOk">שמור</button><button id="fX">ביטול</button></div>`);
   const updOld = () => Q('#fOld').hidden = Q('#fC').value !== OLD; Q('#fC').onchange = updOld; updOld();
   Q('#fCat').onclick = () => coinCatalog(c => { Q('#fT').value = c.name + (c.years ? ' (' + c.years + ')' : ''); Q('#fC').value = c.cat || 'מטבע'; const er = eraOf(c.p); if (er) Q('#fEra').value = er; const m = METALS.find(x => c.metal && c.metal.includes(x.split(' ')[0])); if (m) Q('#fM').value = m; });
@@ -75,7 +75,7 @@ function renderFinds() {
   const all = [...D.finds].sort((a, b) => b.ts - a.ts), junkN = all.filter(isJunk).length;
   const list = showJunk ? all : all.filter(f => !isJunk(f)), page = list.slice(0, findsShown);
   const v = Q('#v-finds');
-  v.innerHTML = logTabs('finds') + `<div class="row" style="justify-content:space-between"><h2 class="sec">הממצאים שלי (${list.length})</h2>${junkN ? `<button id="tJunk" style="min-height:36px">${showJunk ? 'הסתר' : 'הצג'} פסולת (${junkN})</button>` : ''}</div>` + (list.length ? '' : '<div class="card muted">עדיין אין ממצאים. במפה לוחצים על "חפירה" כשמוצאים משהו.</div>') +
+  v.innerHTML = logTabs('finds') + `<div class="row" style="justify-content:space-between"><h2 class="sec">הממצאים שלי (${list.length})</h2>${junkN ? `<button id="tJunk" style="min-height:36px">${showJunk ? 'הסתר' : 'הצג'} פסולת (${junkN})</button>` : ''}</div>` + (list.length ? '' : '<div class="card muted">עדיין אין ממצאים. במפה לחצו על "חפירה" כשאתם מוצאים משהו.</div>') +
     `<div class="gal">${page.map(f => `<button class="gcard find${isJunk(f) ? ' junk' : ''}" data-id="${esc(f.id)}">
       ${f.photo ? `<img src="${photoUrl(f)}" alt="" loading="lazy" decoding="async">` : `<div class="gph" aria-hidden="true">${CAT_IC[f.cat] || '🪙'}</div>`}
       <div class="gt"><h3>${esc(f.title || f.cat)}</h3>
@@ -129,7 +129,7 @@ function zoneForm(lat, lng) {
 function renderTracks() {
   const list = [...D.tracks].sort((a, b) => b.start - a.start);
   const v = Q('#v-tracks');
-  v.innerHTML = logTabs('tracks') + `<h2 class="sec">מסלולים (${list.length})</h2>` + (list.length ? '' : '<div class="card muted">עדיין אין מסלולים. במפה לוחצים על "▶ התחל מעקב" ביציאה לשטח.</div>') +
+  v.innerHTML = logTabs('tracks') + `<h2 class="sec">מסלולים (${list.length})</h2>` + (list.length ? '' : '<div class="card muted">עדיין אין מסלולים. במפה לחצו על "▶ התחל מעקב" כשאתם יוצאים לשטח.</div>') +
     list.map(t => { const s = D.sites.find(x => x.id === t.siteId); const n = D.finds.filter(f => f.ts >= t.start && f.ts <= t.end && !isJunk(f)).length;
       return `<div class="card"><h3>${esc(s ? s.name : 'מסלול')} · ${fmtDate(t.start)}</h3>
       <p class="muted">👣 ${fmtKm(t.distance)} · ⏱ ${fmtDur(t.end - t.start)} · 💰 ${n} ממצאים</p>

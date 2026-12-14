@@ -16,7 +16,7 @@ const rawDel = (s, id) => tx(s, 'readwrite', st => st.delete(id));
 const del = async (s, id, fromServer) => { const r = await rawDel(s, id); if (SYNCED.includes(s) && !fromServer) queueSync(s, id); return r; };
 const all = s => tx(s, 'readonly', st => st.getAll());
 const D = {sites:[], pois:[], finds:[], tracks:[], zones:[], permits:[], meta:{}};
-async function loadAll() { for (const s of SYNCED) D[s] = await all(s); D.pois.forEach(p => { if (p.type === 'חניה') p.type = 'חנייה'; }); const m = await all('meta'); D.meta = Object.fromEntries(m.map(x => [x.id, x.v])); }
+async function loadAll() { for (const s of SYNCED) D[s] = await all(s); D.pois.forEach(p => { if (p.type === 'חנייה') p.type = 'חנייה'; }); const m = await all('meta'); D.meta = Object.fromEntries(m.map(x => [x.id, x.v])); }
 const setMeta = (id, v) => { D.meta[id] = v; return put('meta', {id, v}); };
 
 async function seed() {

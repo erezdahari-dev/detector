@@ -59,13 +59,13 @@ function renderAll() { Object.keys(RENDER).forEach(k => dirty.add(k)); const v =
   show('home');
   const qs = new URLSearchParams(location.search), jc = qs.get('join');
   if (jc && /^[\w-]{4,40}$/.test(jc)) { try { localStorage.setItem('pendingJoin', jc); } catch {} history.replaceState(null, '', location.pathname);
-    if (!me) { moreOpen.add('acc'); show('more'); setTimeout(() => toast('👥 הוזמנתם לקבוצה! מתחברים כאן, ואחרי אישור המנהל תצורפו אוטומטית.', 7000), 400); }
+    if (!me) { moreOpen.add('acc'); show('more'); setTimeout(() => toast('👥 הוזמנתם לקבוצה! התחברו כאן. אחרי שהמנהל יאשר אתכם, תצורפו לקבוצה אוטומטית.', 7000), 400); }
     else if (!access.allowed) { moreOpen.add('acc'); show('more'); setTimeout(() => toast('👥 הוזמנתם לקבוצה! שלחו בקשת גישה, ואחרי האישור תצורפו אוטומטית.', 7000), 400); }
     else tryPendingJoin(); }
   const act = qs.get('a');
   if (act) { history.replaceState(null, '', location.pathname);
     if (act === 'dig') { show('map'); setTimeout(() => digSheet(), 300); }
-    if (act === 'start') { if (D.meta.lastSite && D.sites.some(x => x.id === D.meta.lastSite)) { await setSite(D.meta.lastSite); setTimeout(() => startSession(), 300); } else toast('קודם בוחרים מיקום'); }
+    if (act === 'start') { if (D.meta.lastSite && D.sites.some(x => x.id === D.meta.lastSite)) { await setSite(D.meta.lastSite); setTimeout(() => startSession(), 300); } else toast('קודם בחרו מיקום'); }
     if (act === 'guides') setTimeout(() => guidesSheet(), 300);
   }
   try { if (!act && !localStorage.getItem('toured') && !D.finds.length) setTimeout(() => { if (!Q('#sheet').classList.contains('on')) tour(0); }, 900); } catch {}
