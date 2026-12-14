@@ -4,7 +4,7 @@ exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),"common.py")).
 # A stand-in for the Android app's native layer (Capacitor), so the app code can be tested in a browser.
 CAP="""window.__cap={calls:[],pts:[],steps:-1,ls:{}};
 window.Capacitor={isNativePlatform:()=>true, registerPlugin:n=>({
-  start:async o=>{__cap.calls.push(['start',o.title]); return {location:true, steps:true}},
+  start:async o=>{__cap.calls.push(['start',o.title,o.interval]); return {location:true, steps:true}},
   stop:async()=>{__cap.calls.push(['stop'])},
   drain:async()=>{const p=__cap.pts; __cap.pts=[]; return {points:p, steps:__cap.steps, running:true}},
   open:async o=>{__cap.calls.push(['open',o.url])}, close:async()=>{__cap.calls.push(['close'])},
@@ -19,6 +19,7 @@ async def main():
     ok('האפליקציה מזהה שהיא רצה כאפליקציית אנדרואיד', await pg.evaluate("IS_NATIVE===true"))
     await pg.evaluate("startTrack()"); await pg.wait_for_timeout(600)
     ok('התחלת מעקב מפעילה הקלטה ברקע', await pg.evaluate("__cap.calls.some(x=>x[0]==='start')"))
+    ok('מצב רגיל: נקודה כל 2 שניות', await pg.evaluate("__cap.calls.find(x=>x[0]==='start')[2]")==2000)
     ok('ההודעה אומרת שאפשר לכבות את המסך', 'לכבות את המסך' in await pg.inner_text('#toast'))
     n0=await pg.evaluate("rec.points.length")
     now=await pg.evaluate("Date.now()")

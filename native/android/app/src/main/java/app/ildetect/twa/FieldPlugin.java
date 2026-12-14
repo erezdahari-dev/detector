@@ -63,6 +63,8 @@ public class FieldPlugin extends Plugin {
             i.putExtra("title", call.getString("title", "ILDetect"));
             i.putExtra("text", call.getString("text", ""));
             i.putExtra("steps", steps);
+            i.putExtra("interval", (long) call.getInt("interval", 2000));
+            i.putExtra("minDist", call.getFloat("minDist", 0f));
             ContextCompat.startForegroundService(getContext(), i);
         }
         call.resolve(r);

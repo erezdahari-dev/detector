@@ -58,7 +58,7 @@ public class TrackService extends Service implements LocationListener, SensorEve
         else startForeground(1, n);
         lm = (LocationManager) getSystemService(LOCATION_SERVICE);
         try {
-            if (lm != null) lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 2000, 0, this, Looper.getMainLooper());
+            if (lm != null) lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, intent != null ? Math.max(1000L, intent.getLongExtra("interval", 2000L)) : 2000L, intent != null ? intent.getFloatExtra("minDist", 0f) : 0f, this, Looper.getMainLooper());
         } catch (SecurityException | IllegalArgumentException e) { stopSelf(); }
         if (intent == null || intent.getBooleanExtra("steps", false)) {
             sm = (SensorManager) getSystemService(SENSOR_SERVICE);

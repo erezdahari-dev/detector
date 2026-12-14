@@ -2,17 +2,54 @@
 /* ========== v3 ========== */
 /* satellite + offline */
 Q('#bSat').onclick = () => { setBase(!baseIsSat); setMeta('sat', baseIsSat); };
-function offlineHtml() { return `<h2 class="sec">מפות לשטח בלי קליטה</h2><div class="card"><p style="margin-top:0">האפליקציה שומרת כל אריח מפה שראיתם (רגיל ותצלום אוויר). לפני יציאה לאזור בלי קליטה: פתחו את האתר במפה בבית, עברו על האזור בכמה רמות זום, וכך הוא יהיה זמין בשטח.</p><p class="muted">הורדה אוטומטית של אזור שלם אסורה לפי תנאי השימוש של OpenStreetMap, לכן ההכנה ידנית.</p><div class="row"><span id="tileCount" class="muted">…</span><button id="prepOff">הכן את האתר הנוכחי</button><button id="clrTiles">נקה מטמון</button></div></div>`; }
+function offlineHtml() { return `<h2 class="sec">מפות לשטח בלי קליטה</h2><div class="card">
+  <p style="margin-top:0">כל אזור שראיתם במפה נשמר בטלפון ונפתח גם בלי קליטה. לפני יציאה לאזור בלי קליטה, הכינו אותו מהבית:</p>
+  <ol style="margin:0 0 8px;padding-inline-start:20px"><li>פתחו את המפה על אזור החיפוש, בזום של רחוב או קרוב יותר.</li><li>בחרו מפה רגילה או תצלום אוויר (אפשר להכין את שתיהן).</li><li>לחצו "הכן את האזור שעל המסך" והשאירו את המסך פתוח כדקה.</li></ol>
+  <div class="row"><button class="pri" id="prepOff">🗺️ הכן את האזור שעל המסך</button><button id="clrTiles">נקה מפות שמורות</button></div>
+  <p id="tileCount" class="muted" style="margin:6px 0 0">…</p><div id="offAreas"></div>
+  <p class="muted" style="margin:6px 0 0">המפות הן של OpenStreetMap ו-Esri. התנאים שלהם לא מאפשרים הורדה אוטומטית של אזורים גדולים, ולכן ההכנה עוברת על האזור כמו שהייתם גוללים בו בעצמכם, ומוגבלת לאזור של כמה קילומטרים.</p></div>`; }
+const offAreas = () => D.meta.offAreas || [];
+let prepRunning = false;
 async function bindOffline() {
   const tc = document.querySelector('#v-more #tileCount'); if (!tc) return;
-  try { const c = await caches.open('tiles-v1'); tc.textContent = `${(await c.keys()).length} אריחים שמורים`; } catch { tc.textContent = 'מטמון לא זמין'; }
-  document.querySelector('#v-more #clrTiles').onclick = async () => { try { await caches.delete('tiles-v1'); } catch {} bindOffline(); toast('המטמון נוקה'); };
-  document.querySelector('#v-more #prepOff').onclick = async () => {
-    const s = D.sites.find(x => x.id === D.meta.site); if (!s) return;
-    show('map'); toast('עוברים על האזור… השאירו את המסך פתוח', 4000);
-    for (const z of [15, 16, 17, 18]) for (const [dy, dx] of [[0,0],[1,0],[-1,0],[0,1],[0,-1]]) { const k = 0.004 * 2 ** (16 - z); map.setView([s.lat + dy * k, s.lng + dx * k], z, {animate:false}); await new Promise(r => setTimeout(r, 900)); }
-    map.setView([s.lat, s.lng], 16); toast('האזור נשמר במטמון');
-  };
+  try {
+    const c = await caches.open(TILE_CACHE), n = (await c.keys()).length;
+    const est = await navigator.storage?.estimate?.().catch(() => null);
+    tc.innerHTML = `<span>${n} אריחי מפה שמורים</span>` + (est?.usage ? ` · <span>כ-${Math.round(est.usage / 1048576)} MB בטלפון</span>` : '');
+  } catch { tc.textContent = 'שמירת מפות לא זמינה בדפדפן הזה'; }
+  const box = document.querySelector('#v-more #offAreas');
+  box.innerHTML = offAreas().length ? `<p style="margin:8px 0 4px"><b>אזורים שהוכנו</b></p>` + offAreas().slice().reverse().map((a, i) => `<div class="row" style="align-items:center"><span>${a.sat ? '🛰️' : '🗺️'} ${esc(a.name || 'אזור')} · ${new Date(a.ts).toLocaleDateString()}</span><button data-offshow="${offAreas().length - 1 - i}">הצג</button></div>`).join('') : '';
+  box.querySelectorAll('[data-offshow]').forEach(b => b.onclick = () => { const a = offAreas()[+b.dataset.offshow]; show('map'); setBase(!!a.sat); map.fitBounds(a.b); });
+  document.querySelector('#v-more #clrTiles').onclick = async () => { if (!confirm(T('למחוק את כל המפות השמורות? בלי קליטה המפה תופיע ריקה.'))) return; try { await caches.delete(TILE_CACHE); } catch {} await setMeta('offAreas', []); bindOffline(); toast('המפות השמורות נמחקו'); };
+  document.querySelector('#v-more #prepOff').onclick = () => prepArea();
+}
+/* Goes over the area on screen at the next two zoom levels, view by view, like a person scrolling it. */
+async function prepArea() {
+  if (prepRunning) { prepRunning = false; return; }
+  show('map'); await new Promise(r => setTimeout(r, 300));
+  const z0 = Math.round(map.getZoom());
+  if (z0 < 14) return toast('קרבו את המפה לאזור החיפוש (זום של רחוב), ואז נסו שוב', 5000);
+  if (!navigator.onLine) return toast('צריך חיבור לאינטרנט כדי להכין מפה', 4000);
+  try { await navigator.storage?.persist?.(); } catch {}
+  const b = map.getBounds(), c0 = map.getCenter(), zs = [z0, z0 + 1, z0 + 2].filter(z => z <= 18);
+  const views = [];
+  for (const z of zs) { const k = 2 ** (z - z0); for (let j = 0; j < k; j++) for (let i = 0; i < k; i++) views.push([z, b.getSouth() + (j + .5) * (b.getNorth() - b.getSouth()) / k, b.getWest() + (i + .5) * (b.getEast() - b.getWest()) / k]); }
+  prepRunning = true; follow = false; Q('#bLoc')?.classList.remove('on');
+  const layer = baseIsSat ? baseSat : baseOsm;
+  for (let n = 0; n < views.length && prepRunning; n++) {
+    const [z, la, ln] = views[n];
+    toast(`מכין מפה לשטח… ${n + 1}/${views.length}`, 3000);
+    const loaded = new Promise(r => { layer.once('load', r); setTimeout(r, 4000); });
+    map.setView([la, ln], z, {animate:false});
+    await loaded;
+  }
+  const done = prepRunning; prepRunning = false;
+  map.setView(c0, z0, {animate:false});
+  if (!done) return toast('ההכנה נעצרה');
+  const site = D.sites.find(s => s.id === D.meta.site);
+  const area = {b:[[b.getSouth(), b.getWest()], [b.getNorth(), b.getEast()]], z:zs, sat:baseIsSat, ts:Date.now(), name:site && map.getBounds().pad(.5).contains([site.lat, site.lng]) ? site.name : ''};
+  await setMeta('offAreas', offAreas().concat([area]).slice(-20));
+  toast(`האזור מוכן לשטח (${views.length} תצוגות, ${baseIsSat ? 'תצלום אוויר' : 'מפה רגילה'})`, 5000);
 }
 
 /* geometry helpers (local metres) */

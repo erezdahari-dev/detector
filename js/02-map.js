@@ -1,8 +1,35 @@
 // ILDetect · 02-map
 /* ---------- map ---------- */
 const map = L.map('map', {zoomControl:false, attributionControl:true}).setView([32.2879, 34.9275], 16);
-const baseOsm = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:20, maxNativeZoom:19, attribution:'© OpenStreetMap'});
-const baseSat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {maxZoom:20, maxNativeZoom:19, attribution:'© Esri, Maxar'});
+/* Map tiles are kept on the phone (Cache Storage) so places you have seen open without reception.
+   Works the same on the website and in the Android app (where there is no service worker). */
+const TILE_CACHE = 'tiles-v1', TILE_MAX = 6000;
+let tilePuts = 0;
+async function tileBlob(url, refresh) {
+  const c = await caches.open(TILE_CACHE);
+  const hit = refresh ? null : await c.match(url);
+  if (hit) return hit.blob();
+  const r = await fetch(url, {mode:'cors', credentials:'omit'});
+  if (!r.ok) throw new Error('tile ' + r.status);
+  await c.put(url, r.clone());
+  if (++tilePuts % 100 === 0) tileTrim();
+  return r.blob();
+}
+async function tileTrim() {
+  try { const c = await caches.open(TILE_CACHE), ks = await c.keys(); if (ks.length > TILE_MAX) for (const k of ks.slice(0, ks.length - TILE_MAX + 300)) await c.delete(k); } catch {}
+}
+const CachedTiles = L.TileLayer.extend({
+  createTile(coords, done) {
+    const img = document.createElement('img'), url = this.getTileUrl(coords);
+    img.alt = ''; img.setAttribute('role', 'presentation');
+    const plain = () => { img.onload = () => done(null, img); img.onerror = e => done(e, img); img.src = url; };
+    if (!('caches' in window)) { plain(); return img; }
+    tileBlob(url).then(b => { const u = URL.createObjectURL(b); img.onload = () => { URL.revokeObjectURL(u); done(null, img); }; img.onerror = e => { URL.revokeObjectURL(u); done(e, img); }; img.src = u; }).catch(plain);
+    return img;
+  }
+});
+const baseOsm = new CachedTiles('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:20, maxNativeZoom:19, attribution:'© OpenStreetMap'});
+const baseSat = new CachedTiles('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {maxZoom:20, maxNativeZoom:19, attribution:'© Esri, Maxar'});
 let baseIsSat = false;
 function setBase(sat) { baseIsSat = sat; (sat ? baseOsm : baseSat).remove(); (sat ? baseSat : baseOsm).addTo(map); const b = document.getElementById('bSat'); if (b) b.classList.toggle('on', sat); }
 baseOsm.addTo(map);
@@ -125,7 +152,7 @@ async function startTrack() {
   recLine = L.polyline([], {color:'#d9822b', weight:5}).addTo(layers.track);
   Q('#bTrack').innerHTML = '<svg class="ic" aria-hidden="true"><use href="#i-square"/></svg>עצור מעקב'; Q('#bTrack').className = 'dng';
   Q('#hud').classList.add('on'); follow = true; Q('#bLoc').classList.add('on');
-  recTimer = setInterval(updHud, 1000); updHud();
+  recTimer = setInterval(updHud, saverOn() ? 10000 : 1000); updHud(); setTimeout(batWatch, 1500);
   try { wakeLock = await navigator.wakeLock?.request('screen'); } catch {}
   if (pos) addTrackPoint();
   toast(IS_NATIVE ? 'המעקב התחיל. אפשר לכבות את המסך, המסלול ממשיך להירשם.' : 'המעקב התחיל. השאירו את המסך דלוק לדיוק מרבי.');
@@ -137,7 +164,19 @@ function addTrackPoint() {
   rec.points.push([pos.lat, pos.lng, pos.ts]); recLine.addLatLng(p); drawCoverage(); pushLive();
 }
 Q('#hud').onclick = () => { if (rec?.car) navTo({name:'🚗 הרכב', lat:rec.car[0], lng:rec.car[1]}); };
-function updHud() { if (!rec) return; Q('#hud').classList.toggle('car', !!rec.car); Q('#hud').setAttribute('role', 'button'); Q('#hud').setAttribute('aria-label', 'נווט לרכב'); const fs = D.finds.filter(f => f.ts >= rec.start), n = fs.filter(f => !isJunk(f)).length; Q('#hud').textContent = `⏱ ${fmtDur(Date.now() - rec.start)} · 👣 ${fmtKm(rec.distance)}${rec.steps > 0 ? ` · 🚶 ${rec.steps.toLocaleString()}` : ''} · ⛏ ${fs.length} · 💰 ${n}` + hudArea() + sunHud(); if (Q('#v-home').classList.contains('on')) renderHome(); }
+const saverOn = () => D.meta.power === 'saver';
+/* Battery: shown in the bar while recording, with one warning at 20%. */
+let batt = null, battWarned = false;
+async function batWatch() {
+  battWarned = false;
+  try { if (!batt && navigator.getBattery) { batt = await navigator.getBattery(); batt.addEventListener('levelchange', batCheck); } } catch {}
+  batCheck(); updHud();
+}
+function batCheck() {
+  if (!rec || !batt || batt.charging) return;
+  if (batt.level <= 0.2 && !battWarned) { battWarned = true; notify('due', 'סוללה חלשה', saverOn() ? 'נשארו ' + Math.round(batt.level * 100) + '% סוללה. כדאי לתכנן את החזרה.' : 'נשארו ' + Math.round(batt.level * 100) + '% סוללה. אפשר לעבור למצב חיסכון במסך עוד ← תצוגה בשטח.', [300, 150, 300]); toast(saverOn() ? 'סוללה חלשה. כדאי לתכנן את החזרה.' : 'סוללה חלשה. אפשר לעבור למצב חיסכון במסך עוד ← תצוגה בשטח.', 6000); }
+}
+function updHud() { if (!rec) return; Q('#hud').classList.toggle('car', !!rec.car); Q('#hud').setAttribute('role', 'button'); Q('#hud').setAttribute('aria-label', 'נווט לרכב'); const fs = D.finds.filter(f => f.ts >= rec.start), n = fs.filter(f => !isJunk(f)).length; Q('#hud').textContent = `⏱ ${fmtDur(Date.now() - rec.start)} · 👣 ${fmtKm(rec.distance)}${rec.steps > 0 ? ` · 🚶 ${rec.steps.toLocaleString()}` : ''}${batt && !batt.charging ? ` · 🔋${Math.round(batt.level * 100)}%` : ''} · ⛏ ${fs.length} · 💰 ${n}` + hudArea() + sunHud(); if (Q('#v-home').classList.contains('on')) renderHome(); }
 async function stopTrack() {
   clearInterval(recTimer); rec.end = Date.now();
   try { await wakeLock?.release(); } catch {} wakeLock = null;

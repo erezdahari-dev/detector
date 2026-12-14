@@ -25,7 +25,7 @@
     await webStart();
     lastTs = 0;
     try {
-      const r = await Field.start({title:T('ILDetect מקליט מסלול'), text:T('המסלול נשמר גם כשהמסך כבוי')});
+      const r = await Field.start({title:T('ILDetect מקליט מסלול'), text:T('המסלול נשמר גם כשהמסך כבוי'), interval:saverOn() ? 8000 : 2000, minDist:saverOn() ? 5 : 0});
       if (!r.location) toast('בלי הרשאת מיקום המסלול לא יירשם ברקע', 4000);
       if (r.steps && rec) rec.steps = 0;
     } catch (e) { logErr('native start: ' + (e?.message || e)); }
