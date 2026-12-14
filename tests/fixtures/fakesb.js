@@ -46,7 +46,7 @@
   window.supabase = {createClient:() => ({
     auth:{getSession:async () => ({data:{session:{user:ME}}}), onAuthStateChange() {}, signOut:async () => ({})},
     from:builder,
-    rpc:async (n, args) => { (window.__rpc = window.__rpc || []).push([n, args || null]); if (window.__rpcErr && window.__rpcErr[n]) return {data:null, error:{message:window.__rpcErr[n]}}; return {data:n === 'is_allowed' ? (window.__allowed !== false) : n === 'is_admin' ? false : null, error:null}; },
+    rpc:async (n, args) => { (window.__rpc = window.__rpc || []).push([n, args || null]); if (window.__rpcErr && window.__rpcErr[n]) return {data:null, error:{message:window.__rpcErr[n]}}; if (window.__rpcVal && n in window.__rpcVal) return {data:window.__rpcVal[n], error:null}; return {data:n === 'is_allowed' ? (window.__allowed !== false) : n === 'is_admin' ? false : null, error:null}; },
     storage:{from:() => ({upload:async () => ({error:null}), createSignedUrls:async () => ({data:[]}), list:async () => ({data:(window.__files || []).map(n => ({name:n}))}), remove:async (ps) => { (window.__removed = window.__removed || []).push(...ps); window.__files = []; return {error:null}; }})},
     functions:{invoke:async () => ({data:null, error:{message:'x'}})},
   })};

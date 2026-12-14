@@ -66,7 +66,7 @@ function consentScreen(review) {
         ${row('🎤', 'מיקרופון', 'רק כשתלחצו על רישום קולי או על "הקלט צליל". ההקלטות נשמרות בטלפון בלבד.')}
         ${row('📷', 'מצלמה ותמונות', 'רק כשתצרפו תמונה לממצא או לאישור בעלים.')}
         ${row('📳', 'רטט', 'להתראות בשטח, למשל כשנכנסים לאזור אסור או כשמתקרבת השקיעה. לא נדרש אישור.')}
-        ${row('🔔', 'התראות', 'אתם בוחרים אילו התראות לקבל ואיך, במסך "עוד" ← "התראות". התראות בטלפון כשהאפליקציה ברקע יופעלו רק אם תבקשו, ואז הדפדפן יבקש הרשאה.')}
+        ${row('🔔', 'התראות', 'אתם בוחרים אילו התראות לקבל ואיך, במסך "עוד" ← "התראות". התראות בטלפון והתראות דחיפה יופעלו רק אם תבקשו, ואז הדפדפן יבקש הרשאה.')}
       </ul>
       <p class="muted">אפשר לסרב לכל הרשאה. האפליקציה תמשיך לעבוד, בלי היכולת שדורשת אותה. אפשר לשנות הרשאות בכל זמן בהגדרות הדפדפן.</p>
       <h3>פרטיות</h3>
@@ -106,12 +106,13 @@ async function consentGate() { if (!consentOk()) await consentScreen(false); }
   await consentGate();
   startGps();
   initSb().catch(e => console.warn('supabase', e));
-  setTimeout(() => pollGroupNews(), 8000);
+  setTimeout(() => { pollGroupNews(); pushSync(); }, 8000);
   const qs = new URLSearchParams(location.search), jc = qs.get('join');
   if (jc && /^[\w-]{4,40}$/.test(jc)) { try { localStorage.setItem('pendingJoin', jc); } catch {} history.replaceState(null, '', location.pathname);
     if (!me) { moreOpen.add('acc'); show('more'); setTimeout(() => toast('👥 הוזמנתם לקבוצה! התחברו כאן. אחרי שהמנהל יאשר אתכם, תצורפו לקבוצה אוטומטית.', 7000), 400); }
     else if (!access.allowed) { moreOpen.add('acc'); show('more'); setTimeout(() => toast('👥 הוזמנתם לקבוצה! שלחו בקשת גישה, ואחרי האישור תצורפו אוטומטית.', 7000), 400); }
     else tryPendingJoin(); }
+  const vw = qs.get('v'); if (vw && ['group', 'map', 'finds', 'more'].includes(vw)) { history.replaceState(null, '', location.pathname); show(vw); }
   const act = qs.get('a');
   if (act) { history.replaceState(null, '', location.pathname);
     if (act === 'dig') { show('map'); setTimeout(() => digSheet(), 300); }

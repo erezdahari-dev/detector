@@ -109,7 +109,7 @@ async function emailSignIn() {
   openSheet(`<h2>בדקו את המייל 📬</h2><p>שלחנו קישור כניסה אל <b>${esc(email)}</b>. פתחו אותו <b>באותו טלפון ובאותו דפדפן</b>.</p><p class="muted">לא הגיע? בדקו בתיקיית הספאם.</p><button id="mX">הבנתי</button>`);
   Q('#mX').onclick = closeSheet;
 }
-async function signOut() { if (!(await ask('להתנתק? הנתונים יישארו בטלפון.', 'התנתק', 'pri'))) return; await sb.auth.signOut(); me = null; myGroups = []; renderMore(); }
+async function signOut() { if (!(await ask('להתנתק? הנתונים יישארו בטלפון.', 'התנתק', 'pri'))) return; if (D.meta.pushOn) await pushDisable(); await sb.auth.signOut(); me = null; myGroups = []; renderMore(); }
 const myName = () => me?.user_metadata?.full_name || me?.email || 'חבר';
 function pickGroup(title, withHelp) {
   return new Promise(r => {
@@ -271,6 +271,7 @@ async function deleteAccount() {
       const {data:sh} = await sb.from('shared').select('photo_path').eq('owner', me.id).not('photo_path', 'is', null);
       (sh || []).forEach(r => r.photo_path && paths.push(r.photo_path));
       for (let i = 0; i < paths.length; i += 100) await st.remove(paths.slice(i, i + 100));
+      if (D.meta.pushOn) await pushDisable();
       const {error} = await sb.rpc('delete_my_account');
       if (error) throw error;
       try { await sb.auth.signOut(); } catch {}

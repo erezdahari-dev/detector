@@ -60,5 +60,36 @@ async def main():
     await pg.reload(); await pg.wait_for_timeout(2500); await notifSec(pg)
     ok('ההגדרות נשמרות', not await pg.locator('#nk-group').is_checked() and await pg.locator('#nk-zone').is_checked())
     ok('בלי שגיאות', not errs, errs); await c.close()
+    # --- push notifications ---
+    c,pg,errs,t=await mk(b); await pg.add_init_script(SPY+"""
+      window.__rpcVal={push_public_key:'BKEYnTe4amqjJZUPs6p0a1gKksIea3F11kKtydjuIgrU0ypeFcFyB1T_emeSjThL0-Xzogu93LOpNn7WR5ekIds'};
+      window.PushManager=function(){}; window.__subs=0; let SUB=null;
+      const pm={getSubscription:async()=>SUB, subscribe:async(o)=>{window.__subs++; window.__key=o.applicationServerKey.length; SUB={endpoint:'https://push.example/abc123456789',toJSON(){return {endpoint:this.endpoint,keys:{p256dh:'B'.repeat(87),auth:'a'.repeat(22)}}},unsubscribe:async()=>{SUB=null;return true}}; return SUB}};
+      Object.defineProperty(navigator,'serviceWorker',{configurable:true,value:{getRegistration:async()=>({pushManager:pm}),ready:Promise.resolve({pushManager:pm}),addEventListener(){},register:async()=>({update:async()=>{}}),controller:null}});""")
+    await pg.goto('https://app/'); await pg.wait_for_timeout(3000); await notifSec(pg)
+    ok('כפתור התראות דחיפה', await pg.locator('#nPush').is_visible() and not await pg.locator('#nPush').is_checked())
+    await pg.check('#nPush'); await pg.wait_for_timeout(600)
+    rpc=await pg.evaluate("window.__rpc")
+    sub=[r for r in rpc if r[0]=='push_subscribe']
+    ok('הרשמה לדחיפה נשלחה לשרת', len(sub)==1 and sub[0][1]['p_endpoint'].startswith('https://push.example') and sub[0][1]['p_lang']=='he' and sub[0][1]['p_prefs']['group'] is True, sub)
+    ok('מפתח השרת הומר נכון (65 בתים)', await pg.evaluate("window.__key")==65)
+    ok('המצב נשמר', await pg.evaluate("D.meta.pushOn===true") and 'הופעלו' in await pg.inner_text('#toast'))
+    await pg.click('#nPushTest'); await pg.wait_for_timeout(400)
+    ok('בדיקה מהשרת נשלחת', any(r[0]=='push_test' for r in await pg.evaluate("window.__rpc")) and 'נשלחה התראה מהשרת' in await pg.inner_text('#toast'))
+    await pg.evaluate("window.__rpcErr={push_test:'too_soon'}"); await pg.click('#nPushTest'); await pg.wait_for_timeout(400)
+    ok('הגבלת קצב לבדיקה', 'פעם בדקה' in await pg.inner_text('#toast')); await pg.evaluate("window.__rpcErr={}")
+    await pg.uncheck('#nk-group'); await pg.wait_for_timeout(500)
+    sub=[r for r in await pg.evaluate("window.__rpc") if r[0]=='push_subscribe']
+    ok('שינוי העדפה מתעדכן בשרת', sub[-1][1]['p_prefs']['group'] is False, sub[-1][1]['p_prefs'])
+    await pg.evaluate("window.__T.push_subscriptions=[{endpoint:'https://push.example/abc123456789',user_id:'u-me'}]")
+    await pg.uncheck('#nPush'); await pg.wait_for_timeout(500)
+    ok('כיבוי: המנוי נמחק מהשרת ומהדפדפן', await pg.evaluate("window.__T.push_subscriptions.length")==0 and await pg.evaluate("D.meta.pushOn")==False)
+    ok('בלי שגיאות (דחיפה)', not errs, errs); await c.close()
+    # not signed in -> clear message
+    c,pg,errs,t=await mk(b, fake=False); await pg.add_init_script("window.PushManager=function(){}; Object.defineProperty(navigator,'serviceWorker',{configurable:true,value:{getRegistration:async()=>({pushManager:{getSubscription:async()=>null}}),addEventListener(){},register:async()=>({update:async()=>{}})}});")
+    await pg.goto('https://app/'); await pg.wait_for_timeout(2500); await notifSec(pg)
+    await pg.click('#nPush'); await pg.wait_for_timeout(400)
+    ok('בלי חשבון: הודעה ברורה והמתג חוזר', 'צריך להתחבר' in await pg.inner_text('#toast') and not await pg.locator('#nPush').is_checked())
+    await c.close()
     print('\n'.join(R)); await b.close()
 asyncio.run(main())

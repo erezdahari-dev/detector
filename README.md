@@ -109,3 +109,9 @@ python3 tools/csp.py
 - מריצים מקומית: `cd tests && npm install && cd .. && python tests/run_all.py` (צריך `pip install playwright` ו־`python -m playwright install chromium`).
 - **פריסה:** דוחפים לענף `dev`. GitHub Actions מריץ את כל הבדיקות, ורק אם הכול עובר — `main` מתקדם והאתר מתעדכן.
 - הבדיקות הסטטיות דורשות להעלות את `SHELL` ב־sw.js ואת `APP_VER` ב־js/00-lang.js יחד בכל פריסה.
+
+## התראות דחיפה (Web Push)
+- פונקציית השרת: `supabase/functions/push` (נפרסת ל־Supabase, בלי JWT; מאומתת בסוד פנימי שנשמר במסד).
+- מפתחות VAPID נוצרים בשרת בקריאה הראשונה ונשמרים בסכמה `private`. הם לא נמצאים בקוד ולא ב־config.js.
+- מה נשלח: פעילות בקבוצה (ממצא/יציאה/אבדה/תגובה), ועבר זמן החזרה כשמיקום חי פעיל (בדיקה כל 5 דקות).
+- התראות שתלויות ב־GPS (אזור אסור, שקיעה, הגעה ליעד) נשארות מקומיות בטלפון.

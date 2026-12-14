@@ -82,12 +82,13 @@ function notifHtml() {
       ${tg('nVib', c.vib, '📳 רטט', '')}
       ${tg('nSound', c.sound, '🔊 צליל', 'שימושי עם אוזניות, כשהטלפון בכיס.')}
       ${tg('nSys', c.sys && 'Notification' in window && Notification.permission === 'granted', '📲 התראה בטלפון כשהאפליקציה ברקע', 'למשל כשהמסך כבוי בזמן יציאה. הדפדפן יבקש הרשאה. עובד רק כל עוד האפליקציה פתוחה ברקע.')}
-      <button id="nTest" style="margin-top:8px">🔔 נסו התראה</button>
+      ${tg('nPush', !!D.meta.pushOn, '📡 התראות דחיפה, גם כשהאפליקציה סגורה', 'פעילות בקבוצה, ועבר זמן החזרה כשמיקום חי פעיל. דורש חשבון מחובר. ההתראות עוברות מוצפנות דרך שירות ההתראות של הדפדפן.')}
+      <div class="row" style="margin-top:8px"><button id="nTest">🔔 נסו התראה</button><button id="nPushTest"${D.meta.pushOn ? '' : ' hidden'}>📡 בדיקה מהשרת</button></div>
     </fieldset></div>`;
 }
 function bindNotif() {
   if (!Q('#nOn')) return;
-  const save = async patch => { await setMeta('notif', {...notifCfg(), ...patch}); };
+  const save = async patch => { await setMeta('notif', {...notifCfg(), ...patch}); pushSync(); };
   Q('#nOn').onchange = async e => { await save({on:e.target.checked}); Q('#nBody').disabled = !e.target.checked; };
   document.querySelectorAll('[data-nk]').forEach(b => b.onchange = async () => {
     await save({[b.dataset.nk]:b.checked});
@@ -105,6 +106,22 @@ function bindNotif() {
     if (perm !== 'granted') { b.checked = false; await save({sys:false}); return toast('לא ניתנה הרשאה להתראות. אפשר לאשר אותה בהגדרות הדפדפן.', 5000); }
     await save({sys:true}); toast('✔ התראות בטלפון הופעלו');
   };
+  Q('#nPush').onchange = async e => {
+    const b = e.target; b.disabled = true;
+    try {
+      if (b.checked) { await pushEnable(); toast('📡 התראות דחיפה הופעלו'); }
+      else { await pushDisable(); toast('התראות הדחיפה כובו'); }
+      Q('#nPushTest').hidden = !D.meta.pushOn;
+    } catch (err) { b.checked = !!D.meta.pushOn; toast(String(err.message || err), 6000); }
+    b.disabled = false;
+  };
+  Q('#nPushTest').onclick = async () => {
+    await pushSync();
+    const {error} = await sb.rpc('push_test');
+    if (!error) return toast('📡 נשלחה התראה מהשרת. כדי לבדוק שהיא מגיעה גם כשהאפליקציה סגורה, סגרו אותה עכשיו.', 7000);
+    const m = String(error.message || error);
+    toast(m.includes('too_soon') ? 'אפשר לשלוח בדיקה פעם בדקה.' : m.includes('no_subscription') ? 'ההרשמה להתראות לא נמצאה בשרת. כבו והפעילו את התראות הדחיפה מחדש.' : 'השליחה נכשלה: ' + m, 6000);
+  };
   Q('#nTest').onclick = async () => {
     const c = notifCfg();
     if (c.vib) { try { navigator.vibrate?.([200, 100, 200]); } catch {} }
@@ -113,6 +130,45 @@ function bindNotif() {
     toast('🔔 כך נראית התראה');
   };
 }
+/* web push: alerts from the server, also when the app is closed */
+const pushSupported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const b64u = s => { const b = atob((s + '='.repeat((4 - s.length % 4) % 4)).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(b, ch => ch.charCodeAt(0)); };
+const pushPrefs = () => { const c = notifCfg(); return {on:c.on, group:c.group, due:c.due}; };
+async function pushReg() { return navigator.serviceWorker ? await navigator.serviceWorker.getRegistration() : null; }
+async function pushEnable() {
+  if (!pushSupported()) throw new Error(T('הדפדפן הזה לא תומך בהתראות דחיפה. ב־iPhone צריך קודם להוסיף את האפליקציה למסך הבית.'));
+  if (!sb || !me || !access.allowed) throw new Error(T('צריך להתחבר עם חשבון מאושר (מסך "עוד" ← "חשבון ושיתוף").'));
+  let perm = Notification.permission;
+  if (perm === 'default') { try { perm = await Notification.requestPermission(); } catch { perm = 'denied'; } }
+  if (perm !== 'granted') throw new Error(T('לא ניתנה הרשאה להתראות. אפשר לאשר אותה בהגדרות הדפדפן.'));
+  const {data:key, error} = await sb.rpc('push_public_key');
+  if (error || !key) throw new Error(T('השרת עוד לא מוכן להתראות דחיפה. נסו שוב מאוחר יותר.'));
+  const reg = await pushReg(); if (!reg) throw new Error(T('האפליקציה עוד לא הותקנה במלואה. רעננו את הדף ונסו שוב.'));
+  let sub = await reg.pushManager.getSubscription();
+  if (!sub) sub = await reg.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:b64u(key)});
+  const j = sub.toJSON();
+  const {error:e2} = await sb.rpc('push_subscribe', {p_endpoint:j.endpoint, p_p256dh:j.keys.p256dh, p_auth:j.keys.auth, p_prefs:pushPrefs(), p_lang:LANG});
+  if (e2) throw e2;
+  await setMeta('pushOn', true);
+}
+async function pushDisable() {
+  try {
+    const sub = await (await pushReg())?.pushManager?.getSubscription();
+    if (sub) { const ep = sub.endpoint; await sub.unsubscribe(); if (sb && me) await sb.from('push_subscriptions').delete().eq('endpoint', ep); }
+  } catch {}
+  await setMeta('pushOn', false);
+}
+/* keep the server copy up to date: prefs, language, rotated subscriptions */
+async function pushSync() {
+  if (!D.meta.pushOn || !sb || !me || !access.allowed || !pushSupported()) return;
+  try {
+    const sub = await (await pushReg())?.pushManager?.getSubscription();
+    if (!sub || Notification.permission !== 'granted') { await setMeta('pushOn', false); return; }
+    const j = sub.toJSON();
+    await sb.rpc('push_subscribe', {p_endpoint:j.endpoint, p_p256dh:j.keys.p256dh, p_auth:j.keys.auth, p_prefs:pushPrefs(), p_lang:LANG});
+  } catch (e) { console.warn('push sync', e); }
+}
+
 /* group activity: checked every few minutes while the app is open */
 let groupPollBusy = false;
 async function pollGroupNews() {
