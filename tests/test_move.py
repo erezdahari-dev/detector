@@ -39,8 +39,10 @@ async def main():
     ok('הכתובת הישנה מזהה את המעבר', await pg.locator('#mvGo').count()==1)
     async with c.expect_page() as pi: await pg.click('#mvGo')
     np=await pi.value; np.on('pageerror',lambda e:errs.append('NEW: '+str(e)))
-    await np.wait_for_timeout(5000)
-    st=await pg.inner_text('#mvSt')
+    st=''
+    for _ in range(40):
+        await np.wait_for_timeout(500); st=await pg.inner_text('#mvSt')
+        if 'moved' in st or 'הועברו' in st: break
     ok('הכתובת הישנה מאשרת שהנתונים הועברו', 'moved' in st or 'הועברו' in st, st)
     ok('נפתחה הכתובת החדשה', np.url.startswith(NEW) and 'migrate' not in np.url, np.url)
     f=await np.evaluate("(()=>{const f=D.finds.find(x=>x.title==='מטבע מעבר'); return f?{photo:f.photo instanceof Blob, size:f.photo&&f.photo.size}:null})()")
