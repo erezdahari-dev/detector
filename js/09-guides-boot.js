@@ -48,15 +48,63 @@ const RENDER = {finds:() => renderFinds(), tracks:() => renderTracks(), stats:()
 const dirty = new Set();
 function renderAll() { Object.keys(RENDER).forEach(k => dirty.add(k)); const v = document.querySelector('.view.on')?.id.slice(2); if (RENDER[v]) { dirty.delete(v); RENDER[v](); } }
 
+/* first-run notice: permissions and privacy (must be acknowledged) */
+const CONSENT_VER = 1;
+const consentOk = () => { try { const c = JSON.parse(localStorage.getItem('consent') || 'null'); return !!c && c.v >= CONSENT_VER; } catch { return false; } };
+function consentScreen(review) {
+  return new Promise(resolve => {
+    const old = Q('#consent'); if (old) old.remove();
+    const el = document.createElement('div'); el.id = 'consent'; el.className = 'consent'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'csT');
+    const row = (i, t, d) => `<li><span class="csI" aria-hidden="true">${i}</span><div><b>${t}</b><div class="muted">${d}</div></div></li>`;
+    el.innerHTML = `<div class="csBox">
+      <div class="csLang" data-notr>${Object.entries(LANGS).map(([k, v]) => `<button data-lg="${k}" class="${k === LANG ? 'pri' : ''}" lang="${k}">${v[0]}</button>`).join('')}</div>
+      <h2 id="csT" tabindex="-1">🔐 לפני שמתחילים: הרשאות ופרטיות</h2>
+      <p>ILDetect היא אפליקציה פרטית ולא מסחרית. כך היא משתמשת בטלפון ובמידע שלכם:</p>
+      <h3>הרשאות בטלפון</h3>
+      <ul class="csList">
+        ${row('📍', 'מיקום (GPS)', 'כדי להציג את המיקום שלכם במפה, לרשום מסלולים וחפירות ולהתריע כשאתם נכנסים לאזור אסור. הדפדפן יבקש את ההרשאה אחרי שתאשרו את המסך הזה.')}
+        ${row('🎤', 'מיקרופון', 'רק כשתלחצו על רישום קולי או על "הקלט צליל". ההקלטות נשמרות בטלפון בלבד.')}
+        ${row('📷', 'מצלמה ותמונות', 'רק כשתצרפו תמונה לממצא או לאישור בעלים.')}
+        ${row('📳', 'רטט', 'להתראות בשטח, למשל כשנכנסים לאזור אסור או כשמתקרבת השקיעה. לא נדרש אישור.')}
+      </ul>
+      <p class="muted">אפשר לסרב לכל הרשאה. האפליקציה תמשיך לעבוד, בלי היכולת שדורשת אותה. אפשר לשנות הרשאות בכל זמן בהגדרות הדפדפן.</p>
+      <h3>פרטיות</h3>
+      <ul class="csList">
+        ${row('💾', 'הנתונים נשמרים בטלפון', 'בלי חשבון, שום דבר לא נשלח לשרת שלנו.')}
+        ${row('☁', 'אם תתחברו', 'הנתונים יגובו בשרת בגרמניה. רק אתם רואים אותם, וחברי הקבוצה רואים רק את מה שתבחרו לשתף. מיקום של ממצא משותף מעוגל לכ־100 מטר.')}
+        ${row('🌐', 'שירותים חיצוניים', 'שירותי מפות ומזג אוויר מקבלים את מיקום האתר שבחרתם ואת כתובת ה־IP שלכם.')}
+        ${row('🚫', 'בלי פרסומות ובלי מעקב', 'אין פרסומות, אין מכירת מידע ואין כלי מעקב או סטטיסטיקה.')}
+      </ul>
+      <div class="row csLinks"><a href="terms.html" target="_blank" rel="noopener"><button>📄 תקנון</button></a><a href="privacy.html" target="_blank" rel="noopener"><button>🔒 מדיניות הפרטיות</button></a></div>
+      ${review ? `<p class="muted">✅ אישרתם את המסך הזה ב־<span data-notr>${esc(fmtDate((JSON.parse(localStorage.getItem('consent') || '{}').t) || Date.now()))}</span></p><button class="pri" id="csGo" style="width:100%">סגור</button>`
+      : `<label class="csAgree"><input type="checkbox" id="csOk"> <span>קראתי והבנתי, ואני מסכים/ה לתקנון ולמדיניות הפרטיות. אני בן/בת 18 ומעלה.</span></label>
+      <button class="pri" id="csGo" style="width:100%" disabled>המשך</button>`}
+    </div>`;
+    document.body.appendChild(el); document.body.classList.add('csOpen');
+    el.querySelectorAll('[data-lg]').forEach(b => b.onclick = () => { if (b.dataset.lg === LANG) return; try { localStorage.setItem('lang', b.dataset.lg); } catch {} location.reload(); });
+    const go = el.querySelector('#csGo'), ok = el.querySelector('#csOk');
+    if (ok) ok.onchange = () => { go.disabled = !ok.checked; };
+    go.onclick = () => {
+      if (ok && !ok.checked) return;
+      if (!review) { try { localStorage.setItem('consent', JSON.stringify({v:CONSENT_VER, t:Date.now()})); } catch {} }
+      el.remove(); document.body.classList.remove('csOpen'); resolve();
+    };
+    setTimeout(() => { el.scrollTop = 0; el.querySelector('#csT').focus({preventScroll:true}); }, 50);
+  });
+}
+async function consentGate() { if (!consentOk()) await consentScreen(false); }
+
 (async () => {
   try { dbh = await openDb(); await loadAll(); seeding = true; await seed(); await seed2(); await seed3(); await seed4(); await seed5(); await seed6(); await seed7(); seeding = false; }
   catch (e) { toast('האחסון בטלפון לא זמין: ' + e.message, 5000); return; }
   try { navigator.storage?.persist?.(); } catch {}
   setBase(!!D.meta.sat); applyDisplay();
   if (D.meta.site) { D.meta.lastSite = D.meta.site; } D.meta.site = null;
-  renderSites(); goSite(); drawMap(); renderAll(); startGps();
-  initSb().catch(e => console.warn('supabase', e));
+  renderSites(); goSite(); drawMap(); renderAll();
   show('home');
+  await consentGate();
+  startGps();
+  initSb().catch(e => console.warn('supabase', e));
   const qs = new URLSearchParams(location.search), jc = qs.get('join');
   if (jc && /^[\w-]{4,40}$/.test(jc)) { try { localStorage.setItem('pendingJoin', jc); } catch {} history.replaceState(null, '', location.pathname);
     if (!me) { moreOpen.add('acc'); show('more'); setTimeout(() => toast('👥 הוזמנתם לקבוצה! התחברו כאן. אחרי שהמנהל יאשר אתכם, תצורפו לקבוצה אוטומטית.', 7000), 400); }

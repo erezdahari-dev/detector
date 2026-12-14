@@ -1,4 +1,4 @@
-const SHELL = 'shell-v24', TILES = 'tiles-v1';
+const SHELL = 'shell-v25', TILES = 'tiles-v1';
 const ASSETS = ['./', './index.html', './config.js', './i18n.js', './guides.js', './js/00-lang.js', './js/01-store.js', './js/02-map.js', './js/03-finds.js', './js/04-more.js', './js/05-cloud.js', './js/06-field.js', './js/07-tools.js', './js/08-extras.js', './js/09-guides-boot.js', './watch.html', './terms.html', './privacy.html', './legal.css', './legal.js', './manifest.json', './icon.svg', './icon-192.png', './apple-touch-icon.png',
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css', 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',
   'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js'];

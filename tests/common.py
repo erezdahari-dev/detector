@@ -28,7 +28,7 @@ async def mk(b, fake=True):
     elif u.startswith('https://app/'): await r.fulfill(path=APP+(u[12:].split('?')[0].split('#')[0] or 'index.html'))
     elif 'palopenmaps.org/tiles' in u: tiles.append(u); await r.fulfill(path=FX+'photo.png')
     else: await r.abort()
-  await pg.route('**/*',route); await pg.add_init_script(SR); await pg.add_init_script("try{localStorage.setItem('toured','1')}catch(e){}")
+  await pg.route('**/*',route); await pg.add_init_script(SR); await pg.add_init_script("try{localStorage.setItem('toured','1');if(!window.__noConsent)localStorage.setItem('consent',JSON.stringify({v:99,t:1}))}catch(e){}")
   return c,pg,errs,tiles
 async def idb(pg, store):
   return await pg.evaluate("s=>new Promise(r=>{const q=indexedDB.open('detector-log');q.onsuccess=()=>{const t=q.result.transaction(s).objectStore(s).getAll();t.onsuccess=()=>r(t.result.map(x=>({...x,photo:!!x.photo,blob:x.blob?x.blob.size:undefined})))}})", store)

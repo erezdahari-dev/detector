@@ -10,11 +10,18 @@ async def main():
       async def route(r):
         u=r.request.url
         if u in M: await r.fulfill(path=M[u])
-        elif 'open-meteo' in u: await r.fulfill(path='/tmp/ildetect-shot.png',content_type='application/json')
+        elif 'open-meteo' in u: await r.fulfill(path=FX+'wx.json',content_type='application/json')
         elif u.startswith('https://app/'): await r.fulfill(path=ROOT+(u[12:].split('?')[0].split('#')[0] or 'index.html'))
         else: await r.abort()
       await pg.route('**/*',route); await pg.add_init_script(f"try{{localStorage.setItem('lang','{L}')}}catch(e){{}}")
       await pg.goto('https://app/'); await pg.wait_for_timeout(2500)
+      ok(f'{L}: מסך הרשאות ופרטיות בפתיחה ראשונה', await pg.locator('#consent').is_visible() and await pg.locator('.tour').count()==0)
+      ok(f'{L}: אי אפשר להמשיך בלי סימון', await pg.locator('#csGo').is_disabled())
+      ct=await pg.inner_text('#consent'); import re as _re
+      heb=[l for l in ct.split('\n') if _re.search('[\u05d0-\u05ea]',l) and l.strip()!='עברית']
+      ok(f'{L}: מסך ההרשאות מתורגם', L=='he' or not heb, heb[:3])
+      await pg.check('#csOk'); await pg.click('#csGo'); await pg.wait_for_timeout(1500)
+      ok(f'{L}: האישור נשמר', await pg.evaluate("JSON.parse(localStorage.getItem('consent')).v")>=1 and await pg.locator('#consent').count()==0)
       ok(f'{L}: סיור נפתח בפעם הראשונה', await pg.locator('.tour').count()==1)
       await pg.screenshot(path='/tmp/ildetect-shot.png')
       for k in range(6): await pg.click('#tNext'); await pg.wait_for_timeout(150)
