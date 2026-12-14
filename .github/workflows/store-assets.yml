@@ -1,0 +1,32 @@
+# יוצר את הגרפיקה לחנות (צילומי מסך + תמונת נושא) ושומר אותה בענף store-assets.
+name: store-assets
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: כלים
+        run: |
+          pip install playwright==1.49.1 pillow
+          python -m playwright install --with-deps chromium
+          sudo apt-get install -y fonts-noto-core fonts-dejavu-core >/dev/null || true
+      - name: צילומים
+        run: python store/make_assets.py
+      - name: שמירה בענף store-assets
+        run: |
+          mkdir /tmp/assets && cp store/out/*.png /tmp/assets/
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan store-assets && git rm -rqf . && cp /tmp/assets/*.png . 
+          git add *.png && git commit -qm "Store assets $(date -u +%F)" && git push -f origin store-assets
+      - uses: actions/upload-artifact@v5
+        with:
+          name: store-assets
+          path: store/out/*.png
