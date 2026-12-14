@@ -18,6 +18,10 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+          cache: gradle
+          cache-dependency-path: |
+            android/*.gradle*
+            android/**/gradle-wrapper.properties
       - name: מפתח החתימה מהסודות
         env:
           KS_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
@@ -34,7 +38,7 @@ jobs:
         working-directory: android
         env:
           ILD_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-        run: ./gradlew --no-daemon bundleRelease assembleRelease
+        run: ./gradlew --no-daemon bundleRelease assembleRelease || (echo 'retry after 60s'; sleep 60; ./gradlew --no-daemon bundleRelease assembleRelease)
       - name: ניקוי המפתח
         if: always()
         run: rm -f "$RUNNER_TEMP/upload.keystore"
