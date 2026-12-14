@@ -48,6 +48,58 @@ const RENDER = {finds:() => renderFinds(), tracks:() => renderTracks(), stats:()
 const dirty = new Set();
 function renderAll() { Object.keys(RENDER).forEach(k => dirty.add(k)); const v = document.querySelector('.view.on')?.id.slice(2); if (RENDER[v]) { dirty.delete(v); RENDER[v](); } }
 
+/* moving to a new web address: local data lives per address, so the old address hands it over */
+const NEW_ORIGIN = 'https://ildetect.app', OLD_ORIGIN = 'https://erezdahari-dev.github.io';
+const LS_KEEP = ['lang', 'consent', 'toured'];
+async function checkMoved() {
+  if (location.origin !== OLD_ORIGIN || D.meta.movedAt) return;
+  try { const r = await fetch(NEW_ORIGIN + '/moved.json', {cache:'no-store'}); if (!r.ok) return; const j = await r.json(); if (!j || j.app !== 'ildetect') return; } catch { return; }
+  if (!Q('#sheet').classList.contains('on')) movedSheet();
+}
+function movedSheet() {
+  openSheet(`<h2>🏠 ILDetect עברה לכתובת חדשה</h2>
+    <p>הכתובת החדשה: <b data-notr>ildetect.app</b>. הנתונים ששמורים בטלפון יעברו אליה בלחיצה אחת: אתרים, ממצאים, תמונות, מסלולים והגדרות.</p>
+    <button class="pri" id="mvGo" style="width:100%">העבר את הנתונים ופתח את הכתובת החדשה</button>
+    <p class="muted" id="mvSt" role="status"></p>
+    <p class="muted">אחרי המעבר, הוסיפו את הכתובת החדשה למסך הבית ומחקו את הקיצור הישן.</p>
+    <button id="mvLater">אחר כך</button>`);
+  Q('#mvLater').onclick = closeSheet;
+  Q('#mvGo').onclick = migrateOut;
+}
+async function migrateOut() {
+  const st = Q('#mvSt'), go = Q('#mvGo'); go.disabled = true; st.textContent = T('מכין את הנתונים…');
+  let data; try { data = await buildBackup(false, true); } catch (e) { st.textContent = T('הכנת הנתונים נכשלה:') + ' ' + e.message; go.disabled = false; return; }
+  const ls = {}; LS_KEEP.forEach(k => { try { const v = localStorage.getItem(k); if (v != null) ls[k] = v; } catch {} });
+  const w = window.open(NEW_ORIGIN + '/?migrate=1', '_blank');
+  if (!w) { st.textContent = T('הדפדפן חסם את פתיחת החלון. אפשרו חלונות קופצים ונסו שוב.'); go.disabled = false; return; }
+  let sent = false;
+  const onMsg = async e => {
+    if (e.origin !== NEW_ORIGIN || e.source !== w || !e.data) return;
+    if (e.data.type === 'ildetect-ready' && !sent) { sent = true; st.textContent = T('מעביר את הנתונים…'); w.postMessage({type:'ildetect-data', data, ls}, NEW_ORIGIN); }
+    if (e.data.type === 'ildetect-done') {
+      removeEventListener('message', onMsg); await setMeta('movedAt', Date.now());
+      st.textContent = T(`✅ הועברו ${Number(e.data.n) || 0} פריטים. אפשר להמשיך בכתובת החדשה.`);
+    }
+  };
+  addEventListener('message', onMsg);
+}
+function migrateIn() {
+  return new Promise(resolve => {
+    let done = false;
+    const onMsg = async e => {
+      if (done || e.origin !== OLD_ORIGIN || e.source !== window.opener || !e.data || e.data.type !== 'ildetect-data') return;
+      done = true; removeEventListener('message', onMsg);
+      try { for (const [k, v] of Object.entries(e.data.ls || {})) if (LS_KEEP.includes(k) && typeof v === 'string' && v.length < 2000 && localStorage.getItem(k) == null) localStorage.setItem(k, v); } catch {}
+      let n = 0; try { n = await importBackup(e.data.data); toast(T(`✅ הנתונים הועברו מהכתובת הקודמת (${n} פריטים).`), 6000); } catch (err) { toast(T('העברת הנתונים נכשלה:') + ' ' + err.message, 6000); }
+      try { e.source.postMessage({type:'ildetect-done', n}, OLD_ORIGIN); } catch {}
+      resolve(n);
+    };
+    addEventListener('message', onMsg);
+    try { window.opener.postMessage({type:'ildetect-ready'}, OLD_ORIGIN); } catch { resolve(-1); }
+    setTimeout(() => { if (!done) { removeEventListener('message', onMsg); resolve(-1); } }, 60000);
+  });
+}
+
 /* first-run notice: permissions and privacy (must be acknowledged) */
 const CONSENT_VER = 1;
 const consentOk = () => { try { const c = JSON.parse(localStorage.getItem('consent') || 'null'); return !!c && c.v >= CONSENT_VER; } catch { return false; } };
@@ -103,7 +155,14 @@ async function consentGate() { if (!consentOk()) await consentScreen(false); }
   if (D.meta.site) { D.meta.lastSite = D.meta.site; } D.meta.site = null;
   renderSites(); goSite(); drawMap(); renderAll();
   show('home');
+  if (new URLSearchParams(location.search).get('migrate') && window.opener && location.origin === NEW_ORIGIN) {
+    history.replaceState(null, '', location.pathname);
+    const before = LANG, n = await migrateIn();
+    let after = before; try { after = localStorage.getItem('lang') || before; } catch {}
+    if (n >= 0 && after !== before) { location.reload(); return; }
+  }
   await consentGate();
+  setTimeout(checkMoved, 4000);
   startGps();
   initSb().catch(e => console.warn('supabase', e));
   setTimeout(() => { pollGroupNews(); pushSync(); }, 8000);

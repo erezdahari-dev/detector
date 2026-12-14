@@ -160,7 +160,7 @@ async function showGroupFeed(g) {
       return `<div class="card find">${u ? `<img src="${esc(u)}" alt="">` : '<div class="ph">🪙</div>'}<div><h3>${esc(d.title || d.cat)}</h3><div><span class="chip">${esc(d.cat)}</span>${d.vdi != null ? `<span class="chip">VDI ${esc(d.vdi)}</span>` : ''}</div><div class="muted">${esc(d.by)} · ${d.site ? esc(d.site) + ' · ' : ''}${fmtDate(d.ts)}</div></div></div>`; }).join('') : '<p class="muted">עדיין אין ממצאים משותפים.</p>'}`;
   Q('#gCl').onclick = closeSheet;
   Q('#gImp').onclick = () => importPlaces(g.id);
-  if (isOwner) Q('#jcCopy').onclick = () => shareInvite(g); if (false) copy(`הצטרפו לקבוצת "${g.name}" ב־ILDetect 🔎\nhttps://erezdahari-dev.github.io/detector/\nבמסך "עוד" → הצטרפות לקבוצה, קוד: ${g.join_code}`);
+  if (isOwner) Q('#jcCopy').onclick = () => shareInvite(g);
   Q('#gLeave').onclick = async () => {
     if (!(await ask(isOwner ? 'למחוק את הקבוצה ואת כל מה ששותף בה?' : 'לעזוב את הקבוצה?', isOwner ? 'מחק' : 'עזוב'))) return;
     const {error} = isOwner ? await sb.from('groups').delete().eq('id', g.id) : await sb.from('group_members').delete().eq('group_id', g.id).eq('user_id', me.id);

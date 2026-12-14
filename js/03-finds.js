@@ -182,24 +182,43 @@ async function copy(text, raw) { if (!raw) text = T(text); try { await navigator
 
 /* ---------- backup / import (share with friends) ---------- */
 const b2d = b => new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(b); });
-const d2b = async d => (await fetch(d)).blob();
-async function exportAll(onlySites) {
+/* data: URL -> Blob without fetch() (fetching data: URLs is blocked by the page's CSP) */
+const d2b = async d => { const m = /^data:([^;,]*)(;base64)?,(.*)$/s.exec(String(d)); if (!m) throw new Error('bad image data'); const raw = m[2] ? atob(m[3]) : decodeURIComponent(m[3]); const u = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) u[i] = raw.charCodeAt(i); return new Blob([u], {type:m[1] || 'application/octet-stream'}); };
+const META_SKIP = ['pushOn', 'site', 'liveToken', 'safety', 'notifSeen', 'movedAt'];
+async function buildBackup(onlySites, everything) {
   const out = {app:'detector-log', v:1, at:Date.now(), sites:D.sites, pois:D.pois, zones:D.zones};
-  if (!onlySites) { out.tracks = D.tracks; out.finds = await Promise.all(D.finds.map(async f => ({...f, photo:f.photo ? await b2d(f.photo) : null}))); out.permits = await Promise.all(D.permits.map(async f => ({...f, photo:f.photo ? await b2d(f.photo) : null}))); out.meta = {profiles:D.meta.profiles || [], gear:D.meta.gear || null, badges:D.meta.badges || []}; }
+  if (!onlySites) {
+    out.tracks = D.tracks;
+    out.finds = await Promise.all(D.finds.map(async f => ({...f, photo:f.photo ? await b2d(f.photo) : null})));
+    out.permits = await Promise.all(D.permits.map(async f => ({...f, photo:f.photo ? await b2d(f.photo) : null})));
+    out.meta = {profiles:D.meta.profiles || [], gear:D.meta.gear || null, badges:D.meta.badges || []};
+    if (everything) {
+      out.metaAll = Object.fromEntries(Object.entries(D.meta).filter(([k]) => !META_SKIP.includes(k)));
+      try { out.audio = await Promise.all((await all('audio')).map(async a => ({id:a.id, blob:a.blob ? await b2d(a.blob) : null}))); } catch { out.audio = []; }
+    }
+  }
+  return out;
+}
+async function exportAll(onlySites) {
+  const out = await buildBackup(onlySites);
   const name = onlySites ? 'אתרים-ונקודות.json' : `גיבוי-ILDetect-${new Date().toISOString().slice(0, 10)}.json`;
   shareFile(new Blob([JSON.stringify(out)], {type:'application/json'}), name);
 }
+async function importBackup(data) {
+  if (!data || data.app !== 'detector-log') throw new Error(T('זה לא קובץ של ILDetect'));
+  let n = 0;
+  for (const s of ['sites','pois','zones','tracks']) for (const o of data[s] || []) { if (o && o.id && !D[s].some(x => x.id === o.id)) { await put(s, o); D[s].push(o); n++; } }
+  for (const f of data.permits || []) { if (!f || !f.id || D.permits.some(x => x.id === f.id)) continue; const o = {...f, photo:f.photo ? await d2b(f.photo) : null}; await put('permits', o); D.permits.push(o); n++; }
+  if (data.meta) { const ps = profiles(); for (const pr of data.meta.profiles || []) if (!ps.some(x => x.id === pr.id)) { ps.push(pr); n++; } await setMeta('profiles', ps); if (data.meta.gear && !D.meta.gear) await setMeta('gear', data.meta.gear); }
+  for (const f of data.finds || []) { if (!f || !f.id || D.finds.some(x => x.id === f.id)) continue; const o = {...f, photo:f.photo ? await d2b(f.photo) : null}; await put('finds', o); D.finds.push(o); n++; }
+  if (data.metaAll && typeof data.metaAll === 'object') for (const [k, v] of Object.entries(data.metaAll)) { if (!META_SKIP.includes(k) && D.meta[k] === undefined) await setMeta(k, v); }
+  for (const a of data.audio || []) { try { if (a && a.id && a.blob && !(await getAudio(a.id))) await rawPut('audio', {id:a.id, blob:await d2b(a.blob)}); } catch {} }
+  renderSites(); drawMap(); renderAll(); applyDisplay();
+  return n;
+}
 Q('#importFile').onchange = async e => {
   const file = e.target.files[0]; e.target.value = ''; if (!file) return;
-  try {
-    const data = JSON.parse(await file.text());
-    if (data.app !== 'detector-log') throw new Error('זה לא קובץ של ILDetect');
-    let n = 0;
-    for (const s of ['sites','pois','zones','tracks']) for (const o of data[s] || []) { if (!D[s].some(x => x.id === o.id)) { await put(s, o); D[s].push(o); n++; } }
-    for (const f of data.permits || []) { if (D.permits.some(x => x.id === f.id)) continue; const o = {...f, photo:f.photo ? await d2b(f.photo) : null}; await put('permits', o); D.permits.push(o); n++; }
-    if (data.meta) { const ps = profiles(); for (const pr of data.meta.profiles || []) if (!ps.some(x => x.id === pr.id)) { ps.push(pr); n++; } await setMeta('profiles', ps); if (data.meta.gear && !D.meta.gear) await setMeta('gear', data.meta.gear); }
-    for (const f of data.finds || []) { if (D.finds.some(x => x.id === f.id)) continue; const o = {...f, photo:f.photo ? await d2b(f.photo) : null}; await put('finds', o); D.finds.push(o); n++; }
-    renderSites(); drawMap(); renderAll(); toast(`יובאו ${n} פריטים חדשים`);
-  } catch (err) { toast('הייבוא נכשל: ' + err.message, 4000); }
+  try { const n = await importBackup(JSON.parse(await file.text())); toast(`יובאו ${n} פריטים חדשים`); }
+  catch (err) { toast('הייבוא נכשל: ' + err.message, 4000); }
 };
 

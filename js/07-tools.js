@@ -182,7 +182,7 @@ async function startLive(due, siteName) {
   const {error: e1} = await sb.from('live_tokens').upsert({user_id:me.id, token, due_at:due ? new Date(due).toISOString() : null});
   const {error: e2} = await sb.from('live_locations').upsert({user_id:me.id, display_name:myName().slice(0, 100), site_name:siteName.slice(0, 100), sharing:true, share_group:true, lat:pos?.lat ?? null, lng:pos?.lng ?? null, acc:pos?.acc ?? null, updated_at:new Date().toISOString()});
   if (e1 || e2) return toast('שיתוף המיקום נכשל: ' + (e1 || e2).message, 4000);
-  const link = `https://erezdahari-dev.github.io/detector/watch.html#t=${token}`;
+  const link = `${new URL('watch.html', location.href).href}#t=${token}`;
   const msg = `יצאתי לחפש עם הגלאי${siteName ? ' ב' + siteName : ''} 🔎\n${due ? 'אני אמור לחזור עד ' + new Date(due).toLocaleTimeString(LOC, {hour:'2-digit', minute:'2-digit'}) + '.\n' : ''}אם לא חזרתי בזמן, אפשר לראות איפה אני כאן:\n${link}`;
   openSheet(`<h2>🛡 הודעת יציאה</h2><p>שלחו לאיש קשר (בן/בת זוג, חבר) את ההודעה. הקישור מראה את המיקום האחרון שלכם רק כל עוד היציאה פעילה.</p><textarea id="lvT" rows="6">${esc(msg)}</textarea><div class="row" style="margin-top:8px"><button class="pri" id="lvS">שלח</button><button id="lvC">העתק</button><button id="lvX">אחר כך</button></div>`);
   Q('#lvS').onclick = async () => { if (!(await shareData({text:Q('#lvT').value}))) copy(Q('#lvT').value); closeSheet(); };
