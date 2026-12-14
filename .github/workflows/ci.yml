@@ -10,6 +10,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+  actions: write
 concurrency:
   group: tests-${{ github.ref }}
   cancel-in-progress: true
@@ -46,4 +47,11 @@ jobs:
       - name: פריסה — קידום main
         if: github.ref == 'refs/heads/dev' && github.event_name == 'push'
         # הדחיפה ל־main מפעילה את הפריסה של GitHub Pages בעצמה.
-        run: git push origin HEAD:main
+        # אם השתנה פרויקט האנדרואיד, מפעילים גם את בניית האפליקציה (דחיפה של הבוט לא מפעילה אותה לבד).
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git fetch -q origin main
+          ANDROID_CHANGED=$(git diff --name-only origin/main HEAD -- android .github/workflows/android.yml | head -1)
+          git push origin HEAD:main
+          if [ -n "$ANDROID_CHANGED" ]; then gh workflow run android.yml --ref main; fi
