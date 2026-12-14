@@ -331,3 +331,23 @@ drop policy if exists photos_group_delete on storage.objects;
 create policy photos_group_delete on storage.objects for delete to authenticated
   using (bucket_id = 'photos' and (storage.foldername(name))[1] = 'groups' and owner_id = auth.uid()::text);
 update public.live_locations set lat = null, lng = null, acc = null, share_group = false where sharing = false;
+
+-- 14. v10: מחיקת חשבון עצמית (זכות למחיקה). קבוצות שהמשתמש פתח עוברות לחבר הוותיק ביותר.
+create or replace function public.delete_my_account() returns void
+language plpgsql security definer set search_path = public, auth as $$
+declare uid uuid := auth.uid(); em text;
+begin
+  if uid is null then raise exception 'not signed in'; end if;
+  select lower(email) into em from auth.users where id = uid;
+  if exists (select 1 from public.allowed_users where lower(email) = em and is_admin)
+     and (select count(*) from public.allowed_users where is_admin) <= 1 then
+    raise exception 'last_admin';
+  end if;
+  update public.groups g set owner = (select m.user_id from public.group_members m where m.group_id = g.id and m.user_id <> uid order by m.joined_at nulls last limit 1)
+   where g.owner = uid and exists (select 1 from public.group_members m where m.group_id = g.id and m.user_id <> uid);
+  delete from public.access_requests where user_id = uid or lower(email) = em;
+  delete from public.allowed_users where lower(email) = em;
+  delete from auth.users where id = uid;
+end $$;
+revoke all on function public.delete_my_account() from public, anon;
+grant execute on function public.delete_my_account() to authenticated;

@@ -1,0 +1,82 @@
+// ILDetect · 09-guides-boot
+/* guides & tour */
+const L3 = o => (o && (o[LANG] || o.he)) || '';
+const MIN = {he:'דק׳ קריאה', en:'min read', ru:'мин чтения'};
+async function guidesSheet() {
+  try { await ensureLib('guides'); } catch { return toast('המדריכים לא נטענו. בדקו חיבור.'); }
+  const G = window.GUIDES || [], C = window.GUIDE_CATS || {};
+  openSheet(`<div class="digHead"><h2>📚 מדריכים ועזרה</h2><button class="icb" id="gX" aria-label="סגור">${ic('x')}</button></div>
+    <button class="acc" id="gTour" style="width:100%;margin:6px 0 4px">▶ סיור היכרות</button>
+    <div class="gList" data-notr>${Object.keys(C).map(c => `<h3 style="margin:14px 0 8px">${esc(L3(C[c]))}</h3>${G.filter(g => g.cat === c).map(g => `<button data-g="${esc(g.id)}"><i aria-hidden="true">${g.icon}</i><span>${esc(L3(g.t))}</span><span class="muted">${g.min} ${MIN[LANG] || MIN.he}</span></button>`).join('')}`).join('')}</div>`);
+  Q('#gX').onclick = closeSheet; Q('#gTour').onclick = () => tour(0);
+  document.querySelectorAll('[data-g]').forEach(b => b.onclick = () => showGuide(b.dataset.g));
+}
+async function showGuide(id) {
+  await ensureLib('guides').catch(() => {});
+  const G = window.GUIDES || [], g = G.find(x => x.id === id); if (!g) return;
+  const same = G.filter(x => x.cat === g.cat), nx = same[same.indexOf(g) + 1];
+  openSheet(`<div class="digHead"><button id="gBack" style="min-height:40px">› כל המדריכים</button><button class="icb" id="gX" aria-label="סגור">${ic('x')}</button></div>
+    <div data-notr><div style="font-size:40px;margin-top:8px">${g.icon}</div><h2>${esc(L3(g.t))}</h2><div class="muted" style="font-size:13px">${esc(L3((window.GUIDE_CATS || {})[g.cat]))} · ${g.min} ${MIN[LANG] || MIN.he}</div>
+    <div class="guide">${L3(g.b)}</div>${nx ? `<button class="pri" id="gNext" style="width:100%;margin-top:10px">${esc(L3(nx.t))} ${LANG === 'he' ? '‹' : '›'}</button>` : ''}</div>`);
+  Q('#gBack').onclick = guidesSheet; Q('#gX').onclick = closeSheet; if (Q('#gNext')) Q('#gNext').onclick = () => showGuide(nx.id);
+  Q('#sheet > div').scrollTop = 0;
+}
+async function tour(i) {
+  try { await ensureLib('guides'); } catch { return; }
+  const T0 = window.TOUR || [], st = T0[i]; if (!st) return closeSheet();
+  const [h, p] = st[LANG] || st.he, last = i === T0.length - 1;
+  openSheet(`<div class="tour" data-notr><div class="ti" aria-hidden="true">${st.i}</div><h2>${esc(h)}</h2><p>${esc(p)}</p><div class="dots" aria-label="${i + 1}/${T0.length}">${T0.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div></div>
+    <div class="row" style="justify-content:space-between"><button id="tSkip">${last ? '📚 מדריכים' : 'דלג'}</button><button class="acc" id="tNext" style="min-width:140px">${last ? 'יאללה, מתחילים' : 'הבא ‹'}</button></div>`);
+  const done = () => { try { localStorage.setItem('toured', '1'); } catch {} };
+  Q('#tNext').onclick = () => { if (last) { done(); closeSheet(); } else tour(i + 1); };
+  Q('#tSkip').onclick = () => { done(); if (last) guidesSheet(); else closeSheet(); };
+}
+function show(v) {
+  document.querySelectorAll('.view').forEach(e => e.classList.toggle('on', e.id === 'v-' + v));
+  if (dirty.has(v) && RENDER[v] && v !== 'home' && v !== 'group' && v !== 'coll') { dirty.delete(v); RENDER[v](); } else dirty.delete(v);
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  if (v === 'map') { setTimeout(() => map.invalidateSize(), 50); pollFriends(); if (sb && me && access.allowed && activeGroup) loadExtras(activeGroup).catch(() => {}); }
+  if (v === 'group') renderGroup(true);
+  if (v === 'home') renderHome();
+  Q('#siteSel').style.visibility = v === 'home' ? 'hidden' : '';
+  const logV = ['finds','coll','tracks','stats'].includes(v);
+  if (v === 'coll') renderColl();
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.v === v || (logV && b.dataset.v === 'finds')));
+}
+Q('#nav').onclick = e => { const b = e.target.closest('button'); if (b) show(b.dataset.v); };
+const RENDER = {finds:() => renderFinds(), tracks:() => renderTracks(), stats:() => renderStats(), coll:() => renderColl(), more:() => renderMore(), home:() => renderHome(), group:() => renderGroup()};
+const dirty = new Set();
+function renderAll() { Object.keys(RENDER).forEach(k => dirty.add(k)); const v = document.querySelector('.view.on')?.id.slice(2); if (RENDER[v]) { dirty.delete(v); RENDER[v](); } }
+
+(async () => {
+  try { dbh = await openDb(); await loadAll(); seeding = true; await seed(); await seed2(); await seed3(); await seed4(); await seed5(); await seed6(); await seed7(); seeding = false; }
+  catch (e) { toast('האחסון בטלפון לא זמין: ' + e.message, 5000); return; }
+  try { navigator.storage?.persist?.(); } catch {}
+  setBase(!!D.meta.sat); applyDisplay();
+  if (D.meta.site) { D.meta.lastSite = D.meta.site; } D.meta.site = null;
+  renderSites(); goSite(); drawMap(); renderAll(); startGps();
+  initSb().catch(e => console.warn('supabase', e));
+  show('home');
+  const qs = new URLSearchParams(location.search), jc = qs.get('join');
+  if (jc && /^[\w-]{4,40}$/.test(jc)) { try { localStorage.setItem('pendingJoin', jc); } catch {} history.replaceState(null, '', location.pathname);
+    if (!me) { moreOpen.add('acc'); show('more'); setTimeout(() => toast('👥 הוזמנת לקבוצה! מתחברים כאן, ואחרי אישור המנהל תצורפו אוטומטית.', 7000), 400); }
+    else if (!access.allowed) { moreOpen.add('acc'); show('more'); setTimeout(() => toast('👥 הוזמנת לקבוצה! שלחו בקשת גישה, ואחרי האישור תצורפו אוטומטית.', 7000), 400); }
+    else tryPendingJoin(); }
+  const act = qs.get('a');
+  if (act) { history.replaceState(null, '', location.pathname);
+    if (act === 'dig') { show('map'); setTimeout(() => digSheet(), 300); }
+    if (act === 'start') { if (D.meta.lastSite && D.sites.some(x => x.id === D.meta.lastSite)) { await setSite(D.meta.lastSite); setTimeout(() => startSession(), 300); } else toast('קודם בוחרים מיקום'); }
+    if (act === 'guides') setTimeout(() => guidesSheet(), 300);
+  }
+  try { if (!act && !localStorage.getItem('toured') && !D.finds.length) setTimeout(() => { if (!Q('#sheet').classList.contains('on')) tour(0); }, 900); } catch {}
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    const had = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.register('sw.js').then(r => { setInterval(() => r.update().catch(() => {}), 3600000); }).catch(() => {});
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!had) return;
+      if (rec || Q('#sheet').classList.contains('on')) { toast('🔄 גרסה חדשה מוכנה. היא תיטען בפתיחה הבאה.', 5000); return; }
+      try { if (sessionStorage.getItem('swReloaded')) return; sessionStorage.setItem('swReloaded', '1'); } catch {}
+      location.reload();
+    });
+  }
+})();

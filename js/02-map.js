@@ -1,0 +1,170 @@
+// ILDetect · 02-map
+/* ---------- map ---------- */
+const map = L.map('map', {zoomControl:false, attributionControl:true}).setView([32.2879, 34.9275], 16);
+const baseOsm = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:20, maxNativeZoom:19, attribution:'© OpenStreetMap'});
+const baseSat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {maxZoom:20, maxNativeZoom:19, attribution:'© Esri, Maxar'});
+let baseIsSat = false;
+function setBase(sat) { baseIsSat = sat; (sat ? baseOsm : baseSat).remove(); (sat ? baseSat : baseOsm).addTo(map); const b = document.getElementById('bSat'); if (b) b.classList.toggle('on', sat); }
+baseOsm.addTo(map);
+const layers = {pois:L.layerGroup().addTo(map), finds:L.layerGroup().addTo(map), zones:L.layerGroup().addTo(map), track:L.layerGroup().addTo(map), view:L.layerGroup().addTo(map)};
+let heat = null, heatOn = false;
+const junkLayer = L.layerGroup(), cvs = L.canvas({padding:.3});
+const showJunkLayer = () => { const on = map.getZoom() >= 17; if (on && !map.hasLayer(junkLayer)) junkLayer.addTo(map); else if (!on && map.hasLayer(junkLayer)) junkLayer.remove(); };
+map.on('zoomend', () => showJunkLayer());
+const dot = (color, size = 16, txt = '') => L.divIcon({className:'', iconSize:[size, size], iconAnchor:[size / 2, size / 2], html:`<div style="width:${size}px;height:${size}px;border-radius:50%;background:${color};border:2px solid #fff;box-shadow:0 1px 4px #0006;display:grid;place-items:center;font-size:${size * .55}px;color:#fff">${txt}</div>`});
+const POI_ICON = {'חניה':'P','אזור מבטיח':'★','לבדוק שוב':'?','מקום ישיבה / פיקניק':'☘','סכנה / מכשול':'!','אחר':'•'};
+
+function drawMap() {
+  layers.pois.clearLayers(); layers.finds.clearLayers(); layers.zones.clearLayers();
+  for (const z of D.zones) {
+    L.circle([z.lat, z.lng], {radius:z.radius, color:'#c0392b', weight:2, dashArray:'6 4', fillOpacity:.15})
+      .bindPopup(`<b>⛔ ${esc(z.name)}</b><br>${esc(z.notes || '')}<br><button data-act="delzone" data-id="${esc(z.id)}">מחק אזור</button>`).addTo(layers.zones);
+  }
+  for (const p of D.pois) {
+    if (p.poly) { L.polygon(p.poly, {color:'#2e86de', weight:2, dashArray:'6 4', fillOpacity:.06}).bindPopup(() => areaPopup(p)).addTo(layers.pois); continue; }
+    L.marker([p.lat, p.lng], {title:p.name, alt:p.name, icon:dot('#1f4d3a', 26, POI_ICON[p.type] || '•')})
+      .bindPopup(`<b>${esc(p.name)}</b><br><span class="muted">${esc(p.type)}</span><br>${esc(p.notes || '')}<br><button data-act="digpoi" data-id="${esc(p.id)}">⛏ חפירה כאן</button> <button data-act="navpoi" data-id="${esc(p.id)}">🧭 נווט</button> <button data-act="delpoi" data-id="${esc(p.id)}">מחק</button>`).addTo(layers.pois);
+  }
+  junkLayer.clearLayers(); const many = D.finds.filter(f => !isJunk(f)).length > 300;
+  for (const f of D.finds) {
+    if (isJunk(f)) { L.circleMarker([f.lat, f.lng], {renderer:cvs, radius:4, color:'#fff', weight:1, fillColor:f.cat === NOISE ? '#b2bec3' : '#7f8c8d', fillOpacity:.95}).on('click', () => showFind(f.id)).addTo(junkLayer); continue; }
+    const c = f.cat === OLD ? '#c0392b' : '#d9822b';
+    if (many) { L.circleMarker([f.lat, f.lng], {renderer:cvs, radius:8, color:'#fff', weight:2, fillColor:c, fillOpacity:1}).on('click', () => showFind(f.id)).addTo(layers.finds); continue; }
+    L.marker([f.lat, f.lng], {title:f.title || f.cat, alt:f.title || f.cat, icon:dot(c, 26, f.cat === OLD ? '!' : '★')}).on('click', () => showFind(f.id)).addTo(layers.finds);
+  }
+  showJunkLayer();
+  drawHeat();
+}
+function drawHeat() {
+  if (heat) { map.removeLayer(heat); heat = null; }
+  if (!heatOn) return; if (!L.heatLayer) { ensureLib('heat').then(drawHeat).catch(() => toast('מפת החום לא נטענה')); return; }
+  const pts = D.finds.filter(f => !isJunk(f)).map(f => [f.lat, f.lng, 1]);
+  heat = L.heatLayer(pts, {radius:28, blur:20, minOpacity:.35}).addTo(map);
+}
+map.on('contextmenu', e => { if (pickMode || drawing) return; digSheet({lat:e.latlng.lat, lng:e.latlng.lng}); });
+map.on('popupopen', e => {
+  const el = e.popup.getElement();
+  el.querySelectorAll('button[data-act]').forEach(b => b.onclick = async () => {
+    if (b.dataset.act === 'grid') { gridArea = gridArea === b.dataset.id ? null : b.dataset.id; drawGrid(); }
+    if (b.dataset.act === 'digpoi') { const p = D.pois.find(x => x.id === b.dataset.id); map.closePopup(); if (p) digSheet({lat:p.lat, lng:p.lng}); }
+    if (b.dataset.act === 'navpoi') { const p = D.pois.find(x => x.id === b.dataset.id); if (p) navTo(p); }
+    if (b.dataset.act === 'delpoi') await removeItem('pois', b.dataset.id, 'למחוק את הנקודה?');
+    if (b.dataset.act === 'delzone') await removeItem('zones', b.dataset.id, 'למחוק את האזור האסור?');
+    map.closePopup();
+  });
+});
+
+/* ---------- sites ---------- */
+const REGIONS = ['צפון','מרכז','דרום'];
+const regionOf = s => s.region || (s.lat >= 32.45 ? 'צפון' : s.lat >= 31.75 ? 'מרכז' : 'דרום');
+function siteOptions(withNew) {
+  const cur = D.meta.site && D.sites.some(s => s.id === D.meta.site) ? D.meta.site : '';
+  return `<option value="" disabled${cur ? '' : ' selected'}>📍 בחרו מיקום…</option>` + REGIONS.map(r => { const ss = D.sites.filter(s => regionOf(s) === r).sort((a, b) => a.name.localeCompare(b.name, 'he')); return ss.length ? `<optgroup label="${r}">${ss.map(s => `<option value="${esc(s.id)}"${s.id === cur ? ' selected' : ''}>${s.tag === 'מנדט' ? '🎖 ' : ''}${esc(s.name)}</option>`).join('')}</optgroup>` : ''; }).join('') + (withNew ? '<option value="__new">＋ אתר חדש (מרכז המפה)</option>' : '');
+}
+function renderSites() { Q('#siteSel').innerHTML = siteOptions(true); }
+async function setSite(id) { await setMeta('site', id); renderSites(); goSite(); conds = null; renderHome(); drawCoverage(); }
+Q('#siteSel').onchange = async e => {
+  if (e.target.value === '__new') { renderSites(); return newSite(); }
+  await setMeta('site', e.target.value); goSite(); conds = null; renderHome(); drawCoverage();
+};
+function goSite() { const s = D.sites.find(x => x.id === D.meta.site); if (s) map.setView([s.lat, s.lng], s.zoom || 16); else map.setView([31.8, 35.0], 8); }
+function newSite() {
+  const c = map.getCenter();
+  openSheet(`<h2>אתר חיפוש חדש</h2><p class="muted">האתר יישמר במרכז המפה הנוכחי. הזיזו את המפה קודם אם צריך.</p>
+    <label for="sN">שם האתר</label><input id="sN" placeholder="למשל: חוף פולג">
+    <label for="sR">אזור</label><select id="sR">${REGIONS.map(r => `<option${r === regionOf({lat:c.lat}) ? ' selected' : ''}>${r}</option>`).join('')}</select>
+    <label for="sNo">הערות</label><textarea id="sNo" rows="2"></textarea>
+    <p class="muted">⚠ ודאו שהאתר אינו אתר עתיקות מוכרז או שמורת טבע.</p>
+    <div class="row"><button class="pri" id="sOk">שמור</button><button id="sX">ביטול</button></div>`);
+  Q('#sX').onclick = closeSheet;
+  Q('#sOk').onclick = async () => {
+    const name = Q('#sN').value.trim(); if (!name) return toast('צריך שם לאתר');
+    const s = {id:uid(), name, lat:c.lat, lng:c.lng, zoom:map.getZoom(), region:Q('#sR').value, notes:Q('#sNo').value.trim()};
+    await put('sites', s); D.sites.push(s); await setMeta('site', s.id); renderSites(); closeSheet(); toast('האתר נשמר');
+  };
+}
+
+/* ---------- GPS ---------- */
+let pos = null, meMarker = null, accCircle = null, follow = false, watchId = null;
+const inZones = new Set();
+function startGps() {
+  if (!('geolocation' in navigator)) return toast('המכשיר לא תומך ב־GPS');
+  let gpsWarned = 0; watchId = navigator.geolocation.watchPosition(onPos, err => { if (err.code === 1) return toast('צריך לאשר לאפליקציה גישה למיקום בהגדרות הדפדפן', 4000); if (pos && Date.now() - pos.ts < 90000) return; if (Date.now() - gpsWarned > 120000) { gpsWarned = Date.now(); toast('אין קליטת GPS כרגע', 4000); } }, {enableHighAccuracy:true, maximumAge:2000, timeout:20000});
+}
+function onPos(p) {
+  pos = {lat:p.coords.latitude, lng:p.coords.longitude, acc:p.coords.accuracy, ts:p.timestamp};
+  const ll = [pos.lat, pos.lng];
+  if (!meMarker) { meMarker = L.marker(ll, {title:'המיקום שלי', alt:'המיקום שלי', keyboard:false, icon:dot('#2e86de', 18), zIndexOffset:1000}).addTo(map); accCircle = L.circle(ll, {radius:pos.acc, color:'#2e86de', weight:1, fillOpacity:.08}).addTo(map); }
+  else { meMarker.setLatLng(ll); accCircle.setLatLng(ll).setRadius(pos.acc); }
+  if (follow) map.panTo(ll);
+  checkZones(); checkAntiquities(); if (rec) addTrackPoint(); if (navT) updNav();
+}
+function checkZones() {
+  const here = [pos.lat, pos.lng]; const hits = [];
+  for (const z of D.zones) {
+    const d = hav(here, [z.lat, z.lng]);
+    if (d <= z.radius) { hits.push(z.name); if (!inZones.has(z.id)) { inZones.add(z.id); try { navigator.vibrate?.([300, 150, 300]); } catch {} } }
+    else if (d > z.radius + 15) inZones.delete(z.id);
+  }
+  if (typeof antiHit !== 'undefined' && antiHit) { hits.push('אתר עתיקות מוכרז (GovMap)'); if (!inZones.has('_gov')) { inZones.add('_gov'); try { navigator.vibrate?.([300, 150, 300]); } catch {} } } else inZones.delete('_gov');
+  const w = Q('#warn');
+  if (hits.length) { w.textContent = '⛔ אתם בתוך אזור אסור לחיפוש: ' + hits.join(', ') + '. כבו את הגלאי וצאו מהאזור.'; w.classList.add('on'); }
+  else w.classList.remove('on');
+}
+Q('#bLoc').onclick = () => { follow = !follow; Q('#bLoc').classList.toggle('on', follow); if (pos) map.setView([pos.lat, pos.lng], Math.max(map.getZoom(), 17)); else toast('מחפש GPS…'); };
+map.on('dragstart', () => { follow = false; Q('#bLoc').classList.remove('on'); });
+Q('#bHeat').onclick = () => { heatOn = !heatOn; Q('#bHeat').classList.toggle('on', heatOn); drawHeat(); if (heatOn && !D.finds.some(f => f.cat !== JUNK)) toast('עדיין אין ממצאים למפת החום'); };
+
+/* ---------- track recording ---------- */
+let rec = null, recLine = null, recTimer = null, wakeLock = null;
+Q('#bTrack').onclick = () => rec ? stopTrack() : startTrack();
+async function startTrack() {
+  rec = {id:uid(), siteId:D.meta.site, start:Date.now(), points:[], distance:0, profileId:D.meta.activeProfile || null, car:carFor(D.sites.find(s => s.id === D.meta.site))};
+  covOn = true; Q('#bCov').classList.add('on');
+  layers.track.clearLayers(); layers.view.clearLayers();
+  recLine = L.polyline([], {color:'#d9822b', weight:5}).addTo(layers.track);
+  Q('#bTrack').innerHTML = '<svg class="ic" aria-hidden="true"><use href="#i-square"/></svg>עצור מעקב'; Q('#bTrack').className = 'dng';
+  Q('#hud').classList.add('on'); follow = true; Q('#bLoc').classList.add('on');
+  recTimer = setInterval(updHud, 1000); updHud();
+  try { wakeLock = await navigator.wakeLock?.request('screen'); } catch {}
+  if (pos) addTrackPoint();
+  toast('המעקב התחיל. השאירו את המסך דלוק לדיוק מרבי.');
+}
+function addTrackPoint() {
+  if (!pos || pos.acc > 35) return;
+  const p = [pos.lat, pos.lng], last = rec.points[rec.points.length - 1];
+  if (last) { const d = hav([last[0], last[1]], p); if (d < 3) return; rec.distance += d; }
+  rec.points.push([pos.lat, pos.lng, pos.ts]); recLine.addLatLng(p); drawCoverage(); pushLive();
+}
+Q('#hud').onclick = () => { if (rec?.car) navTo({name:'🚗 הרכב', lat:rec.car[0], lng:rec.car[1]}); };
+function updHud() { if (!rec) return; Q('#hud').classList.toggle('car', !!rec.car); Q('#hud').setAttribute('role', 'button'); Q('#hud').setAttribute('aria-label', 'נווט לרכב'); const fs = D.finds.filter(f => f.ts >= rec.start), n = fs.filter(f => !isJunk(f)).length; Q('#hud').textContent = `⏱ ${fmtDur(Date.now() - rec.start)} · 👣 ${fmtKm(rec.distance)} · ⛏ ${fs.length} · 💰 ${n}` + hudArea() + sunHud(); if (Q('#v-home').classList.contains('on')) renderHome(); }
+async function stopTrack() {
+  clearInterval(recTimer); rec.end = Date.now();
+  try { await wakeLock?.release(); } catch {} wakeLock = null;
+  const t = rec; rec = null; await setMeta('lastCar', t.car || (t.points[0] ? [t.points[0][0], t.points[0][1]] : null)); const safe = await endLive(true);
+  Q('#bTrack').innerHTML = '<svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>התחל מעקב'; Q('#bTrack').className = 'pri'; Q('#hud').classList.remove('on');
+  if (t.points.length < 2) { toast('המסלול קצר מדי ולא נשמר'); layers.track.clearLayers(); drawCoverage(); renderHome(); outingSummary(t, safe, false); return; }
+  await put('tracks', t); D.tracks.push(t); drawCoverage(); renderAll(); checkBadges(); outingSummary(t, safe, true);
+  if (t.shareCov) shareTrackCov(t).catch(e => console.warn('cov', e));
+}
+document.addEventListener('visibilitychange', async () => { if (rec && document.visibilityState === 'visible' && !wakeLock) { try { wakeLock = await navigator.wakeLock?.request('screen'); } catch {} } });
+
+/* ---------- sheet ---------- */
+function openSheet(html) { Q('#sheetBody').innerHTML = html; Q('#sheet').classList.add('on'); }
+function closeSheet() { Q('#sheet').classList.remove('on'); Q('#sheetBody').innerHTML = ''; }
+Q('#sheet').onclick = e => { if (e.target.id === 'sheet') closeSheet(); };
+function ask(q, yes = 'כן', cls = 'dng') { return new Promise(r => { openSheet(`<h2>${esc(q)}</h2><div class="row" style="margin-top:12px"><button class="${cls}" id="aY">${esc(yes)}</button><button id="aN">ביטול</button></div>`); Q('#aY').onclick = () => { closeSheet(); r(true); }; Q('#aN').onclick = () => { closeSheet(); r(false); }; }); }
+async function removeItem(store, id, q) { if (!(await ask(q, 'מחק'))) return; await del(store, id); D[store] = D[store].filter(x => x.id !== id); drawMap(); renderAll(); }
+
+/* ---------- photos ---------- */
+async function compress(file) {
+  const img = await createImageBitmap(file).catch(() => null);
+  if (!img) return file;
+  const k = Math.min(1, 1400 / Math.max(img.width, img.height));
+  const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  return await new Promise(r => c.toBlob(b => r(b || file), 'image/jpeg', .82));
+}
+const urls = new Map();
+const photoUrl = f => { if (!f.photo) return ''; if (!urls.has(f.id)) urls.set(f.id, URL.createObjectURL(f.photo)); return urls.get(f.id); };
+

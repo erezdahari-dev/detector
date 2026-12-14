@@ -1,0 +1,12 @@
+{
+  "name": "ildetect-tests",
+  "private": true,
+  "description": "ספריות שהבדיקות מגישות מקומית במקום מה־CDN",
+  "devDependencies": {
+    "@supabase/supabase-js": "2.45.4",
+    "axe-core": "4.14.1",
+    "leaflet": "1.9.4",
+    "leaflet.heat": "0.2.0",
+    "proj4": "2.9.0"
+  }
+}
