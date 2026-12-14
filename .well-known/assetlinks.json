@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "app.ildetect.twa",
+    "sha256_cert_fingerprints": ["78:A5:D0:08:12:40:A5:23:E2:CA:6E:A6:11:02:D7:AA:38:BF:B8:53:A1:C5:F9:EF:75:89:04:8E:2E:5A:6F:4D"]
+  }
+}]

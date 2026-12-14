@@ -1,0 +1,70 @@
+{
+  "packageId": "app.ildetect.twa",
+  "host": "ildetect.app",
+  "name": "ILDetect",
+  "launcherName": "ILDetect",
+  "display": "standalone",
+  "themeColor": "#1F4D3A",
+  "themeColorDark": "#000000",
+  "navigationColor": "#000000",
+  "navigationColorDark": "#000000",
+  "navigationDividerColor": "#000000",
+  "navigationDividerColorDark": "#000000",
+  "backgroundColor": "#F2EAD8",
+  "enableNotifications": true,
+  "startUrl": "/",
+  "iconUrl": "https://ildetect.app/icon-512.png",
+  "maskableIconUrl": "https://ildetect.app/icon-maskable-512.png",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "./upload.keystore",
+    "alias": "upload"
+  },
+  "appVersionName": "1.0.0",
+  "appVersionCode": 1,
+  "shortcuts": [
+    {
+      "name": "התחל יציאה",
+      "shortName": "יציאה",
+      "url": "https://ildetect.app/?a=start",
+      "chosenIconUrl": "https://ildetect.app/icon-192.png"
+    },
+    {
+      "name": "חפירה",
+      "shortName": "חפירה",
+      "url": "https://ildetect.app/?a=dig",
+      "chosenIconUrl": "https://ildetect.app/icon-192.png"
+    },
+    {
+      "name": "מדריכים",
+      "shortName": "מדריכים",
+      "url": "https://ildetect.app/?a=guides",
+      "chosenIconUrl": "https://ildetect.app/icon-192.png"
+    }
+  ],
+  "generatorApp": "unknown",
+  "webManifestUrl": "https://ildetect.app/manifest.json",
+  "fallbackType": "customtabs",
+  "features": {
+    "locationDelegation": {
+      "enabled": true
+    }
+  },
+  "alphaDependencies": {
+    "enabled": false
+  },
+  "enableSiteSettingsShortcut": true,
+  "isChromeOSOnly": false,
+  "isMetaQuest": false,
+  "fullScopeUrl": "https://ildetect.app/",
+  "minSdkVersion": 24,
+  "orientation": "portrait",
+  "fingerprints": [],
+  "additionalTrustedOrigins": [],
+  "retainedBundles": [],
+  "protocolHandlers": [],
+  "fileHandlers": [],
+  "launchHandlerClientMode": "",
+  "displayOverride": [],
+  "appVersion": "1.0.0"
+}

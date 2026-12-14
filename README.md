@@ -119,3 +119,10 @@ python3 tools/csp.py
 ## מעבר לדומיין ildetect.app
 - הקוד כבר מוכן: בכתובת הישנה האפליקציה בודקת אם `https://ildetect.app/moved.json` קיים, ואם כן מציעה להעביר את כל הנתונים המקומיים בלחיצה (postMessage בין שני החלונות, עם בדיקת מקור בשני הצדדים).
 - כשהדומיין מוכן: מוסיפים קובץ `CNAME` עם `ildetect.app`, מגדירים את הדומיין ב־GitHub Pages ומפעילים HTTPS, ומוסיפים את הכתובת ב־Supabase (Authentication → URL Configuration).
+
+## אפליקציית אנדרואיד (Google Play)
+- תיקיית `android/`: פרויקט Trusted Web Activity שנוצר עם Bubblewrap. שם החבילה `app.ildetect.twa`, והוא פותח את https://ildetect.app.
+- הבנייה מתבצעת ב־GitHub Actions (`android.yml`) בכל שינוי ב־android/, או בהפעלה ידנית. התוצר הוא קובץ AAB להעלאה ל־Play, וקובץ APK.
+- החתימה נעשית עם מפתח העלאה שנשמר רק בסודות המאגר: `ANDROID_KEYSTORE_B64` ו־`ANDROID_KEYSTORE_PASSWORD`.
+- `.well-known/assetlinks.json` מאמת שהאפליקציה שייכת לאתר. אחרי ההעלאה הראשונה ל־Play צריך להוסיף לו גם את טביעת האצבע של מפתח החתימה של Google (App signing key certificate).
+- בכל גרסה חדשה בחנות מעלים את `appVersionCode` ב־android/app/build.gradle ובקובץ twa-manifest.json.
