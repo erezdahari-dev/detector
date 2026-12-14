@@ -43,6 +43,7 @@ async def main():
             if 'supabase-js' in u: return await r.fulfill(path=FAKESB, content_type='text/javascript')
             if u.startswith('https://app/'): return await r.fulfill(path=ROOT + (u[12:].split('?')[0].split('#')[0] or 'index.html'))
             if 'govmap' in u: return await r.abort()
+            if os.environ.get('OFFLINE'): return await (r.fulfill(path=os.path.join(ROOT,'tests','fixtures','wx.json')) if 'open-meteo' in u else r.fulfill(path=ROOT+'tests/node_modules/'+{'leaflet.js':'leaflet/dist/leaflet.js','leaflet.css':'leaflet/dist/leaflet.css'}[u.split('/')[-1]]) if 'leaflet' in u and u.split('/')[-1] in ('leaflet.js','leaflet.css') else r.abort())
             await r.continue_()
         await ctx.route('**/*', route)
         await ctx.add_init_script("localStorage.setItem('toured','1');localStorage.setItem('consent',JSON.stringify({v:9,t:1}));localStorage.setItem('lang','he')")
@@ -58,7 +59,10 @@ async def main():
         except Exception: pass
         try: await pg.click('#ssAll')
         except Exception: pass
-        await pg.click('#ssGo'); await pg.wait_for_timeout(1500); await hide_toast()
+        await pg.click('#ssGo'); await pg.wait_for_timeout(1500)
+        await pg.evaluate("closeSheet()"); await pg.wait_for_timeout(300)
+        if not await pg.locator('#bDig').is_visible(): await pg.click('nav [data-v=map]'); await pg.wait_for_timeout(800)
+        await hide_toast(); await pg.evaluate("Q('#sheet').classList.contains('on')&&!document.querySelector('#sheet #fT,#sheet [data-k]')&&closeSheet()")
         pts = []
         for lane in range(5):
             xs = [i * 0.00011 for i in range(11)]
@@ -78,10 +82,10 @@ async def main():
                 if d[0] == 'F':
                     await pg.set_input_files('#fP', os.path.join(OUT, COINS[d[2]][0])); await pg.fill('#fT', d[3])
                     await pg.wait_for_timeout(300); await pg.click('#fOk'); await pg.wait_for_timeout(800)
-                await hide_toast()
-        await pg.wait_for_timeout(2500); await hide_toast()
+                await hide_toast(); await pg.evaluate("Q('#sheet').classList.contains('on')&&!document.querySelector('#sheet #fT,#sheet [data-k]')&&closeSheet()")
+        await pg.evaluate("follow=false; map.fitBounds(recLine.getBounds(),{padding:[50,50],animate:false})"); await pg.wait_for_timeout(4000); await hide_toast()
         await shot('02-map.png')
-        await pg.click('#bTrack'); await pg.wait_for_timeout(1800); await hide_toast()
+        await pg.click('#bTrack'); await pg.wait_for_timeout(1800); await pg.evaluate("(()=>{const t=document.getElementById('toast'); if(t) t.style.visibility='hidden'})()")
         await shot('04-summary.png')
         try: await pg.click('#osX')
         except Exception: await pg.keyboard.press('Escape')
@@ -90,15 +94,14 @@ async def main():
         await pg.keyboard.press('Escape'); await pg.goto('https://app/?a=guides'); await pg.wait_for_timeout(3000); await shot('07-guides.png')
         # feature graphic
         fg = await b.new_page(viewport={'width': 1024, 'height': 500})
-        await fg.route('**/*', lambda r: r.fulfill(path=ROOT + r.request.url.split('https://app/')[1].split('?')[0]) if r.request.url.startswith('https://app/') else r.abort())
         await fg.set_content(f"""<html dir="rtl"><body style="margin:0;width:1024px;height:500px;overflow:hidden;font-family:'Noto Sans Hebrew','DejaVu Sans',sans-serif;background:linear-gradient(135deg,#1f4d3a 0%,#2f6b52 60%,#b4581c 140%);color:#fff;position:relative">
         <div style="position:absolute;right:70px;top:110px;width:520px">
-          <div style="display:flex;align-items:center;gap:22px"><img src="https://app/icon-512.png" style="width:110px;height:110px;border-radius:26px;box-shadow:0 8px 24px #0005">
+          <div style="display:flex;align-items:center;gap:22px"><img src="data:image/png;base64,{__import__('base64').b64encode(open(ROOT+'icon-512.png','rb').read()).decode()}" style="width:110px;height:110px;border-radius:26px;box-shadow:0 8px 24px #0005">
           <div style="font-size:76px;font-weight:800;letter-spacing:1px" dir="ltr">ILDetect</div></div>
           <div style="font-size:38px;font-weight:700;margin-top:26px;line-height:1.3">יומן שטח לגלאי מתכות</div>
           <div style="font-size:26px;margin-top:12px;opacity:.9;line-height:1.4">מפה · מסלולים · ממצאים · בטיחות בשטח</div></div>
         <img src="data:image/png;base64,{__import__('base64').b64encode(open(os.path.join(OUT,'02-map.png'),'rb').read()).decode()}" style="position:absolute;left:70px;top:40px;width:240px;border-radius:26px;border:8px solid #111;box-shadow:0 14px 40px #0007;transform:rotate(-4deg)">
-        </body></html>""", base_url='https://app/')
+        </body></html>""")
         await fg.wait_for_timeout(1500); await fg.screenshot(path=os.path.join(OUT, 'feature-graphic-1024x500.png'))
         await b.close()
     for c in COINS: os.remove(os.path.join(OUT, c[0]))
