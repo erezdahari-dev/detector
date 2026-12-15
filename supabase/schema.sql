@@ -389,3 +389,6 @@ grant select, insert, update on public.push_state to service_role;
 grant select, delete on public.push_subscriptions to authenticated;
 revoke all on public.push_subscriptions from anon;
 revoke all on public.push_state from anon, authenticated;
+
+-- ===== 16. group challenges (v14_group_challenges): the group owner sets challenges with a start and an end =====
+-- see the migration in the Supabase project; table public.group_challenges, function is_group_owner, limit trigger (30 open per group)

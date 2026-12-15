@@ -24,6 +24,7 @@
       eq(k, v) { filters.push(r => r[k] === v); return b; },
       gt(k, v) { filters.push(r => String(r[k]) > String(v)); return b; },
       gte(k, v) { filters.push(r => String(r[k]) >= String(v)); return b; },
+      lte(k, v) { filters.push(r => String(r[k]) <= String(v)); return b; },
       neq(k, v) { filters.push(r => r[k] !== v); return b; },
       in(k, v) { filters.push(r => v.includes(r[k])); return b; },
       not(k, o, v) { filters.push(r => o === 'is' && v === null ? r[k] != null : true); return b; },

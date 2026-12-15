@@ -362,27 +362,134 @@ async function loadFeed(gid, force) {
   if (paths.length) { const {data} = await sb.storage.from('photos').createSignedUrls(paths, 3600); (data || []).forEach(s => { if (s.signedUrl) signed[s.path] = s.signedUrl; }); }
   feedCache[gid] = {at:Date.now(), items, rx:rx || [], cm:cm || [], mem:mem || [], signed}; return feedCache[gid];
 }
-const CHALLENGES = [
-  {id:'km', i:'🥾', t:'מרתון הסריקה', d:'הכי הרבה ק״מ סריקה החודש (מסלולים משותפים)', unit:'ק״מ'},
-  {id:'coins', i:'🪙', t:'ציד מטבעות', d:'הכי הרבה מטבעות ששותפו בקבוצה החודש', unit:'מטבעות'},
-  {id:'sites', i:'🧭', t:'חוקרי שטח', d:'ממצאים משותפים בהכי הרבה אתרים שונים', unit:'אתרים'},
-  {id:'early', i:'🌅', t:'ציפורי בוקר', d:'הכי הרבה יציאות שהתחילו לפני 8:00 בבוקר', unit:'יציאות'}];
-async function challengeHtml(g, F, nameOf, month) {
-  const now = new Date(), ch = CHALLENGES[(now.getFullYear() * 12 + now.getMonth()) % CHALLENGES.length];
-  const end = new Date(now.getFullYear(), now.getMonth() + 1, 1), days = Math.ceil((end - now) / 86400000);
+/* ---------- group challenges ----------
+   The group owner sets challenges with a start and an end; scores come from what members shared in the group in that time.
+   Without challenges set by the owner, a monthly automatic challenge runs. */
+const CH_KINDS = {
+  km:{i:'🥾', t:'מרתון הסריקה', d:'הכי הרבה ק״מ סריקה, לפי מסלולים ששותפו בקבוצה', unit:'ק״מ'},
+  coins:{i:'🪙', t:'ציד מטבעות', d:'הכי הרבה מטבעות ששותפו בקבוצה', unit:'מטבעות'},
+  sites:{i:'🧭', t:'חוקרי שטח', d:'ממצאים משותפים בהכי הרבה אתרים שונים', unit:'אתרים'},
+  early:{i:'🌅', t:'ציפורי בוקר', d:'הכי הרבה יציאות שהתחילו לפני 8:00 בבוקר', unit:'יציאות'},
+  finds:{i:'💎', t:'אלופי הממצאים', d:'הכי הרבה ממצאים ששותפו בקבוצה, בלי פסולת ואותות שווא', unit:'ממצאים'},
+  outings:{i:'🚶', t:'הכי הרבה יציאות', d:'הכי הרבה יציאות ששותפו בקבוצה', unit:'יציאות'},
+  hours:{i:'⏱️', t:'שעות בשטח', d:'הכי הרבה שעות חיפוש, לפי מסלולים ששותפו בקבוצה', unit:'שעות'},
+  cat:{i:'🎯', t:'ציד לפי סוג', d:'הכי הרבה ממצאים מהסוג שנבחר', unit:'ממצאים'},
+  liked:{i:'❤️', t:'הממצא האהוב', d:'הממצא שקיבל הכי הרבה לבבות מחברי הקבוצה', unit:'לבבות'}};
+const AUTO_KINDS = ['km', 'coins', 'sites', 'early'];
+const chInfo = c => ({...CH_KINDS[c.kind], t:c.title || CH_KINDS[c.kind].t, d:c.kind === 'cat' && c.cat ? T('הכי הרבה ממצאים מסוג') + ' ' + T(c.cat) : CH_KINDS[c.kind].d});
+function fmtLeft(ms) { const h = Math.ceil(ms / 3600000); return h <= 48 ? `${h} שעות` : `${Math.ceil(h / 24)} ימים`; }
+const fmtWhen = t => new Date(t).toLocaleString([], {day:'numeric', month:'numeric', hour:'2-digit', minute:'2-digit'});
+async function chScores(g, c) {
+  const st = new Date(c.starts_at).getTime(), en = Math.min(new Date(c.ends_at).getTime(), Date.now());
+  const inRange = t => t >= st && t <= en;
   const sc = {}; const add = (u, v) => sc[u] = (sc[u] || 0) + v;
-  const finds = F.items.filter(i => new Date(i.created_at) >= month);
-  if (ch.id === 'coins') finds.filter(i => i.data?.cat === 'מטבע').forEach(i => add(i.owner, 1));
-  if (ch.id === 'sites') { const s = {}; finds.forEach(i => { if (i.data?.site) (s[i.owner] ||= new Set()).add(i.data.site); }); Object.entries(s).forEach(([u, set]) => add(u, set.size)); }
-  if (ch.id === 'km' || ch.id === 'early') {
-    try { const {data} = await sb.from('shared').select('owner,created_at,data->distance,data->start').eq('group_id', g.id).eq('kind', 'track').gte('created_at', month.toISOString()).limit(1000);
-      (data || []).forEach(r => { const dist = +(r.distance ?? r.data?.distance) || 0, st = +(r.start ?? r.data?.start) || 0;
-        if (ch.id === 'km') add(r.owner, dist / 1000); else if (st && new Date(st).getHours() < 8) add(r.owner, 1); }); } catch {}
+  const trackKinds = ['km', 'early', 'outings', 'hours'];
+  const kind = trackKinds.includes(c.kind) ? 'track' : 'find';
+  const {data, error} = await sb.from('shared').select('id,owner,created_at,data->distance,data->start,data->end,data->cat,data->site,data->ts').eq('group_id', g.id).eq('kind', kind)
+    .gte('created_at', new Date(st).toISOString()).lte('created_at', new Date(new Date(c.ends_at).getTime() + 86400000).toISOString()).limit(2000);
+  if (error) throw error;
+  // a JSON field arrives at the top level of the row (data->x); read it from data too
+  const rows = (data || []).map(r => { const o = {...r}; for (const k of ['distance', 'start', 'end', 'cat', 'site', 'ts']) if (o[k] == null && r.data) o[k] = r.data[k]; return o; }).filter(r => inRange(+(kind === 'track' ? r.start : r.ts) || new Date(r.created_at).getTime()));
+  if (kind === 'track') rows.forEach(r => {
+    if (c.kind === 'km') add(r.owner, (+r.distance || 0) / 1000);
+    if (c.kind === 'outings') add(r.owner, 1);
+    if (c.kind === 'hours' && r.start && r.end) add(r.owner, Math.max(0, r.end - r.start) / 3600000);
+    if (c.kind === 'early' && r.start && new Date(+r.start).getHours() < 8) add(r.owner, 1);
+  });
+  const real = rows.filter(r => r.cat !== 'פסולת' && r.cat !== NOISE);
+  if (c.kind === 'coins') real.filter(r => r.cat === 'מטבע').forEach(r => add(r.owner, 1));
+  if (c.kind === 'finds') real.forEach(r => add(r.owner, 1));
+  if (c.kind === 'cat') real.filter(r => r.cat === c.cat).forEach(r => add(r.owner, 1));
+  if (c.kind === 'sites') { const s = {}; real.forEach(r => { if (r.site) (s[r.owner] ||= new Set()).add(r.site); }); Object.entries(s).forEach(([u, set]) => add(u, set.size)); }
+  if (c.kind === 'liked' && real.length) {
+    const {data:rx} = await sb.from('reactions').select('shared_id,user_id').in('shared_id', real.slice(0, 500).map(r => r.id));
+    const per = {}; (rx || []).forEach(x => per[x.shared_id] = (per[x.shared_id] || 0) + 1);
+    real.forEach(r => { if (per[r.id] && per[r.id] > (sc[r.owner] || 0)) sc[r.owner] = per[r.id]; });
   }
-  const top = Object.entries(sc).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).slice(0, 5);
-  const fmt = v => ch.id === 'km' ? v.toFixed(1) : String(v);
-  return `<div class="card" style="border-color:var(--accB)"><div class="row" style="justify-content:space-between"><b>${ch.i} אתגר החודש: ${esc(ch.t)}</b><span class="muted">עוד ${days} ימים</span></div><div class="muted">${esc(ch.d)}</div>
-    ${top.length ? top.map(([u, v], k) => `<div class="row" style="justify-content:space-between;margin-top:4px"><span>${['🥇','🥈','🥉'][k] || '·'} ${esc(nameOf(u))}${u === me.id ? ' (אני)' : ''}</span><b>${fmt(v)} ${esc(ch.unit)}</b></div>`).join('') : '<p class="muted" style="margin:6px 0 0">עוד אין משתתפים החודש. הראשון שמשתף — מוביל.</p>'}</div>`;
+  return Object.entries(sc).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
+}
+async function loadChallenges(g) {
+  const since = new Date(Date.now() - 14 * 86400000).toISOString();
+  const {data, error} = await sb.from('group_challenges').select('*').eq('group_id', g.id).gte('ends_at', since).order('starts_at');
+  if (error) throw error;
+  return data || [];
+}
+function autoChallenge() {
+  const now = new Date(), kind = AUTO_KINDS[(now.getFullYear() * 12 + now.getMonth()) % AUTO_KINDS.length];
+  return {id:'auto', kind, title:'', starts_at:new Date(now.getFullYear(), now.getMonth(), 1).toISOString(), ends_at:new Date(now.getFullYear(), now.getMonth() + 1, 1).toISOString(), auto:true};
+}
+async function challengeHtml(g, F, nameOf) {
+  const owner = g.owner === me.id, now = Date.now();
+  let list = [], failed = false;
+  try { list = await loadChallenges(g); } catch (e) { failed = true; }
+  const live = list.filter(c => new Date(c.starts_at) <= now && new Date(c.ends_at) > now);
+  const soon = list.filter(c => new Date(c.starts_at) > now);
+  const done = list.filter(c => new Date(c.ends_at) <= now).reverse();
+  if (!live.length && !soon.length) live.push(autoChallenge());
+  const fmt = (c, v) => ['km', 'hours'].includes(c.kind) ? v.toFixed(1) : String(Math.round(v));
+  const ctl = c => owner && !c.auto ? `<div class="row" style="margin-top:6px"><button class="like" data-che="${esc(c.id)}">✏️ ערוך</button><button class="like" data-chd="${esc(c.id)}">🗑️ מחק</button></div>` : '';
+  const cards = [];
+  for (const c of live) {
+    const inf = chInfo(c); let top = [];
+    try { top = (await chScores(g, c)).slice(0, 5); } catch {}
+    cards.push(`<div class="card" style="border-color:var(--accB)"><div class="row" style="justify-content:space-between"><b>${inf.i} ${c.auto ? 'אתגר החודש' : 'אתגר'}: ${esc(inf.t)}</b><span class="muted">עוד ${fmtLeft(new Date(c.ends_at) - now)}</span></div>
+      <div class="muted">${esc(inf.d)}</div>${c.note ? `<div style="margin-top:4px">${esc(c.note)}</div>` : ''}<div class="muted" style="font-size:.85em">${fmtWhen(c.starts_at)} ← ${fmtWhen(c.ends_at)}</div>
+      ${top.length ? top.map(([u, v], k) => `<div class="row" style="justify-content:space-between;margin-top:4px"><span>${['🥇','🥈','🥉'][k] || '·'} ${esc(nameOf(u))}${u === me.id ? ' (אני)' : ''}</span><b>${fmt(c, v)} ${esc(inf.unit)}</b></div>`).join('') : '<p class="muted" style="margin:6px 0 0">עוד אין משתתפים. הראשון שמשתף מוביל.</p>'}${ctl(c)}</div>`);
+  }
+  for (const c of soon) { const inf = chInfo(c); cards.push(`<div class="card"><b>${inf.i} אתגר קרוב: ${esc(inf.t)}</b><div class="muted">${esc(inf.d)}</div>${c.note ? `<div>${esc(c.note)}</div>` : ''}<div class="muted">מתחיל בעוד ${fmtLeft(new Date(c.starts_at) - now)} · ${fmtWhen(c.starts_at)} ← ${fmtWhen(c.ends_at)}</div>${ctl(c)}</div>`); }
+  for (const c of done.slice(0, 3)) {
+    const inf = chInfo(c); let top = [];
+    try { top = await chScores(g, c); } catch {}
+    cards.push(`<div class="card"><b>🏁 הסתיים: ${inf.i} ${esc(inf.t)}</b><div>${top.length ? `🏆 <b>${esc(nameOf(top[0][0]))}</b> · ${fmt(c, top[0][1])} ${esc(inf.unit)}` : '<span class="muted">לא היו משתתפים</span>'}</div>${ctl(c)}</div>`);
+  }
+  if (owner && !failed) cards.push(`<button id="chNew" style="width:100%;margin-bottom:10px">➕ אתגר חדש לקבוצה</button>`);
+  return cards.join('');
+}
+function bindChallenges(v, g) {
+  if (v.querySelector('#chNew')) v.querySelector('#chNew').onclick = () => challengeSheet(g);
+  v.querySelectorAll('[data-che]').forEach(b => b.onclick = async () => { const {data} = await sb.from('group_challenges').select('*').eq('id', b.dataset.che).single(); if (data) challengeSheet(g, data); });
+  v.querySelectorAll('[data-chd]').forEach(b => b.onclick = async () => {
+    if (!confirm(T('למחוק את האתגר?'))) return;
+    const {error} = await sb.from('group_challenges').delete().eq('id', b.dataset.chd);
+    if (error) return toast(error.message); toast('האתגר נמחק'); renderGroup(true);
+  });
+}
+const toLocalInput = d => { const x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 16); };
+function challengeSheet(g, c) {
+  const now = new Date(); now.setMinutes(0, 0, 0); now.setHours(now.getHours() + 1);
+  const st = c ? new Date(c.starts_at) : now, en = c ? new Date(c.ends_at) : new Date(st.getTime() + 7 * 86400000);
+  const kind = c?.kind || 'finds';
+  openSheet(`<h3>${c ? '✏️ עריכת אתגר' : '➕ אתגר חדש'}</h3>
+    <label for="chK">סוג האתגר</label><select id="chK">${Object.entries(CH_KINDS).map(([k, x]) => `<option value="${k}"${k === kind ? ' selected' : ''}>${x.i} ${esc(x.t)}</option>`).join('')}</select>
+    <p class="muted" id="chD" style="margin:4px 0"></p>
+    <div id="chCatBox"><label for="chCat">סוג הממצא</label><select id="chCat">${CATS.filter(x => x !== 'פסולת' && x !== NOISE).map(x => `<option${x === c?.cat ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select></div>
+    <label for="chT">שם האתגר</label><input id="chT" maxlength="60" value="${esc(c?.title || CH_KINDS[kind].t)}">
+    <label for="chN">הערה לחברי הקבוצה (לא חובה)</label><input id="chN" maxlength="300" value="${esc(c?.note || '')}" placeholder="למשל: הפרס: ארוחת בוקר על חשבון המפסיד">
+    <label for="chS">התחלה</label><input id="chS" type="datetime-local" value="${toLocalInput(st)}">
+    <label for="chE">סיום</label><input id="chE" type="datetime-local" value="${toLocalInput(en)}">
+    <div class="row" style="margin-top:6px"><button class="like" data-chq="2">סוף שבוע</button><button class="like" data-chq="7">שבוע</button><button class="like" data-chq="30">חודש</button></div>
+    <p class="muted" style="margin:6px 0">נספר רק מה שחברי הקבוצה שיתפו בקבוצה בין ההתחלה לסיום.</p>
+    <div class="row"><button class="pri" id="chOk">${c ? 'שמור' : 'צור אתגר'}</button><button id="chX">ביטול</button></div>`);
+  const k = Q('#chK'), t = Q('#chT');
+  let lastAuto = c ? null : t.value;
+  const upd = () => { Q('#chD').textContent = T(CH_KINDS[k.value].d); Q('#chCatBox').hidden = k.value !== 'cat'; if (lastAuto !== null && t.value === lastAuto) { t.value = T(CH_KINDS[k.value].t); lastAuto = t.value; } };
+  k.onchange = upd; upd();
+  Q('#sheet').querySelectorAll('[data-chq]').forEach(b => b.onclick = () => { const s = new Date(Q('#chS').value || Date.now()); Q('#chE').value = toLocalInput(new Date(s.getTime() + +b.dataset.chq * 86400000)); });
+  Q('#chX').onclick = closeSheet;
+  Q('#chOk').onclick = async () => {
+    const s = new Date(Q('#chS').value), e = new Date(Q('#chE').value), title = t.value.trim();
+    if (!title) return toast('צריך שם לאתגר');
+    if (isNaN(s) || isNaN(e)) return toast('צריך לבחור תאריך התחלה וסיום');
+    if (e <= s) return toast('הסיום צריך להיות אחרי ההתחלה');
+    if (e - s > 366 * 86400000) return toast('אתגר יכול להימשך עד שנה');
+    if (!c && e <= Date.now()) return toast('הסיום כבר עבר');
+    const row = {kind:k.value, cat:k.value === 'cat' ? Q('#chCat').value : null, title, note:Q('#chN').value.trim() || null, starts_at:s.toISOString(), ends_at:e.toISOString()};
+    Q('#chOk').disabled = true;
+    const {error} = c ? await sb.from('group_challenges').update(row).eq('id', c.id) : await sb.from('group_challenges').insert({...row, group_id:g.id});
+    Q('#chOk').disabled = false;
+    if (error) return toast('השמירה נכשלה: ' + error.message, 5000);
+    closeSheet(); toast(c ? 'האתגר עודכן' : 'האתגר נוצר. חברי הקבוצה יראו אותו במסך הקבוצה'); renderGroup(true);
+  };
 }
 async function renderGroup(fetchNow) {
   const v = Q('#v-group'); if (!v) return;
@@ -412,13 +519,14 @@ async function renderGroup(fetchNow) {
     return `<div class="card">${u ? `<img src="${esc(u)}" alt="" style="width:100%;max-height:260px;object-fit:cover;border-radius:10px">` : ''}${help ? '<div class="chip old" style="margin-top:8px">❓ עזרה בזיהוי</div>' : d.solved ? `<div class="chip" style="margin-top:8px">✅ זוהה${d.solvedBy ? ' ע״י ' + esc(d.solvedBy) : ''}</div>` : ''}<h3 style="margin-top:8px">${esc(d.title || d.cat)}</h3><div class="muted">${esc(d.by || nameOf(i.owner))}${d.site ? ' · ' + esc(d.site) : ''} · ${fmtDate(new Date(i.created_at).getTime())}${d.vdi != null ? ' · VDI ' + esc(d.vdi) : ''}</div>
       <div class="row" style="margin-top:8px"><button class="like${mine ? ' on' : ''}" data-lk="${esc(i.id)}">${mine ? '❤️' : '🤍'} ${lk.length}</button><button class="like" data-cm="${esc(i.id)}">💬 ${cms.length}</button>${i.owner === me.id ? `<button class="like" data-rm="${esc(i.id)}">הסר</button>` : ''}</div>
       <div data-cbox="${esc(i.id)}" hidden>${cms.map(c => `<div style="margin-top:6px"><b>${esc(c.display_name || nameOf(c.user_id))}:</b> ${esc(c.body)}${c.user_id === me.id ? ` <button class="like" data-cd="${esc(c.id)}" style="min-height:28px">✕</button>` : ''}${help && i.owner === me.id && c.user_id !== me.id ? ` <button class="like" data-acc="${esc(i.id)}" data-ans="${esc(c.id)}" style="min-height:28px">✔ זה הזיהוי</button>` : ''}</div>`).join('')}<div class="row" style="margin-top:6px"><input data-ci="${esc(i.id)}" maxlength="300" placeholder="${help ? 'מה לדעתכם זה?' : 'תגובה…'}" style="flex:1"><button data-cs="${esc(i.id)}">שלח</button></div></div></div>`; };
-  const chal = await challengeHtml(g, F, nameOf, month);
+  const chal = await challengeHtml(g, F, nameOf);
   if (activeGroup !== g.id || !Q('#grFeed')) return;
   Q('#grFeed').innerHTML = `${chal}${fom ? `<div class="card" style="border-color:var(--acc)"><b>🏆 ממצא החודש</b> <span class="muted">(הכי הרבה לבבות)</span><div>${esc(fom.data?.title || fom.data?.cat)} — ${esc(fom.data?.by || nameOf(fom.owner))} · ❤️ ${likes(fom.id).length}</div></div>` : ''}
     ${boardHtml ? `<div class="card"><b>📊 טבלת החודש</b> <span class="muted">(ממצאים משותפים)</span>${boardHtml}</div>` : ''}
     <div class="row" style="justify-content:space-between"><b>${F.mem.length} חברים</b><div class="row">${F.items.some(i => i.data?.help && !i.data?.solved) ? `<button id="grHelp" class="${helpOnly ? 'acc' : ''}" style="min-height:34px">❓ מחכים לזיהוי (${F.items.filter(i => i.data?.help && !i.data?.solved).length})</button>` : ''}<button id="grRef" style="min-height:34px">↻ רענן</button></div></div>
     ${F.items.filter(i => !helpOnly || (i.data?.help && !i.data?.solved)).map(card).join('') || '<div class="card muted">עוד אין ממצאים משותפים. בכל ממצא יש כפתור "שתף בקבוצה".</div>'}`;
   Q('#grRef').onclick = () => renderGroup(true);
+  bindChallenges(Q('#grFeed'), g);
   if (Q('#grHelp')) Q('#grHelp').onclick = () => { helpOnly = !helpOnly; renderGroup(); };
   const v2 = Q('#grFeed');
   v2.querySelectorAll('[data-lk]').forEach(b => b.onclick = async () => { const id = b.dataset.lk, mine = F.rx.some(r => r.shared_id === id && r.user_id === me.id); const {error} = mine ? await sb.from('reactions').delete().eq('shared_id', id).eq('user_id', me.id) : await sb.from('reactions').insert({shared_id:id}); if (error) return toast(error.message); renderGroup(true); });
