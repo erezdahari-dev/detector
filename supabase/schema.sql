@@ -392,3 +392,6 @@ revoke all on public.push_state from anon, authenticated;
 
 -- ===== 16. group challenges (v14_group_challenges): the group owner sets challenges with a start and an end =====
 -- see the migration in the Supabase project; table public.group_challenges, function is_group_owner, limit trigger (30 open per group)
+
+-- ===== 17. groups.auto_challenge (v15): the manager can turn off the automatic monthly challenge =====
+alter table public.groups add column if not exists auto_challenge boolean not null default true;
