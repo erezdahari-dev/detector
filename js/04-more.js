@@ -81,7 +81,7 @@ function renderStats() {
 
 /* ---------- more ---------- */
 function renderMore() {
-  Q('#v-more').innerHTML = `<h2 class="sec">מדריכים ועזרה</h2><div class="card"><div class="row"><button class="pri" id="mGuides">📚 כל המדריכים</button><button id="mTour">▶ סיור היכרות</button><button id="mBug">🐞 דיווח על תקלה</button></div><div class="row" style="margin-top:8px"><button id="mPerm">🔐 הרשאות ופרטיות</button><a href="terms.html" target="_blank" rel="noopener"><button>📄 תקנון</button></a><a href="privacy.html" target="_blank" rel="noopener"><button>🔒 מדיניות פרטיות</button></a></div></div>` + cloudHtml() + profilesHtml() + gearHtml() + permitsHtml() + notifHtml() + displayHtml() + offlineHtml() + exportHtml() + `<h2 class="sec">אתרים</h2>
+  Q('#v-more').innerHTML = `<h2 class="sec">מדריכים ועזרה</h2><div class="card"><div class="row"><button class="pri" id="mGuides">📚 כל המדריכים</button><button id="mTour">▶ סיור היכרות</button><button id="mBug">🐞 דיווח על תקלה</button>${(window.APP_CONFIG || {}).rescueWhatsApp ? '<button id="mRescue">💍 איבדתם משהו? שירות איתור</button>' : ''}</div><div class="row" style="margin-top:8px"><button id="mPerm">🔐 הרשאות ופרטיות</button><a href="terms.html" target="_blank" rel="noopener"><button>📄 תקנון</button></a><a href="privacy.html" target="_blank" rel="noopener"><button>🔒 מדיניות פרטיות</button></a></div></div>` + cloudHtml() + profilesHtml() + gearHtml() + permitsHtml() + notifHtml() + displayHtml() + offlineHtml() + exportHtml() + `<h2 class="sec">אתרים</h2>
     ${D.sites.map(s => `<div class="card"><h3>${esc(s.name)}</h3><p class="muted">${esc(s.notes || '')}</p><div class="row">
       <button data-a="go" data-id="${esc(s.id)}">פתח במפה</button><a href="${waze(s.lat, s.lng)}" target="_blank" rel="noopener"><button class="acc">ניווט בווייז</button></a><button data-a="del" data-id="${esc(s.id)}">מחק</button></div></div>`).join('')}
     <h2 class="sec">שיתוף עם חברים</h2>
@@ -109,7 +109,7 @@ function renderMore() {
   Q('#xAll').onclick = () => exportAll(false);
   Q('#xImp').onclick = () => Q('#importFile').click();
   bindCloud(); bindProfiles(); bindGear(); bindPermits(); bindOffline(); bindDisplay(); bindNotif(); bindExport();
-  Q('#mGuides').onclick = () => guidesSheet(); Q('#mTour').onclick = () => tour(0); Q('#mBug').onclick = bugReport; Q('#mPerm').onclick = () => consentScreen(true);
+  Q('#mGuides').onclick = () => guidesSheet(); Q('#mTour').onclick = () => tour(0); if (Q('#mRescue')) Q('#mRescue').onclick = () => window.open('find.html', '_blank', 'noopener'); Q('#mBug').onclick = bugReport; Q('#mPerm').onclick = () => consentScreen(true);
 }
 
 

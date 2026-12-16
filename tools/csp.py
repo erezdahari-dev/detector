@@ -7,7 +7,7 @@ BASE = ("default-src 'self'; script-src 'self' {h} https://unpkg.com https://cdn
         "style-src 'self' 'unsafe-inline' https://unpkg.com https://fonts.googleapis.com https://*.govmap.gov.il; font-src https://fonts.gstatic.com data:; "
         "img-src 'self' https: data: blob:; media-src 'self' blob:; connect-src 'self' https: wss:; frame-src https://*.govmap.gov.il; worker-src 'self'; "
         "manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'")
-for name in ['index.html', 'watch.html', 'terms.html', 'privacy.html']:
+for name in ['index.html', 'watch.html', 'terms.html', 'privacy.html', 'find.html']:
     p = ROOT / name; s = p.read_text(encoding='utf-8')
     s = re.sub(r'\s*<meta http-equiv="Content-Security-Policy"[^>]*>', '', s)
     hs = ["'sha256-%s'" % base64.b64encode(hashlib.sha256(m.encode('utf-8')).digest()).decode() for m in re.findall(r'<script>(.*?)</script>', s, re.S)]

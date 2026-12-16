@@ -11,6 +11,9 @@ window.APP_CONFIG = {
   googleLogin: true,
   // כתובת ליצירת קשר שמופיעה בתקנון ובמדיניות הפרטיות
   contactEmail: 'erez.dahari@gmail.com',
+  // שירות איתור אבדות (find.html): מספר הוואטסאפ לפניות והשם שמופיע בעמוד. בלי מספר, העמוד מציג "ייפתח בקרוב".
+  rescueWhatsApp: '',
+  rescueName: 'ILDetect',
   // זיהוי ממצאים בבינה מלאכותית (דורש מפתח בשרת). כבוי כברירת מחדל.
   aiIdentify: false,
   // שכבות מפה היסטוריות: [{name:'שם', url:'https://…/{z}/{x}/{y}.png', attribution:'מקור'}]
