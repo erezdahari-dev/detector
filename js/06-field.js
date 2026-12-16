@@ -357,7 +357,7 @@ async function loadFeed(gid, force) {
   const [{data:rx}, {data:cm}, {data:mem}] = await Promise.all([
     ids.length ? sb.from('reactions').select('shared_id,user_id').in('shared_id', ids) : {data:[]},
     ids.length ? sb.from('comments').select('*').in('shared_id', ids).order('created_at') : {data:[]},
-    sb.from('group_members').select('user_id,display_name').eq('group_id', gid)]);
+    sb.from('group_members').select('user_id,display_name,joined_at').eq('group_id', gid)]);
   const signed = {}, paths = items.filter(i => i.photo_path).map(i => i.photo_path);
   if (paths.length) { const {data} = await sb.storage.from('photos').createSignedUrls(paths, 3600); (data || []).forEach(s => { if (s.signedUrl) signed[s.path] = s.signedUrl; }); }
   feedCache[gid] = {at:Date.now(), items, rx:rx || [], cm:cm || [], mem:mem || [], signed}; return feedCache[gid];
@@ -425,9 +425,10 @@ async function challengeHtml(g, F, nameOf) {
   const live = list.filter(c => new Date(c.starts_at) <= now && new Date(c.ends_at) > now);
   const soon = list.filter(c => new Date(c.starts_at) > now);
   const done = list.filter(c => new Date(c.ends_at) <= now).reverse();
-  if (!live.length && !soon.length) live.push(autoChallenge());
+  const autoOn = g.auto_challenge !== false;
+  if (!live.length && !soon.length && autoOn) live.push(autoChallenge());
   const fmt = (c, v) => ['km', 'hours'].includes(c.kind) ? v.toFixed(1) : String(Math.round(v));
-  const ctl = c => owner && !c.auto ? `<div class="row" style="margin-top:6px"><button class="like" data-che="${esc(c.id)}">✏️ ערוך</button><button class="like" data-chd="${esc(c.id)}">🗑️ מחק</button></div>` : '';
+  const ctl = c => !owner ? '' : c.auto ? `<div class="row" style="margin-top:6px"><button class="like" data-chauto="off">🗑️ הסר את האתגר האוטומטי</button></div>` : `<div class="row" style="margin-top:6px"><button class="like" data-che="${esc(c.id)}">✏️ ערוך</button><button class="like" data-chd="${esc(c.id)}">🗑️ מחק</button></div>`;
   const cards = [];
   for (const c of live) {
     const inf = chInfo(c); let top = [];
@@ -443,16 +444,52 @@ async function challengeHtml(g, F, nameOf) {
     cards.push(`<div class="card"><b>🏁 הסתיים: ${inf.i} ${esc(inf.t)}</b><div>${top.length ? `🏆 <b>${esc(nameOf(top[0][0]))}</b> · ${fmt(c, top[0][1])} ${esc(inf.unit)}` : '<span class="muted">לא היו משתתפים</span>'}</div>${ctl(c)}</div>`);
   }
   if (owner && !failed) cards.push(`<button id="chNew" style="width:100%;margin-bottom:10px">➕ אתגר חדש לקבוצה</button>`);
+  if (owner && !autoOn) cards.push(`<button class="like" data-chauto="on" style="margin-bottom:10px">↺ החזר את האתגר החודשי האוטומטי</button>`);
   return cards.join('');
 }
 function bindChallenges(v, g) {
   if (v.querySelector('#chNew')) v.querySelector('#chNew').onclick = () => challengeSheet(g);
   v.querySelectorAll('[data-che]').forEach(b => b.onclick = async () => { const {data} = await sb.from('group_challenges').select('*').eq('id', b.dataset.che).single(); if (data) challengeSheet(g, data); });
+  v.querySelectorAll('[data-chauto]').forEach(b => b.onclick = async () => {
+    const on = b.dataset.chauto === 'on';
+    if (!on && !confirm(T('להסיר את האתגר החודשי האוטומטי מהקבוצה? אפשר להחזיר אותו בכל זמן.'))) return;
+    const {error} = await sb.from('groups').update({auto_challenge:on}).eq('id', g.id);
+    if (error) return toast('השמירה נכשלה: ' + error.message, 5000);
+    g.auto_challenge = on; toast(on ? 'האתגר האוטומטי חזר' : 'האתגר האוטומטי הוסר'); renderGroup(true);
+  });
   v.querySelectorAll('[data-chd]').forEach(b => b.onclick = async () => {
     if (!confirm(T('למחוק את האתגר?'))) return;
     const {error} = await sb.from('group_challenges').delete().eq('id', b.dataset.chd);
     if (error) return toast(error.message); toast('האתגר נמחק'); renderGroup(true);
   });
+}
+/* Group members: names, who manages, when they joined, how much they shared this month.
+   The manager can remove a member and replace the join code so an old invite link stops working. */
+function membersSheet(g, F) {
+  const owner = g.owner === me.id, month = new Date(); month.setDate(1); month.setHours(0, 0, 0, 0);
+  const shared = u => F.items.filter(i => i.owner === u && new Date(i.created_at) >= month).length;
+  const mem = F.mem.slice().sort((a, b) => (b.user_id === g.owner) - (a.user_id === g.owner) || String(a.display_name || '').localeCompare(String(b.display_name || '')));
+  openSheet(`<h3>👥 <span>חברי הקבוצה</span> · ${esc(g.name)} (${mem.length})</h3>
+    ${mem.map(m => `<div class="row" style="justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)">
+      <div><b>${esc(m.display_name || 'חבר')}</b>${m.user_id === g.owner ? ' 👑 <span class="muted">מנהל</span>' : ''}${m.user_id === me.id ? ' <span class="muted">(אני)</span>' : ''}
+        <div class="muted" style="font-size:.85em">${m.joined_at ? `<span>הצטרפות:</span> ${new Date(m.joined_at).toLocaleDateString()} · ` : ''}<span>${shared(m.user_id)} שיתופים החודש</span></div></div>
+      ${owner && m.user_id !== me.id ? `<button class="like" data-mrm="${esc(m.user_id)}" data-mname="${esc(m.display_name || '')}">הסר</button>` : ''}</div>`).join('')}
+    ${owner ? `<p class="muted" style="margin:10px 0 4px">מי שהוסר יכול להצטרף שוב עם קישור ההזמנה הישן. כדי לחסום אותו, החליפו את קוד ההצטרפות ושלחו לשאר קישור חדש.</p><button id="mCode">🔄 החלף קוד הצטרפות</button>` : ''}
+    <div class="row" style="margin-top:10px"><button id="mX">סגור</button></div>`);
+  Q('#mX').onclick = closeSheet;
+  Q('#sheet').querySelectorAll('[data-mrm]').forEach(b => b.onclick = async () => {
+    if (!confirm(T('להסיר את החבר מהקבוצה?') + (b.dataset.mname ? ' ' + b.dataset.mname : ''))) return;
+    const {error} = await sb.from('group_members').delete().eq('group_id', g.id).eq('user_id', b.dataset.mrm);
+    if (error) return toast('ההסרה נכשלה: ' + error.message, 5000);
+    F.mem = F.mem.filter(m => m.user_id !== b.dataset.mrm); toast('החבר הוסר מהקבוצה'); membersSheet(g, F); renderGroup(true);
+  });
+  if (Q('#mCode')) Q('#mCode').onclick = async () => {
+    if (!confirm(T('להחליף את קוד ההצטרפות? קישורי הזמנה ישנים יפסיקו לעבוד.'))) return;
+    const a = new Uint8Array(5); crypto.getRandomValues(a); const code = [...a].map(x => x.toString(16).padStart(2, '0')).join('');
+    const {error} = await sb.from('groups').update({join_code:code}).eq('id', g.id);
+    if (error) return toast('השמירה נכשלה: ' + error.message, 5000);
+    g.join_code = code; toast('קוד ההצטרפות הוחלף. שלחו לחברים קישור הזמנה חדש', 5000); closeSheet(); renderGroup(true);
+  };
 }
 const toLocalInput = d => { const x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 16); };
 function challengeSheet(g, c) {
@@ -523,10 +560,11 @@ async function renderGroup(fetchNow) {
   if (activeGroup !== g.id || !Q('#grFeed')) return;
   Q('#grFeed').innerHTML = `${chal}${fom ? `<div class="card" style="border-color:var(--acc)"><b>🏆 ממצא החודש</b> <span class="muted">(הכי הרבה לבבות)</span><div>${esc(fom.data?.title || fom.data?.cat)} — ${esc(fom.data?.by || nameOf(fom.owner))} · ❤️ ${likes(fom.id).length}</div></div>` : ''}
     ${boardHtml ? `<div class="card"><b>📊 טבלת החודש</b> <span class="muted">(ממצאים משותפים)</span>${boardHtml}</div>` : ''}
-    <div class="row" style="justify-content:space-between"><b>${F.mem.length} חברים</b><div class="row">${F.items.some(i => i.data?.help && !i.data?.solved) ? `<button id="grHelp" class="${helpOnly ? 'acc' : ''}" style="min-height:34px">❓ מחכים לזיהוי (${F.items.filter(i => i.data?.help && !i.data?.solved).length})</button>` : ''}<button id="grRef" style="min-height:34px">↻ רענן</button></div></div>
+    <div class="row" style="justify-content:space-between"><button id="grMem" class="like" style="min-height:34px">👥 ${F.mem.length} חברים</button><div class="row">${F.items.some(i => i.data?.help && !i.data?.solved) ? `<button id="grHelp" class="${helpOnly ? 'acc' : ''}" style="min-height:34px">❓ מחכים לזיהוי (${F.items.filter(i => i.data?.help && !i.data?.solved).length})</button>` : ''}<button id="grRef" style="min-height:34px">↻ רענן</button></div></div>
     ${F.items.filter(i => !helpOnly || (i.data?.help && !i.data?.solved)).map(card).join('') || '<div class="card muted">עוד אין ממצאים משותפים. בכל ממצא יש כפתור "שתף בקבוצה".</div>'}`;
   Q('#grRef').onclick = () => renderGroup(true);
   bindChallenges(Q('#grFeed'), g);
+  if (Q('#grMem')) Q('#grMem').onclick = () => membersSheet(g, F);
   if (Q('#grHelp')) Q('#grHelp').onclick = () => { helpOnly = !helpOnly; renderGroup(); };
   const v2 = Q('#grFeed');
   v2.querySelectorAll('[data-lk]').forEach(b => b.onclick = async () => { const id = b.dataset.lk, mine = F.rx.some(r => r.shared_id === id && r.user_id === me.id); const {error} = mine ? await sb.from('reactions').delete().eq('shared_id', id).eq('user_id', me.id) : await sb.from('reactions').insert({shared_id:id}); if (error) return toast(error.message); renderGroup(true); });
