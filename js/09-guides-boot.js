@@ -169,7 +169,7 @@ async function consentGate() { if (!consentOk()) await consentScreen(false); }
   initSb().catch(e => console.warn('supabase', e));
   setTimeout(() => { pollGroupNews(); pushSync(); }, 8000);
   const qs = new URLSearchParams(location.search), jc = qs.get('join');
-  if (jc && /^[\w-]{4,40}$/.test(jc)) { try { localStorage.setItem('pendingJoin', jc); } catch {} history.replaceState(null, '', location.pathname);
+  if (jc && /^[\w-]{4,40}$/.test(jc)) { try { localStorage.setItem('pendingJoin', jc); } catch {} { const u = new URL(location.href); u.searchParams.delete('join'); history.replaceState(null, '', u.pathname + u.search + u.hash); }
     if (!me) { moreOpen.add('acc'); show('more'); setTimeout(() => toast('👥 הוזמנתם לקבוצה! התחברו כאן. אחרי שהמנהל יאשר אתכם, תצורפו לקבוצה אוטומטית.', 7000), 400); }
     else if (!access.allowed) { moreOpen.add('acc'); show('more'); setTimeout(() => toast('👥 הוזמנתם לקבוצה! שלחו בקשת גישה, ואחרי האישור תצורפו אוטומטית.', 7000), 400); }
     else tryPendingJoin(); }

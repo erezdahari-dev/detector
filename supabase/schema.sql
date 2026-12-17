@@ -395,3 +395,7 @@ revoke all on public.push_state from anon, authenticated;
 
 -- ===== 17. groups.auto_challenge (v15): the manager can turn off the automatic monthly challenge =====
 alter table public.groups add column if not exists auto_challenge boolean not null default true;
+
+-- ===== 18. join on approval (v16): an access request remembers the invite code; approving the user adds them to that group =====
+alter table public.access_requests add column if not exists join_code text check (join_code is null or join_code ~ '^[A-Za-z0-9_-]{4,40}$');
+-- private.join_on_approve(): trigger after insert on public.allowed_users -> group_members row for the request's join_code (see migration v16_join_on_approve)

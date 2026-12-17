@@ -63,7 +63,15 @@ async function checkAccess() {
     allowList = al || []; const before = requests.length; requests = rq || [];
     if (requests.length && requests.length !== before) toast(`🔔 ${requests.length} בקשות הצטרפות ממתינות (מסך "עוד")`, 3500);
   }
-  if (!access.allowed) { const {data} = await sb.from('access_requests').select('*').eq('user_id', me.id).maybeSingle(); myRequest = data || null; }
+  if (!access.allowed) {
+    const {data} = await sb.from('access_requests').select('*').eq('user_id', me.id).maybeSingle(); myRequest = data || null;
+    const code = pendingJoin();
+    if (!myRequest && code && me.email) {
+      const row = {email:me.email.toLowerCase(), display_name:myName().slice(0, 100), message:`הגעתי מקישור הזמנה לקבוצה (קוד ${code})`.slice(0, 300), join_code:code};
+      const {data:ins, error} = await sb.from('access_requests').insert(row).select().maybeSingle();
+      if (!error) { myRequest = ins || row; toast('👥 בקשת ההצטרפות נשלחה למנהל הקבוצה. אחרי האישור תצורפו לקבוצה לבד.', 6000); }
+    }
+  }
   tryPendingJoin();
 }
 /* invite links: ?join=CODE */
@@ -99,8 +107,10 @@ async function initSb() {
   if (me) fullSync(); renderMore();
 }
 const AUTH_BACK = IS_NATIVE ? 'app.ildetect://auth' : location.origin + location.pathname;
+/* the invite code rides along in the sign-in link, so it survives a different browser or mail app */
+const authBack = () => { const c = pendingJoin(); return !IS_NATIVE && c ? AUTH_BACK + '?join=' + encodeURIComponent(c) : AUTH_BACK; };
 async function signIn() {
-  if (!IS_NATIVE) return sb.auth.signInWithOAuth({provider:'google', options:{redirectTo:AUTH_BACK}});
+  if (!IS_NATIVE) return sb.auth.signInWithOAuth({provider:'google', options:{redirectTo:authBack()}});
   // Google does not allow sign-in inside an app's web view: open it in a browser tab that returns to the app.
   const {data, error} = await sb.auth.signInWithOAuth({provider:'google', options:{redirectTo:AUTH_BACK, skipBrowserRedirect:true}});
   if (error || !data?.url) return toast('ההתחברות נכשלה: ' + (error?.message || ''), 4000);
@@ -110,11 +120,21 @@ async function emailSignIn() {
   const inp = document.querySelector('#v-more #cMail'), email = inp.value.trim();
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return toast('כתובת המייל לא תקינה');
   const b = document.querySelector('#v-more #cMailOk'); b.disabled = true;
-  const {error} = await sb.auth.signInWithOtp({email, options:{emailRedirectTo:AUTH_BACK}});
+  const {error} = await sb.auth.signInWithOtp({email, options:{emailRedirectTo:authBack()}});
   b.disabled = false;
   if (error) return toast('השליחה נכשלה: ' + error.message, 4000);
-  openSheet(`<h2>בדקו את המייל 📬</h2><p>שלחנו קישור כניסה אל <b>${esc(email)}</b>. פתחו אותו <b>באותו טלפון ובאותו דפדפן</b>.</p><p class="muted">לא הגיע? בדקו בתיקיית הספאם.</p><button id="mX">הבנתי</button>`);
+  openSheet(`<h2>בדקו את המייל 📬</h2><p>שלחנו מייל כניסה אל <b>${esc(email)}</b>.</p>
+    <label for="mCode">יש במייל קוד? הקלידו אותו כאן</label><div class="row"><input id="mCode" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="123456" dir="ltr" style="flex:1;font-size:22px;letter-spacing:4px;text-align:center"><button class="pri" id="mGo">כניסה</button></div>
+    <p class="muted">או לחצו על הקישור שבמייל. הכי בטוח לפתוח אותו באותו טלפון ובאותו דפדפן. לא הגיע? בדקו בתיקיית הספאם.</p><button id="mX">סגור</button>`);
   Q('#mX').onclick = closeSheet;
+  Q('#mGo').onclick = async () => {
+    const token = Q('#mCode').value.replace(/\s/g, ''); if (!/^\d{6,10}$/.test(token)) return toast('הקוד צריך להיות 6 ספרות');
+    Q('#mGo').disabled = true;
+    const {error:e2} = await sb.auth.verifyOtp({email, token, type:'email'});
+    Q('#mGo').disabled = false;
+    if (e2) return toast(/expired|invalid/i.test(e2.message) ? 'הקוד שגוי או שפג תוקפו. שלחו מייל חדש.' : 'הכניסה נכשלה: ' + e2.message, 5000);
+    closeSheet(); toast('התחברתם ✅');
+  };
 }
 async function signOut() { if (!(await ask('להתנתק? הנתונים יישארו בטלפון.', 'התנתק', 'pri'))) return; if (D.meta.pushOn) await pushDisable(); await sb.auth.signOut(); me = null; myGroups = []; renderMore(); }
 const myName = () => me?.user_metadata?.full_name || me?.email || 'חבר';
@@ -176,7 +196,7 @@ async function showGroupFeed(g) {
 }
 function cloudHtml() {
   if (!sb) return '';
-  if (!me) return `<h2 class="sec">חשבון ושיתוף</h2><div class="card"><p style="margin-top:0">התחברו כדי לגבות את הנתונים לענן, לסנכרן בין מכשירים ולשתף ממצאים עם קבוצת חברים.</p><label style="display:flex;gap:10px;align-items:flex-start;color:var(--ink);margin:6px 0 10px"><input type="checkbox" id="cAgree" style="width:24px;min-height:24px;flex:none"${D.meta.consent ? ' checked' : ''}><span>קראתי ואני מסכים/ה ל<a href="terms.html" target="_blank" rel="noopener">תקנון</a> ול<a href="privacy.html" target="_blank" rel="noopener">מדיניות הפרטיות</a>, כולל שמירת המידע שלי בשרת בגרמניה.</span></label><label for="cMail">כניסה עם קישור במייל (בלי סיסמה)</label><div class="row"><input id="cMail" type="email" inputmode="email" autocomplete="email" placeholder="name@gmail.com" style="flex:1"><button class="pri" id="cMailOk">שלח קישור</button></div>${sbCfg().googleLogin ? '<button id="cIn" style="margin-top:8px">התחברות עם Google</button>' : ''}<p class="muted">הנתונים נשמרים בשרת באירופה. כל משתמש רואה רק את הנתונים שלו ואת מה שחברים שיתפו בקבוצה משותפת.</p></div>`;
+  if (!me) return `<h2 class="sec">חשבון ושיתוף</h2><div class="card"><p style="margin-top:0">התחברו כדי לגבות את הנתונים לענן, לסנכרן בין מכשירים ולשתף ממצאים עם קבוצת חברים.</p><label style="display:flex;gap:10px;align-items:flex-start;color:var(--ink);margin:6px 0 10px"><input type="checkbox" id="cAgree" style="width:24px;min-height:24px;flex:none"${D.meta.consent ? ' checked' : ''}><span>קראתי ואני מסכים/ה ל<a href="terms.html" target="_blank" rel="noopener">תקנון</a> ול<a href="privacy.html" target="_blank" rel="noopener">מדיניות הפרטיות</a>, כולל שמירת המידע שלי בשרת בגרמניה.</span></label><label for="cMail">כניסה עם מייל (בלי סיסמה)</label><div class="row"><input id="cMail" type="email" inputmode="email" autocomplete="email" placeholder="name@gmail.com" style="flex:1"><button class="pri" id="cMailOk">שלח לי מייל</button></div>${sbCfg().googleLogin ? '<button id="cIn" style="margin-top:8px">התחברות עם Google</button>' : ''}<p class="muted">הנתונים נשמרים בשרת באירופה. כל משתמש רואה רק את הנתונים שלו ואת מה שחברים שיתפו בקבוצה משותפת.</p></div>`;
   if (access.checked && !access.allowed) return `<h2 class="sec">חשבון ושיתוף</h2><div class="card"><b>${esc(me.email || myName())}</b><p>החשבון הזה עוד לא מאושר לגיבוי ולשיתוף.</p>${myRequest ? `<p>✅ בקשת ההצטרפות נשלחה ב־${fmtDate(new Date(myRequest.created_at).getTime())} וממתינה לאישור המנהל.</p><div class="row"><button id="cRe">בדוק שוב</button><button id="rqCancel">בטל בקשה</button><button id="cOut">התנתק</button></div>` : `<label for="rqMsg">בקשת הצטרפות (מי אתם, מי הזמין אתכם)</label><textarea id="rqMsg" rows="2" maxlength="300" placeholder="למשל: אני יוסי, חבר של ערז מהשרון">${pendingJoin() ? esc(`הגעתי מקישור הזמנה לקבוצה (קוד ${pendingJoin()})`) : ''}</textarea><div class="row" style="margin-top:8px"><button class="pri" id="rqSend">בקש להצטרף</button><button id="cRe">בדוק שוב</button><button id="cOut">התנתק</button></div>`}<p class="muted">בינתיים האפליקציה עובדת כרגיל, והנתונים נשמרים בטלפון.</p></div>`;
   const pend = (D.meta.outbox || []).length;
   const reqHtml = access.admin && requests.length ? `<div class="card" style="border-color:var(--acc)"><h3>🔔 בקשות הצטרפות (${requests.length})</h3>${requests.map(r => `<div style="margin-bottom:10px"><b>${esc(r.display_name || r.email)}</b><div class="muted">${esc(r.email)} · ${fmtDate(new Date(r.created_at).getTime())}</div>${r.message ? `<div>${esc(r.message)}</div>` : ''}<div class="row" style="margin-top:6px"><button class="pri" data-ok="${esc(r.email)}">אשר</button><button data-no="${esc(r.email)}">דחה</button></div></div>`).join('')}</div>` : '';
@@ -194,7 +214,7 @@ function bindCloud() {
     if (q('#cIn')) q('#cIn').onclick = async () => { if (await agreed()) signIn(); }; q('#cMailOk').onclick = async () => { if (await agreed()) emailSignIn(); }; return; }
   if (access.checked && !access.allowed) {
     q('#cRe').onclick = () => fullSync(true); q('#cOut').onclick = signOut;
-    if (q('#rqSend')) q('#rqSend').onclick = async () => { const {error} = await sb.from('access_requests').insert({email:(me.email || '').toLowerCase(), display_name:myName().slice(0, 100), message:q('#rqMsg').value.trim().slice(0, 300) || null}); if (error) return toast(error.code === '23505' ? 'כבר נשלחה בקשה מהמייל הזה' : 'השליחה נכשלה: ' + error.message, 4000); await checkAccess(); renderMore(); toast('הבקשה נשלחה למנהל'); };
+    if (q('#rqSend')) q('#rqSend').onclick = async () => { const {error} = await sb.from('access_requests').insert({email:(me.email || '').toLowerCase(), display_name:myName().slice(0, 100), message:q('#rqMsg').value.trim().slice(0, 300) || null, ...(pendingJoin() ? {join_code:pendingJoin()} : {})}); if (error) return toast(error.code === '23505' ? 'כבר נשלחה בקשה מהמייל הזה' : 'השליחה נכשלה: ' + error.message, 4000); await checkAccess(); renderMore(); toast('הבקשה נשלחה למנהל'); };
     if (q('#rqCancel')) q('#rqCancel').onclick = async () => { await sb.from('access_requests').delete().eq('user_id', me.id); await checkAccess(); renderMore(); };
     return;
   }
