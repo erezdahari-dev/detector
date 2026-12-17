@@ -47,7 +47,7 @@ const NOTIF_KINDS = [
   ['arrive', '🎯 הגעתם ליעד', 'בזמן ניווט לנקודה, כשאתם מגיעים אליה.'],
   ['group', '👥 פעילות בקבוצה', 'ממצאים, יציאות ובקשות "אבד לי" חדשים, ותגובות על ממצאים ששיתפתם. דורש חשבון מחובר.'],
 ];
-const NOTIF_DEF = {on:true, zone:true, sun:true, due:true, arrive:true, group:true, vib:true, sound:false, sys:false};
+const NOTIF_DEF = {on:true, zone:true, sun:true, due:true, arrive:true, group:true, vib:true, sound:false, sys:IS_NATIVE};
 const notifCfg = () => ({...NOTIF_DEF, ...(D.meta.notif || {})});
 let audioCtx = null;
 function beep(n) {
@@ -57,6 +57,9 @@ function beep(n) {
   } catch {}
 }
 async function sysNotify(title, body, tag) {
+  if (IS_NATIVE) {
+    try { return !!(await window.Capacitor.registerPlugin('Field').notify({title, body, tag})).shown; } catch { return false; }
+  }
   try {
     if (!('Notification' in window) || Notification.permission !== 'granted') return false;
     const opt = {body, tag, icon:'icon-192.png', badge:'icon-192.png', lang:LANG, dir:LANGS[LANG][2] === 'rtl' ? 'rtl' : 'ltr'};
@@ -70,7 +73,8 @@ function notify(kind, title, body, vib) {
   const c = notifCfg(); if (!c.on || !c[kind]) return false;
   if (c.vib && vib) { try { navigator.vibrate?.(vib); } catch {} }
   if (c.sound) beep(kind === 'due' || kind === 'zone' ? 3 : 2);
-  if (c.sys && document.visibilityState === 'hidden') sysNotify(T(title), body ? T(body) : '', kind);
+  // In the Android app the phone notification is sent every time, so a paired watch vibrates even with the phone in a pocket.
+  if (c.sys && (IS_NATIVE || document.visibilityState === 'hidden')) sysNotify(T(title), body ? T(body) : '', kind);
   return true;
 }
 function notifHtml() {
@@ -83,7 +87,7 @@ function notifHtml() {
       <p class="nH"><b>איך להתריע</b></p>
       ${tg('nVib', c.vib, '📳 רטט', '')}
       ${tg('nSound', c.sound, '🔊 צליל', 'שימושי עם אוזניות, כשהטלפון בכיס.')}
-      ${tg('nSys', c.sys && 'Notification' in window && Notification.permission === 'granted', '📲 התראה בטלפון כשהאפליקציה ברקע', 'למשל כשהמסך כבוי בזמן יציאה. הדפדפן יבקש הרשאה. עובד רק כל עוד האפליקציה פתוחה ברקע.')}
+      ${IS_NATIVE ? tg('nSys', c.sys, '⌚ התראה בטלפון ובשעון', 'כל התראה מופיעה גם בהתראות הטלפון ורוטטת. אם יש שעון מחובר (Galaxy Watch או שעון Wear OS אחר), היא מגיעה גם אליו.') : tg('nSys', c.sys && 'Notification' in window && Notification.permission === 'granted', '📲 התראה בטלפון כשהאפליקציה ברקע', 'למשל כשהמסך כבוי בזמן יציאה. הדפדפן יבקש הרשאה. עובד רק כל עוד האפליקציה פתוחה ברקע.')}
       ${tg('nPush', !!D.meta.pushOn, '📡 התראות דחיפה, גם כשהאפליקציה סגורה', 'פעילות בקבוצה, ועבר זמן החזרה כשמיקום חי פעיל. דורש חשבון מחובר. ההתראות עוברות מוצפנות דרך שירות ההתראות של הדפדפן.')}
       <div class="row" style="margin-top:8px"><button id="nTest">🔔 נסו התראה</button><button id="nPushTest"${D.meta.pushOn ? '' : ' hidden'}>📡 בדיקה מהשרת</button></div>
     </fieldset></div>`;
@@ -102,6 +106,11 @@ function bindNotif() {
   Q('#nSys').onchange = async e => {
     const b = e.target;
     if (!b.checked) return save({sys:false});
+    if (IS_NATIVE) {
+      let g = false; try { g = (await window.Capacitor.registerPlugin('Field').notifyPermission()).granted; } catch {}
+      if (!g) { b.checked = false; await save({sys:false}); return toast('לא ניתנה הרשאה להתראות. אפשר לאשר אותה בהגדרות הטלפון ← אפליקציות ← ILDetect ← התראות.', 6000); }
+      await save({sys:true}); return toast('✔ התראות בטלפון ובשעון הופעלו');
+    }
     if (!('Notification' in window)) { b.checked = false; return toast('הדפדפן הזה לא תומך בהתראות. ב־iPhone צריך קודם להוסיף את האפליקציה למסך הבית.', 6000); }
     let perm = Notification.permission;
     if (perm === 'default') { try { perm = await Notification.requestPermission(); } catch { perm = 'denied'; } }

@@ -39,6 +39,13 @@
   };
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') drain(); });
 
+  /* Alerts reach the phone's notifications (and a paired watch): ask once for permission, after the permissions screen. */
+  setTimeout(async () => {
+    if (!notifCfg().sys || D.meta.notifAsked) return;
+    try { await Field.notifyPermission(); } catch {}
+    setMeta('notifAsked', 1);
+  }, 6000);
+
   /* Sign-in: Google and the e-mail link come back to the app as app.ildetect://auth?code=… */
   let pending = null;
   async function finishAuth(url) {

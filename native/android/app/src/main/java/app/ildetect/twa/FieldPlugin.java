@@ -1,6 +1,11 @@
 package app.ildetect.twa;
 
 import android.Manifest;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import androidx.core.app.NotificationCompat;
+import androidx.core.app.NotificationManagerCompat;
 import android.content.Intent;
 import android.hardware.Sensor;
 import android.hardware.SensorManager;
@@ -67,6 +72,49 @@ public class FieldPlugin extends Plugin {
             i.putExtra("minDist", call.getFloat("minDist", 0f));
             ContextCompat.startForegroundService(getContext(), i);
         }
+        call.resolve(r);
+    }
+
+    /* Alerts as phone notifications: they vibrate on the phone and are mirrored to a paired watch (Galaxy Watch, Wear OS). */
+    static final String ALERTS = "alerts";
+
+    @PluginMethod
+    public void notifyPermission(PluginCall call) {
+        if (granted("notifications")) { JSObject r = new JSObject(); r.put("granted", true); call.resolve(r); return; }
+        requestPermissionForAlias("notifications", call, "notifyPermDone");
+    }
+
+    @PermissionCallback
+    private void notifyPermDone(PluginCall call) { JSObject r = new JSObject(); r.put("granted", granted("notifications")); call.resolve(r); }
+
+    @PluginMethod
+    public void notify(PluginCall call) {
+        JSObject r = new JSObject();
+        if (!granted("notifications")) { r.put("shown", false); call.resolve(r); return; }
+        android.content.Context ctx = getContext();
+        NotificationManager nm = (NotificationManager) ctx.getSystemService(android.content.Context.NOTIFICATION_SERVICE);
+        if (Build.VERSION.SDK_INT >= 26 && nm != null && nm.getNotificationChannel(ALERTS) == null) {
+            NotificationChannel ch = new NotificationChannel(ALERTS, "Field alerts", NotificationManager.IMPORTANCE_HIGH);
+            ch.setDescription("Restricted zone, sunset, return time, arrival, group activity, low battery");
+            ch.enableVibration(true);
+            ch.setVibrationPattern(new long[] { 0, 400, 200, 400 });
+            nm.createNotificationChannel(ch);
+        }
+        Intent open = new Intent(ctx, MainActivity.class).setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        PendingIntent pi = PendingIntent.getActivity(ctx, 1, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        String title = call.getString("title", "ILDetect"), body = call.getString("body", ""), tag = call.getString("tag", "alert");
+        NotificationCompat.Builder b = new NotificationCompat.Builder(ctx, ALERTS)
+            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setContentTitle(title).setContentText(body)
+            .setStyle(new NotificationCompat.BigTextStyle().bigText(body))
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setVibrate(new long[] { 0, 400, 200, 400 })
+            .setAutoCancel(true).setContentIntent(pi);
+        try {
+            NotificationManagerCompat.from(ctx).notify(tag, 2, b.build());
+            r.put("shown", true);
+        } catch (SecurityException e) { r.put("shown", false); }
         call.resolve(r);
     }
 

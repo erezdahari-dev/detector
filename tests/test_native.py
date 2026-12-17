@@ -9,7 +9,7 @@ window.Capacitor={isNativePlatform:()=>true, registerPlugin:n=>({
   drain:async()=>{const p=__cap.pts; __cap.pts=[]; return {points:p, steps:__cap.steps, running:true}},
   open:async o=>{__cap.calls.push(['open',o.url])}, close:async()=>{__cap.calls.push(['close'])},
   addListener:async(ev,cb)=>{__cap.ls[ev]=cb; return {remove(){}}},
-  getLaunchUrl:async()=>({}), minimizeApp:()=>{__cap.calls.push(['min'])}})};"""
+  getLaunchUrl:async()=>({}), notify:async o=>{__cap.calls.push(['notify',o.title,o.tag]); return {shown:true}}, notifyPermission:async()=>{__cap.calls.push(['perm']); return {granted:true}}, minimizeApp:()=>{__cap.calls.push(['min'])}})};"""
 B=(32.2879,34.9275)
 async def main():
   async with async_playwright() as p:
@@ -61,6 +61,19 @@ async def main():
         ok('קישור המייל חוזר לאפליקציה', await pg.evaluate("window.__otp && window.__otp.options.emailRedirectTo")=='app.ildetect://auth')
     else: ok('קישור המייל חוזר לאפליקציה', await pg.evaluate("AUTH_BACK")=='app.ildetect://auth')
     await pg.evaluate("closeSheet()")
+    # alerts go to the phone's notifications (and from there to a paired watch)
+    await pg.wait_for_timeout(3500)
+    ok('האפליקציה מבקשת הרשאת התראות פעם אחת', await pg.evaluate("__cap.calls.filter(x=>x[0]==='perm').length")==1)
+    await pg.evaluate("notify('zone','⛔ אזור אסור','בדיקה',[100])"); await pg.wait_for_timeout(300)
+    ok('התראה נשלחת להתראות הטלפון גם כשהאפליקציה פתוחה', await pg.evaluate("__cap.calls.some(x=>x[0]==='notify'&&x[2]==='zone')"))
+    await pg.evaluate("setMeta('notif',{...notifCfg(),sys:false})"); await pg.evaluate("__cap.calls=[]; notify('sun','🌅 שקיעה','')"); await pg.wait_for_timeout(300)
+    ok('כשההתראות בטלפון כבויות לא נשלחת התראה', not await pg.evaluate("__cap.calls.some(x=>x[0]==='notify')"))
+    await pg.evaluate("setMeta('notif',{...notifCfg(),sys:true})")
+    await pg.click('nav [data-v=more]'); await pg.wait_for_timeout(300)
+    await pg.evaluate("document.querySelector('details[data-sec=notif]').open=true"); await pg.wait_for_timeout(500)
+    ok('בהגדרות: "התראה בטלפון ובשעון"', 'בטלפון ובשעון' in await pg.inner_text('details[data-sec=notif]'))
+    await pg.evaluate("__cap.calls=[]"); await pg.click('#nTest'); await pg.wait_for_timeout(300)
+    ok('"נסו התראה" שולח התראה לטלפון ולשעון', await pg.evaluate("__cap.calls.some(x=>x[0]==='notify'&&x[2]==='test')"))
     # Android back button
     await pg.evaluate("guidesSheet()"); await pg.wait_for_timeout(300)
     await pg.evaluate("__cap.ls.backButton()"); await pg.wait_for_timeout(200)
