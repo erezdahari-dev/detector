@@ -162,7 +162,7 @@ async function consentGate() { if (!consentOk()) await consentScreen(false); }
     if (n >= 0 && after !== before) { location.reload(); return; }
   }
   await consentGate();
-  setTimeout(checkMoved, 4000);
+  setTimeout(checkMoved, 4000); { const g = new URLSearchParams(location.search).get('gmtest'); if (g) { const [la, ln, rr] = g.split(',').map(Number); setTimeout(() => gmTest(la, ln, rr), 1500); } }
   startGps();
   initSb().catch(e => console.warn('supabase', e));
   setTimeout(() => { pollGroupNews(); pushSync(); }, 8000);
