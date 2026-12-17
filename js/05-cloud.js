@@ -250,10 +250,11 @@ Q('#gmClose').onclick = () => Q('#gmWrap').classList.remove('on');
 /* Diagnostics for the antiquities check: ?gmtest=lat,lng shows GovMap's raw answer for that point. */
 async function gmTest(lat, lng, r) {
   try {
-    await loadGov(); const c = toItm(lat, lng);
+    Q('#gmWrap').classList.add('on'); await loadGov(); await new Promise(r => setTimeout(r, 4000)); const c = toItm(lat, lng);
     const out = {};
+    const tmo = p => Promise.race([p, new Promise((_, j) => setTimeout(() => j(new Error('timeout 15s')), 15000))]);
     for (const [k, f] of [['getLayerData', () => govmap.getLayerData({LayerName:String(CFG.antiquitiesLayer), Point:{x:c.x, y:c.y}, Radius:r || 15})]]) {
-      try { out[k] = await f(); } catch (e) { out[k] = 'ERR ' + (e && e.message || e); }
+      try { out[k] = await tmo(f()); } catch (e) { out[k] = 'ERR ' + (e && e.message || e); }
     }
     openSheet(`<h2>GovMap test</h2><p>${lat}, ${lng} → ${Math.round(c.x)}, ${Math.round(c.y)}</p><pre id="gmOut" style="white-space:pre-wrap;font-size:11px;direction:ltr;text-align:left;max-height:60vh;overflow:auto" data-notr></pre>`);
     Q('#gmOut').textContent = JSON.stringify(out, null, 1).slice(0, 20000);
