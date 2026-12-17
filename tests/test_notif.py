@@ -43,7 +43,11 @@ async def main():
     ok('ברקע: נשלחת התראת טלפון', len(s)==1 and 'השקיעה' in s[0][0], s)
     await pg.evaluate("Object.defineProperty(document,'visibilityState',{configurable:true,get:()=>'visible'}); window.__sys=[]; notify('sun','x','y',[1])"); await pg.wait_for_timeout(200)
     ok('בחזית: בלי התראת טלפון כפולה', await pg.evaluate("window.__sys.length")==0)
-    await pg.click('#nTest'); await pg.wait_for_timeout(300)
+    await pg.evaluate("startTrack()"); await pg.wait_for_timeout(300)
+    await pg.evaluate("window.__sys=[]; notify('zone','⛔ אזור אסור','בדיקה',[1])"); await pg.wait_for_timeout(300)
+    ok('בזמן יציאה: התראת טלפון (ושעון) גם כשהאתר פתוח', await pg.evaluate("window.__sys.length")==1)
+    await pg.evaluate("stopTrack()"); await pg.wait_for_timeout(500); await pg.evaluate("closeSheet()")
+    await pg.evaluate("window.__sys=[]"); await pg.click('#nTest'); await pg.wait_for_timeout(300)
     ok('כפתור בדיקה', 'כך נראית התראה' in await pg.inner_text('#toast') and await pg.evaluate("window.__sys.length")==1)
     # group news
     await pg.evaluate("setMeta('notifSeen', new Date(Date.now()-60000).toISOString())")

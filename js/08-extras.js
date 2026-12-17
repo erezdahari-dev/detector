@@ -74,7 +74,8 @@ function notify(kind, title, body, vib) {
   if (c.vib && vib) { try { navigator.vibrate?.(vib); } catch {} }
   if (c.sound) beep(kind === 'due' || kind === 'zone' ? 3 : 2);
   // In the Android app the phone notification is sent every time, so a paired watch vibrates even with the phone in a pocket.
-  if (c.sys && (IS_NATIVE || document.visibilityState === 'hidden')) sysNotify(T(title), body ? T(body) : '', kind);
+  // On the website it is sent when the app is in the background, and also during an outing (the screen stays on then), so a paired watch vibrates.
+  if (c.sys && (IS_NATIVE || rec || document.visibilityState === 'hidden')) sysNotify(T(title), body ? T(body) : '', kind);
   return true;
 }
 function notifHtml() {
@@ -87,7 +88,7 @@ function notifHtml() {
       <p class="nH"><b>איך להתריע</b></p>
       ${tg('nVib', c.vib, '📳 רטט', '')}
       ${tg('nSound', c.sound, '🔊 צליל', 'שימושי עם אוזניות, כשהטלפון בכיס.')}
-      ${IS_NATIVE ? tg('nSys', c.sys, '⌚ התראה בטלפון ובשעון', 'כל התראה מופיעה גם בהתראות הטלפון ורוטטת. אם יש שעון מחובר (Galaxy Watch או שעון Wear OS אחר), היא מגיעה גם אליו.') : tg('nSys', c.sys && 'Notification' in window && Notification.permission === 'granted', '📲 התראה בטלפון כשהאפליקציה ברקע', 'למשל כשהמסך כבוי בזמן יציאה. הדפדפן יבקש הרשאה. עובד רק כל עוד האפליקציה פתוחה ברקע.')}
+      ${IS_NATIVE ? tg('nSys', c.sys, '⌚ התראה בטלפון ובשעון', 'כל התראה מופיעה גם בהתראות הטלפון ורוטטת. אם יש שעון מחובר (Galaxy Watch או שעון Wear OS אחר), היא מגיעה גם אליו.') : tg('nSys', c.sys && 'Notification' in window && Notification.permission === 'granted', '📲 התראה בטלפון ובשעון', 'בזמן יציאה וכשהאפליקציה ברקע ההתראה מופיעה גם בהתראות הטלפון, ומגיעה לשעון מחובר. הדפדפן יבקש הרשאה. כשהמסך כבוי לאורך זמן הדפדפן עוצר את האפליקציה, ואז לא יהיו התראות.')}
       ${tg('nPush', !!D.meta.pushOn, '📡 התראות דחיפה, גם כשהאפליקציה סגורה', 'פעילות בקבוצה, ועבר זמן החזרה כשמיקום חי פעיל. דורש חשבון מחובר. ההתראות עוברות מוצפנות דרך שירות ההתראות של הדפדפן.')}
       <div class="row" style="margin-top:8px"><button id="nTest">🔔 נסו התראה</button><button id="nPushTest"${D.meta.pushOn ? '' : ' hidden'}>📡 בדיקה מהשרת</button></div>
     </fieldset></div>`;
