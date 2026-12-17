@@ -546,6 +546,7 @@ async function renderGroup(fetchNow) {
     v.querySelector('h2.sec').after(...box.childNodes); bindPending(v);
     v.querySelectorAll('[data-rqa]').forEach(b => b.onclick = () => approveGroupReq(mine[+b.dataset.rqa]));
     v.querySelectorAll('[data-rqr]').forEach(b => b.onclick = () => rejectGroupReq(mine[+b.dataset.rqr])); }
+  adminPanel(v).catch(e => console.warn('admin', e));
   v.querySelectorAll('[data-gs]').forEach(b => b.onclick = async () => { activeGroup = b.dataset.gs; await setMeta('activeGroup', activeGroup); renderGroup(true); });
   bindGroupManage(v, g);
   if (!g) return;

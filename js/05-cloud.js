@@ -61,7 +61,7 @@ async function checkAccess() {
   if (access.admin) {
     const [{data:al}, {data:rq}] = await Promise.all([sb.from('allowed_users').select('email,is_admin,added_at').order('added_at'), sb.from('access_requests').select('*').order('created_at')]);
     allowList = al || []; const before = requests.length; requests = rq || [];
-    if (requests.length && requests.length !== before) toast(`🔔 ${requests.length} בקשות הצטרפות ממתינות (מסך "עוד")`, 3500);
+    if (requests.length && requests.length !== before) toast(`🔔 ${requests.length} בקשות הצטרפות ממתינות (לשונית "קבוצה")`, 3500);
   }
   if (!access.allowed) { const {data} = await sb.from('access_requests').select('*').eq('user_id', me.id).maybeSingle(); myRequest = data || null; }
   await loadGroupReqs();
@@ -211,10 +211,7 @@ function cloudHtml() {
   if (access.checked && !access.allowed && myGroupReqs.length) return `<h2 class="sec">חשבון ושיתוף</h2><div class="card"><b>${esc(me.email || myName())}</b></div>${pendingCards()}<div class="row"><button id="cOut">התנתק</button></div>`;
   if (access.checked && !access.allowed) return `<h2 class="sec">חשבון ושיתוף</h2><div class="card"><b>${esc(me.email || myName())}</b><p>החשבון הזה עוד לא מאושר לגיבוי ולשיתוף.</p>${myRequest ? `<p>✅ בקשת ההצטרפות נשלחה ב־${fmtDate(new Date(myRequest.created_at).getTime())} וממתינה לאישור המנהל.</p><div class="row"><button id="cRe">בדוק שוב</button><button id="rqCancel">בטל בקשה</button><button id="cOut">התנתק</button></div>` : `<label for="rqMsg">בקשת הצטרפות (מי אתם, מי הזמין אתכם)</label><textarea id="rqMsg" rows="2" maxlength="300" placeholder="למשל: אני יוסי, חבר של ערז מהשרון">${pendingJoin() ? esc(`הגעתי מקישור הזמנה לקבוצה (קוד ${pendingJoin()})`) : ''}</textarea><div class="row" style="margin-top:8px"><button class="pri" id="rqSend">בקש להצטרף</button><button id="cRe">בדוק שוב</button><button id="cOut">התנתק</button></div>`}<p class="muted">בינתיים האפליקציה עובדת כרגיל, והנתונים נשמרים בטלפון.</p></div>`;
   const pend = (D.meta.outbox || []).length;
-  const reqHtml = access.admin && requests.length ? `<div class="card" style="border-color:var(--acc)"><h3>🔔 בקשות הצטרפות (${requests.length})</h3>${requests.map(r => `<div style="margin-bottom:10px"><b>${esc(r.display_name || r.email)}</b><div class="muted">${esc(r.email)} · ${fmtDate(new Date(r.created_at).getTime())}</div>${r.message ? `<div>${esc(r.message)}</div>` : ''}<div class="row" style="margin-top:6px"><button class="pri" data-ok="${esc(r.email)}">אשר</button><button data-no="${esc(r.email)}">דחה</button></div></div>`).join('')}</div>` : '';
-  const adminHtml = reqHtml + (access.admin ? `<div class="card"><h3>משתמשים מורשים</h3>${allowList.map(u => `<div class="row" style="justify-content:space-between;margin-bottom:6px"><span>${esc(u.email)}${u.is_admin ? ' · מנהל' : ''}</span>${u.email === (me.email || '').toLowerCase() ? '' : `<button data-rm="${esc(u.email)}">הסר</button>`}</div>`).join('')}
-      <label for="alMail">הוספת חבר (המייל שאיתו הוא מתחבר)</label><div class="row"><input id="alMail" type="email" inputmode="email" placeholder="friend@gmail.com" style="flex:1" autocapitalize="off"><button class="pri" id="alOk">הוסף</button></div>
-      <p class="muted">רק משתמשים ברשימה יכולים לגבות, לסנכרן ולשתף. הסרה חוסמת את הגישה מיד, אבל לא מוחקת את מה שהמשתמש כבר שמר.</p></div>` : '');
+  const adminHtml = access.admin ? `<div class="card"${requests.length ? ' style="border-color:var(--acc)"' : ''}><b>🛠 <span>ניהול משתמשים וקבוצות</span></b>${requests.length ? ` <span class="chip old">${requests.length} <span>ממתינים</span></span>` : ''}<p class="muted" style="margin:6px 0">אישור חברים, צירוף לקבוצה והסרה — הכול בלשונית "קבוצה".</p><button class="pri" id="admGo">ללשונית קבוצה</button></div>` : '';
   return `<h2 class="sec">חשבון ושיתוף</h2><div class="card"><b>${esc(myName())}</b><div class="muted">${D.meta.lastSync ? 'סונכרן לאחרונה: ' + fmtDate(D.meta.lastSync) : 'עוד לא סונכרן'}${pend ? ` · ${pend} ממתינים לשליחה` : ''}</div>
     <div class="row" style="margin-top:8px"><button id="cSync">סנכרן עכשיו</button><button id="cOut">התנתק</button></div><details style="margin-top:10px"><summary class="muted">מחיקת החשבון</summary><p class="muted">מוחק מהשרת את החשבון, הגיבוי, התמונות ומה ששיתפתם בקבוצות. קבוצה שפתחתם עוברת לחבר אחר בקבוצה.</p><button id="cDel" style="color:var(--red);border-color:var(--red)">🗑 מחק את החשבון שלי</button></details></div>
     <p class="muted">קבוצות, ממצאים משותפים ותגובות — בלשונית "קבוצה".</p>` + adminHtml;
@@ -239,6 +236,7 @@ function bindCloud() {
     al.onclick = async () => { const email = q('#alMail').value.trim().toLowerCase(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return toast('כתובת המייל לא תקינה'); const {error} = await sb.from('allowed_users').insert({email}); if (error) return toast(error.code === '23505' ? 'המייל כבר ברשימה' : error.message); await checkAccess(); renderMore(); toast('נוסף. עכשיו אפשר לשלוח לו הזמנה לקבוצה.'); };
     document.querySelectorAll('#v-more button[data-rm]').forEach(b => b.onclick = async () => { if (!(await ask(`להסיר את ${b.dataset.rm}?`, 'הסר'))) return; const {error} = await sb.from('allowed_users').delete().eq('email', b.dataset.rm); if (error) return toast(error.message); await checkAccess(); renderMore(); });
   }
+  if (q('#admGo')) q('#admGo').onclick = () => { show('group'); renderGroup(true); };
   q('#cSync').onclick = () => fullSync(true);
   q('#cOut').onclick = signOut;
   if (q('#cDel')) q('#cDel').onclick = deleteAccount;
@@ -347,4 +345,31 @@ async function deleteAccount() {
       Q('#dlGo').disabled = false; Q('#dlGo').textContent = 'מחק לצמיתות';
     }
   };
+}
+
+/* ---------- user management (app admin) in the Group tab ---------- */
+async function adminPanel(v) {
+  if (!access.admin || !sb) return;
+  const own = myGroups.filter(x => x.owner === me.id); if (!own.length) return;
+  const {data, error} = await sb.rpc('admin_users'); if (error || !v.isConnected) return;
+  const U = data || [], waiting = U.filter(u => !u.allowed && (u.requested || u.signed_up)), ok = U.filter(u => u.allowed);
+  const tgt = own.some(x => x.id === activeGroup) ? activeGroup : own[0].id;
+  const sel = own.length > 1 ? `<select id="admG" style="min-height:40px">${own.map(x => `<option value="${esc(x.id)}"${x.id === tgt ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select>` : '';
+  const gname = id => (own.find(x => x.id === id) || {}).name || '';
+  const row = (u, btns) => `<div style="padding:8px 0;border-bottom:1px solid var(--line)"><div class="row" style="justify-content:space-between;align-items:center"><div style="min-width:0"><b>${esc(u.name || u.email)}</b>${u.is_admin ? ' · <span class="muted">מנהל</span>' : ''}<div class="muted" style="font-size:.85em;overflow-wrap:anywhere">${esc(u.email)}${u.group_names?.length ? ' · 👥 ' + u.group_names.map(esc).join(', ') : ''}${!u.signed_up ? ' · <span>עוד לא התחבר</span>' : ''}</div>${u.req_message ? `<div style="font-size:.9em">${esc(u.req_message)}</div>` : ''}</div><div class="row" style="flex:none">${btns}</div></div></div>`;
+  const inMine = u => (u.group_ids || []).some(id => own.some(x => x.id === id));
+  const box = document.createElement('details'); box.className = 'card'; box.id = 'admUsers'; if (waiting.length) { box.open = true; box.style.borderColor = 'var(--acc)'; }
+  box.innerHTML = `<summary><b>🛠 <span>ניהול משתמשים</span></b> <span class="muted">(${ok.length})</span>${waiting.length ? ` <span class="chip old">${waiting.length} <span>ממתינים</span></span>` : ''}</summary>
+    ${own.length > 1 ? `<label for="admG">צירוף לקבוצה</label>${sel}` : `<p class="muted" style="margin:6px 0">צירוף לקבוצה: <b>${esc(own[0].name)}</b></p>`}
+    ${waiting.length ? `<h3 style="margin:12px 0 4px">ממתינים לאישור</h3>${waiting.map(u => row(u, u.signed_up ? `<button class="pri" data-adj="${esc(u.email)}">אשר וצרף</button>${u.requested ? `<button data-adn="${esc(u.email)}">דחה</button>` : ''}` : `<button data-adn="${esc(u.email)}">דחה</button>`)).join('')}` : ''}
+    <h3 style="margin:12px 0 4px">משתמשים מאושרים</h3>${ok.map(u => row(u, `${u.signed_up && !inMine(u) ? `<button class="pri" data-adj="${esc(u.email)}">צרף לקבוצה</button>` : ''}${u.email === (me.email || '').toLowerCase() ? '' : `<button data-adr="${esc(u.email)}">הסר</button>`}`)).join('')}
+    <label for="admMail" style="margin-top:12px">הוספת חבר לפי מייל</label><div class="row"><input id="admMail" type="email" inputmode="email" placeholder="friend@gmail.com" style="flex:1" autocapitalize="off"><button class="pri" id="admAdd">הוסף</button></div>
+    <p class="muted">"הסר" חוסם גישה לשרת מיד, בלי למחוק את מה שהמשתמש כבר שמר. להוצאה מקבוצה בלבד — "חברים" בקבוצה.</p>`;
+  const old = v.querySelector('#admUsers'); if (old) old.replaceWith(box); else (v.querySelector('#grReqs') || v.querySelector('h2.sec')).after(box);
+  const gid = () => (box.querySelector('#admG') || {}).value || tgt;
+  const join = async mail => { const g = gid(); const {data:r, error:e} = await sb.rpc('add_member_by_email', {gid:g, mail}); if (e) return toast('הפעולה נכשלה: ' + e.message, 5000); if (r === 'no_user') { await sb.from('allowed_users').insert({email:mail}); toast('נוסף לרשימה. כשיתחבר לראשונה, צרפו אותו מכאן לקבוצה', 6000); } else toast(`✅ ${mail} צורף ל"${gname(g)}"`, 4000); await checkAccess().catch(() => {}); await loadGroupReqs().catch(() => {}); renderGroup(true); };
+  box.querySelectorAll('[data-adj]').forEach(b => b.onclick = () => join(b.dataset.adj));
+  box.querySelectorAll('[data-adn]').forEach(b => b.onclick = async () => { if (!(await ask(`לדחות את ${b.dataset.adn}?`, 'דחה'))) return; await sb.from('access_requests').delete().eq('email', b.dataset.adn); await checkAccess().catch(() => {}); renderGroup(true); });
+  box.querySelectorAll('[data-adr]').forEach(b => b.onclick = async () => { if (!(await ask(`להסיר את הגישה של ${b.dataset.adr}?`, 'הסר'))) return; const {error:e} = await sb.from('allowed_users').delete().eq('email', b.dataset.adr); if (e) return toast(e.message); await checkAccess().catch(() => {}); renderGroup(true); });
+  box.querySelector('#admAdd').onclick = () => { const m = box.querySelector('#admMail').value.trim().toLowerCase(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m)) return toast('כתובת המייל לא תקינה'); join(m); };
 }

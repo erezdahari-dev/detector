@@ -404,3 +404,7 @@ alter table public.access_requests add column if not exists join_code text check
 -- table public.group_requests (group_id, user_id, email, display_name, group_name, created_at); select/delete: the requester or the group owner
 -- join_group(code): owner/member -> the group; anyone else -> a pending row in group_requests
 -- approve_group_request(gid, uid): owner only -> allowed_users (email) + group_members, request removed (see migration v17_group_join_requests)
+
+-- ===== 20. user management in the Group tab (v18) =====
+-- admin_users(): admin only -> every email (signed up / approved / requested) with its groups
+-- add_member_by_email(gid, mail): group owner -> approves the user and adds them to the group (returns 'no_user' if they never signed in)
