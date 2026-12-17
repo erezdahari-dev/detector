@@ -121,7 +121,7 @@ async function fullSync(manual) {
 async function loadGroups() { if (!sb || !me) return; const {data} = await sb.from('groups').select('*').order('created_at'); myGroups = data || []; }
 async function initSb() {
   const c = sbCfg(); if (!c.supabaseUrl || !c.supabaseAnonKey || !window.supabase) return;
-  sb = window.supabase.createClient(c.supabaseUrl, c.supabaseAnonKey, {auth:{persistSession:true, detectSessionInUrl:true, flowType:'pkce'}});
+  sb = window.supabase.createClient(c.supabaseUrl, c.supabaseAnonKey, {auth:{persistSession:true, detectSessionInUrl:true, flowType:IS_NATIVE ? 'pkce' : 'implicit'}}); // web: the email link signs in whichever browser opens it
   const {data} = await sb.auth.getSession(); me = data.session?.user || null;
   sb.auth.onAuthStateChange((_e, s) => { const was = me?.id; me = s?.user || null; if (!me) access = {allowed:false, admin:false, checked:false}; if (me && me.id !== was) fullSync(); renderMore(); });
   window.addEventListener('online', () => flush());
@@ -144,18 +144,8 @@ async function emailSignIn() {
   const {error} = await sb.auth.signInWithOtp({email, options:{emailRedirectTo:authBack()}});
   b.disabled = false;
   if (error) return toast('השליחה נכשלה: ' + error.message, 4000);
-  openSheet(`<h2>בדקו את המייל 📬</h2><p>שלחנו מייל כניסה אל <b>${esc(email)}</b>.</p>
-    <label for="mCode">יש במייל קוד? הקלידו אותו כאן</label><div class="row"><input id="mCode" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="123456" dir="ltr" style="flex:1;font-size:22px;letter-spacing:4px;text-align:center"><button class="pri" id="mGo">כניסה</button></div>
-    <p class="muted">או לחצו על הקישור שבמייל. הכי בטוח לפתוח אותו באותו טלפון ובאותו דפדפן. לא הגיע? בדקו בתיקיית הספאם.</p><button id="mX">סגור</button>`);
+  openSheet(`<h2>בדקו את המייל 📬</h2><p>שלחנו קישור כניסה אל <b>${esc(email)}</b>. לחצו עליו מהטלפון, והאפליקציה תיפתח מחוברת.</p><p class="muted">לא הגיע? בדקו בתיקיית הספאם. אם הקישור נפתח בדפדפן אחר, פתחו משם את האפליקציה.</p><button id="mX">הבנתי</button>`);
   Q('#mX').onclick = closeSheet;
-  Q('#mGo').onclick = async () => {
-    const token = Q('#mCode').value.replace(/\s/g, ''); if (!/^\d{6,10}$/.test(token)) return toast('הקוד צריך להיות 6 ספרות');
-    Q('#mGo').disabled = true;
-    const {error:e2} = await sb.auth.verifyOtp({email, token, type:'email'});
-    Q('#mGo').disabled = false;
-    if (e2) return toast(/expired|invalid/i.test(e2.message) ? 'הקוד שגוי או שפג תוקפו. שלחו מייל חדש.' : 'הכניסה נכשלה: ' + e2.message, 5000);
-    closeSheet(); toast('התחברתם ✅');
-  };
 }
 async function signOut() { if (!(await ask('להתנתק? הנתונים יישארו בטלפון.', 'התנתק', 'pri'))) return; if (D.meta.pushOn) await pushDisable(); await sb.auth.signOut(); me = null; myGroups = []; renderMore(); }
 const myName = () => me?.user_metadata?.full_name || me?.email || 'חבר';

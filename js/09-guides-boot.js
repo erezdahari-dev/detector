@@ -195,6 +195,10 @@ async function consentGate() { if (!consentOk()) await consentScreen(false); }
     if (!me) { moreOpen.add('acc'); show('more'); setTimeout(() => toast('👥 הוזמנתם לקבוצה! התחברו כאן. אחרי שהמנהל יאשר אתכם, תצורפו לקבוצה אוטומטית.', 7000), 400); }
     else if (!access.allowed) { moreOpen.add('acc'); show('more'); setTimeout(() => toast('👥 הוזמנתם לקבוצה! שלחו בקשת גישה, ואחרי האישור תצורפו אוטומטית.', 7000), 400); }
     else tryPendingJoin(); }
+  { const ua = navigator.userAgent || '', inApp = /WhatsApp|FBAN|FBAV|Instagram|Line\/|; wv\)|Telegram/i.test(ua) && /Android/i.test(ua);
+    if (inApp && !IS_NATIVE) { const url = location.href.replace(/^https?:\/\//, ''), code = pendingJoin();
+      const target = `intent://${url.split('?')[0]}${code ? '?join=' + encodeURIComponent(code) : ''}#Intent;scheme=https;package=com.android.chrome;end`;
+      setTimeout(() => { openSheet(`<h2>פתחו בכרום 🌐</h2><p>האפליקציה נפתחה בתוך ${/WhatsApp/i.test(ua) ? 'וואטסאפ' : 'אפליקציה אחרת'}. כאן ההתחברות עם Google לא עובדת והנתונים לא נשמרים כמו שצריך.</p>${code ? '<p>ההזמנה לקבוצה תעבור איתכם.</p>' : ''}<a class="gPdf" href="${esc(target)}" style="background:var(--pri,#1f4d3a);color:#fff">פתח בכרום</a><button id="iaX" style="width:100%;margin-top:8px">המשך כאן בכל זאת</button>`); Q('#iaX').onclick = closeSheet; }, 900); } }
   const vw = qs.get('v'); if (vw && ['group', 'map', 'finds', 'more'].includes(vw)) { history.replaceState(null, '', location.pathname); show(vw); }
   const act = qs.get('a');
   if (act) { history.replaceState(null, '', location.pathname);
