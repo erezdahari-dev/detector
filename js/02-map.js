@@ -43,7 +43,7 @@ const POI_ICON = {'חנייה':'P','חנייה':'P','אזור מבטיח':'★',
 
 function drawMap() {
   layers.pois.clearLayers(); layers.finds.clearLayers(); layers.zones.clearLayers();
-  for (const z of D.zones) {
+  for (const z of D.zones.filter(z => !govCovers(z))) {
     L.circle([z.lat, z.lng], {radius:z.radius, color:'#c0392b', weight:2, dashArray:'6 4', fillOpacity:.15})
       .bindPopup(`<b>⛔ ${esc(z.name)}</b><br>${esc(z.notes || '')}<br><button data-act="delzone" data-id="${esc(z.id)}">מחק אזור</button>`).addTo(layers.zones);
   }
@@ -120,6 +120,12 @@ document.addEventListener('keydown', e => {
   const s = e.target.closest && e.target.closest('#siteSel, #hSite');
   if (s && ['Enter', ' ', 'ArrowDown', 'ArrowUp'].includes(e.key)) { e.preventDefault(); sitePicker(s); }
 }, true);
+/* Built-in antiquities circles are rough estimates. Where GovMap answers (website, online, check not failing),
+   its exact site boundaries replace them; offline and in the Android app the circles stay as a backup. */
+const isAntiZone = z => !z.user && /עתיקות|^תל /.test(z.name || '');
+const govOn = () => !!(typeof CFG !== 'undefined' && CFG.govmapToken) && !IS_NATIVE && navigator.onLine && !(typeof gmFail !== 'undefined' && gmFail >= 2);
+const govCovers = z => isAntiZone(z) && govOn();
+addEventListener('online', () => drawMap()); addEventListener('offline', () => drawMap());
 function renderSites() { Q('#siteSel').innerHTML = siteOptions(true); }
 async function setSite(id) { await setMeta('site', id); renderSites(); goSite(); conds = null; renderHome(); drawCoverage(); }
 Q('#siteSel').onchange = async e => {
@@ -160,7 +166,7 @@ function onPos(p) {
 }
 function checkZones() {
   const here = [pos.lat, pos.lng]; const hits = [];
-  for (const z of D.zones) {
+  for (const z of D.zones.filter(z => !govCovers(z))) {
     const d = hav(here, [z.lat, z.lng]);
     if (d <= z.radius) { hits.push(z.name); if (!inZones.has(z.id)) { inZones.add(z.id); notify('zone', '⛔ אתם בתוך אזור אסור לחיפוש', z.name, [300, 150, 300]); } }
     else if (d > z.radius + 15) inZones.delete(z.id);

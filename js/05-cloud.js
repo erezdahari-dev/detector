@@ -218,7 +218,7 @@ const CFG = window.APP_CONFIG || {};
 const ITM = '+proj=tmerc +lat_0=31.7343936111111 +lon_0=35.2045169444444 +k=1.0000067 +x_0=219529.584 +y_0=626907.39 +ellps=GRS80 +towgs84=-24.0024,-17.1032,-17.8444,-0.33077,-1.85269,1.66969,5.4248 +units=m +no_defs';
 const toItm = (lat, lng) => { const [x, y] = proj4('EPSG:4326', ITM, [lng, lat]); return {x, y}; };
 const govLink = () => 'https://www.govmap.gov.il/?lay=' + encodeURIComponent(CFG.antiquitiesLayer || '246737');
-let gmState = 'none', gmLoading = null, antiHit = false, antiName = '';
+let gmState = 'none', gmLoading = null, antiHit = false, antiName = '', gmFail = 0;
 const LIBS = {proj:['https://cdnjs.cloudflare.com/ajax/libs/proj4js/2.9.0/proj4.js', () => window.proj4], heat:['https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js', () => window.L && L.heatLayer], guides:['guides.js', () => window.GUIDES]}, libP = {};
 const ensureLib = k => LIBS[k][1]() ? Promise.resolve() : (libP[k] ||= loadScript(LIBS[k][0]).catch(e => { delete libP[k]; throw e; }));
 const loadScript = src => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('טעינה נכשלה: ' + src)); document.head.append(s); });
@@ -275,8 +275,9 @@ async function checkAntiquities() {
     const list = r && Array.isArray(r.data) ? r.data : [];
     antiHit = list.length > 0;
     antiName = antiHit ? gmField(list[0], 'שם אתר') : '';
+    if (gmFail >= 2) { gmFail = 0; drawMap(); } gmFail = 0;
     checkZones();
-  } catch (e) { console.warn('antiquities check', e); }
+  } catch (e) { console.warn('antiquities check', e); if (++gmFail === 2) { drawMap(); checkZones(); } }
 }
 
 

@@ -120,7 +120,7 @@ function zoneForm(lat, lng) {
     <div class="row" style="margin-top:12px"><button class="dng" id="zOk">שמור אזור</button><button id="zX">ביטול</button></div>`);
   Q('#zX').onclick = closeSheet;
   Q('#zOk').onclick = async () => {
-    const o = {id:uid(), name:Q('#zN').value.trim() || 'אזור אסור', radius:Math.max(10, +Q('#zR').value || 150), notes:Q('#zNo').value.trim(), lat, lng};
+    const o = {id:uid(), user:true, name:Q('#zN').value.trim() || 'אזור אסור', radius:Math.max(10, +Q('#zR').value || 150), notes:Q('#zNo').value.trim(), lat, lng};
     await put('zones', o); D.zones.push(o); closeSheet(); drawMap(); if (pos) checkZones(); toast('האזור נשמר');
   };
 }
