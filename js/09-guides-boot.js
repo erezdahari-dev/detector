@@ -7,8 +7,10 @@ async function guidesSheet() {
   const G = window.GUIDES || [], C = window.GUIDE_CATS || {};
   openSheet(`<div class="digHead"><h2>📚 מדריכים ועזרה</h2><button class="icb" id="gX" aria-label="סגור">${ic('x')}</button></div>
     <button class="acc" id="gTour" style="width:100%;margin:6px 0 4px">▶ סיור היכרות</button>
+    <a class="btn gPdf" id="gPdf" href="ILDetect-guide.pdf" download="ILDetect - מדריך למשתמש.pdf"><span aria-hidden="true">📄</span><span>המדריך המלא להורדה (PDF)</span></a>
     <div class="gList" data-notr>${Object.keys(C).map(c => `<h3 style="margin:14px 0 8px">${esc(L3(C[c]))}</h3>${G.filter(g => g.cat === c).map(g => `<button data-g="${esc(g.id)}"><i aria-hidden="true">${g.icon}</i><span>${esc(L3(g.t))}</span><span class="muted">${g.min} ${MIN[LANG] || MIN.he}</span></button>`).join('')}`).join('')}</div>`);
   Q('#gX').onclick = closeSheet; Q('#gTour').onclick = () => tour(0);
+  if (IS_NATIVE) Q('#gPdf').onclick = e => { e.preventDefault(); try { window.Capacitor.registerPlugin('Browser').open({url:'https://ildetect.app/ILDetect-guide.pdf'}); } catch { toast('לא ניתן לפתוח את הקובץ'); } };
   document.querySelectorAll('[data-g]').forEach(b => b.onclick = () => showGuide(b.dataset.g));
 }
 async function showGuide(id) {

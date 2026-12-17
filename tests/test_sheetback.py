@@ -1,0 +1,25 @@
+import asyncio
+from common import *
+async def main():
+  async with async_playwright() as p:
+    b=await p.chromium.launch()
+    c,pg,errs,t=await mk(b)
+    await pg.goto('https://app/'); await pg.wait_for_timeout(2500)
+    await pg.click('#qCat'); await pg.wait_for_timeout(400)
+    ok('קטלוג ארוך: מופיע כפתור חזרה למעלה', await pg.locator('#sBack').is_visible())
+    await pg.evaluate("Q('#sheetBody').scrollTop=600"); await pg.wait_for_timeout(100)
+    ok('כפתור החזרה נשאר גלוי אחרי גלילה', await pg.locator('#sBack').is_visible())
+    await pg.click('#sBack'); await pg.wait_for_timeout(200)
+    ok('לחיצה על חזרה סוגרת את הגיליון', not await pg.evaluate("Q('#sheet').classList.contains('on')"))
+    await pg.evaluate("openSheet('<h2>קצר</h2><button id=\"zz\" onclick=\"closeSheet()\">סגור</button>')"); await pg.wait_for_timeout(200)
+    ok('גיליון קצר: אין פס חזרה', not await pg.locator('#sBack').is_visible())
+    await pg.evaluate("closeSheet()")
+    await pg.click('#hGuides'); await pg.wait_for_timeout(800)
+    ok('מדריכים: אין פס חזרה כפול (יש כפתור סגירה למעלה)', await pg.locator('#sBack').count()==0)
+    ok('מדריכים: קישור להורדת ה־PDF', await pg.get_attribute('#gPdf','href')=='ILDetect-guide.pdf' and (await pg.get_attribute('#gPdf','download')).endswith('.pdf'))
+    r=await pg.evaluate("fetch('ILDetect-guide.pdf').then(r=>r.ok && r.headers.get('content-length')!=='0')")
+    ok('קובץ ה־PDF קיים', r)
+    ok('אין שגיאות', not errs, errs)
+    await b.close()
+  print('\n'.join(R))
+asyncio.run(main())

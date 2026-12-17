@@ -227,7 +227,15 @@ async function stopTrack() {
 document.addEventListener('visibilitychange', async () => { if (rec && document.visibilityState === 'visible' && !wakeLock) { try { wakeLock = await navigator.wakeLock?.request('screen'); } catch {} } });
 
 /* ---------- sheet ---------- */
-function openSheet(html) { Q('#sheetBody').innerHTML = html; Q('#sheet').classList.add('on'); }
+function openSheet(html) {
+  const B = Q('#sheetBody'); B.innerHTML = html; Q('#sheet').classList.add('on'); B.scrollTop = 0;
+  /* long sheets whose close button is below the fold get a sticky back bar on top */
+  if (B.querySelector('.digHead, .tour')) return;
+  const CLOSE = ['סגור', 'ביטול', 'Close', 'Cancel', 'Закрыть', 'Отмена'];
+  const bar = document.createElement('div'); bar.className = 'sTop'; bar.innerHTML = `<button type="button" id="sBack">› <span>חזרה</span></button>`; B.prepend(bar);
+  Q('#sBack').onclick = () => { const btns = [...B.querySelectorAll('button')].filter(b => b.id !== 'sBack' && CLOSE.includes(b.textContent.trim())); const c = btns[btns.length - 1]; c ? c.click() : closeSheet(); };
+  requestAnimationFrame(() => { const c = [...B.querySelectorAll('button')].filter(b => b.id !== 'sBack' && CLOSE.includes(b.textContent.trim())).pop(); const hidden = B.scrollHeight > B.clientHeight + 4 && (!c || c.getBoundingClientRect().top > B.getBoundingClientRect().bottom); bar.hidden = !hidden; });
+}
 function closeSheet() { Q('#sheet').classList.remove('on'); Q('#sheetBody').innerHTML = ''; }
 Q('#sheet').onclick = e => { if (e.target.id === 'sheet') closeSheet(); };
 function ask(q, yes = 'כן', cls = 'dng') { return new Promise(r => { openSheet(`<h2>${esc(q)}</h2><div class="row" style="margin-top:12px"><button class="${cls}" id="aY">${esc(yes)}</button><button id="aN">ביטול</button></div>`); Q('#aY').onclick = () => { closeSheet(); r(true); }; Q('#aN').onclick = () => { closeSheet(); r(false); }; }); }
