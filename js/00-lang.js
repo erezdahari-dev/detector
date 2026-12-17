@@ -1,6 +1,6 @@
 // ILDetect · 00-lang
 /* ---------- version & local error log ---------- */
-const APP_VER = 'v36';
+const APP_VER = 'v37';
 const IS_NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 const logErr = (msg, src) => { try {
   const clean = x => String(x || '').replace(/[^\s@]+@[^\s@]+\.[^\s@]+/g, '[email]').slice(0, 400);
