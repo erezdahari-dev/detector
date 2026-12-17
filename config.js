@@ -1,8 +1,8 @@
 // הגדרות האפליקציה. כל הערכים כאן ציבוריים מעצם הגדרתם (הם מגיעים לדפדפן של כל משתמש).
 // לעולם לא להכניס לכאן סיסמאות, Client Secret או את מפתח ה-service_role של Supabase.
 window.APP_CONFIG = {
-  // GovMap: המפתח (TOKEN) שקיבלתם לדומיין erezdahari-dev.github.io
-  govmapToken: '',
+  // GovMap: מפתח (TOKEN) ציבורי שאושר לדומיינים ildetect.app ו-erezdahari-dev.github.io בלבד
+  govmapToken: '46ee9f3c-c081-4091-8286-56bd9c1e5fdc',
   antiquitiesLayer: '246737',
   // Supabase: Project Settings → API → Project URL ו-anon public key
   supabaseUrl: 'https://vppizfcjayrshsdhsqes.supabase.co',
