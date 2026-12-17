@@ -229,7 +229,10 @@ function loadGov() {
     if (!window.jQuery) await loadScript('https://code.jquery.com/jquery-3.7.1.min.js');
     await loadScript('https://www.govmap.gov.il/govmap/api/govmap.api.js'); await ensureLib('proj');
     const c = pos ? toItm(pos.lat, pos.lng) : toItm(map.getCenter().lat, map.getCenter().lng);
-    govmap.createMap('gm', {token:CFG.govmapToken, layers:[String(CFG.antiquitiesLayer)], showXY:false, identifyOnClick:true, isEmbeddedToggle:false, background:'3', layersMode:1, zoomButtons:true, center:c, level:9});
+    const L1 = String(CFG.antiquitiesLayer);
+    // visibleLayers: the antiquities layer is shown as soon as the map opens (without it the layer is listed but off)
+    govmap.createMap('gm', {token:CFG.govmapToken, layers:[L1], visibleLayers:[L1], showXY:false, identifyOnClick:true, isEmbeddedToggle:false, background:'1', layersMode:1, zoomButtons:true, center:c, level:9});
+    setTimeout(() => { try { govmap.setVisibleLayers([L1], []); } catch {} }, 2500);
     gmState = 'ready';
   })().catch(e => { gmLoading = null; gmState = 'error'; throw e; });
   return gmLoading;
