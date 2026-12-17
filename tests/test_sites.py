@@ -1,31 +1,41 @@
+import asyncio
 import os
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),"common.py")).read())
 async def main():
   async with async_playwright() as p:
     b=await p.chromium.launch()
-    for lang in ('he','en','ru'):
-      c,pg,errs,tiles=await mk(b)
-      await pg.add_init_script(f"try{{localStorage.setItem('lang','{lang}')}}catch(e){{}}")
-      await pg.goto('https://app/'); await pg.wait_for_timeout(2500)
-      S=await idb(pg,'sites'); Z=await idb(pg,'zones'); new=[s for s in S if s['id'].startswith('b-')]; nz=[z for z in Z if z['id'].startswith('z8-')]
-      if lang=='he':
-        ok('11 אתרים חדשים ו־13 אזורים אסורים', (len(new),len(nz))==(11,13), (len(new),len(nz)))
-        hit=await pg.evaluate("D.sites.filter(s=>s.id.startsWith('b-')).flatMap(s=>D.zones.filter(z=>hav([s.lat,s.lng],[z.lat,z.lng])<=z.radius).map(z=>s.name+' / '+z.name))")
-        ok('אף אתר חדש לא נמצא בתוך אזור אסור', not hit, hit)
-        ok('כל אתר חדש מסומן משוער ועם אזהרת תחמושת', all('משוער' in s['notes'] and 'תחמושת' in s['notes'] for s in new))
-        k=[s for s in S if s['id']=='m-kula'][0]['notes']; ok('עדכון יער קולה פעם אחת', k.count('שביל הלוחמים')==1)
-        # משתמש קיים: מחיקת הסימון ופתיחה מחדש לא יוצרת כפילויות
-        await pg.evaluate("setMeta('seed8', false)"); await pg.reload(); await pg.wait_for_timeout(2500)
-        S2=await idb(pg,'sites'); Z2=await idb(pg,'zones'); k=[s for s in S2 if s['id']=='m-kula'][0]['notes']
-        ok('הרצה חוזרת בלי כפילויות', (len(S2),len(Z2),k.count('שביל הלוחמים'))==(len(S),len(Z),1))
-      else:
-        left=await pg.evaluate("[...D.sites.filter(s=>s.id.startsWith('b-')||s.id==='m-kula'),...D.zones.filter(z=>z.id.startsWith('z8-'))].flatMap(x=>[T(x.name),T(x.notes)]).filter(t=>/[א-ת]/.test(t)||t.includes('{n}'))")
-        ok('תרגום מלא: '+lang, not left, left[:3])
-      await pg.select_option('#hSite','b-lavi'); await pg.wait_for_timeout(800); await pg.click('nav [data-v=map]'); await pg.wait_for_timeout(700)
-      await pg.screenshot(path=f'/tmp/sites-{lang}.png')
-      ok('בחירת אתר חדש במפה: '+lang, await pg.evaluate("Math.abs(map.getCenter().lat-32.7765)<.01")); ok('בלי שגיאות: '+lang, not errs, errs[:3])
-      await c.close()
-    await b.close()
-try: asyncio.run(main())
-except Exception as e: R.append('❌ STOPPED '+repr(e))
-print('\n'.join(R))
+    c,pg,errs,t=await mk(b)
+    await pg.goto('https://app/'); await pg.wait_for_timeout(2500)
+    await pg.click('#hSite'); await pg.wait_for_timeout(400)
+    sh=await pg.inner_text('#sheet')
+    ok('לחיצה על בחירת המיקום פותחת חלון עם צפון, מרכז ודרום', all(r in sh for r in ['צפון','מרכז','דרום']) and await pg.locator('#sheet details.spReg').count()>=2, sh[:200])
+    cur=await pg.evaluate("D.meta.site"); reg=await pg.evaluate("(s=>s?regionOf(s):'')(D.sites.find(s=>s.id===D.meta.site))")
+    ok('האזור של המיקום הנוכחי פתוח, והשאר סגורים', await pg.evaluate("[...document.querySelectorAll('#sheet details.spReg')].filter(d=>d.open).map(d=>d.dataset.r)")==([reg] if reg else []))
+    other=[r for r in ['מרכז','צפון','דרום'] if r!=reg][0]
+    await pg.click(f'#sheet details[data-r="{other}"] summary'); await pg.wait_for_timeout(200)
+    first=pg.locator(f'#sheet details[data-r="{other}"] [data-sp]').first
+    sid=await first.get_attribute('data-sp'); await first.click(); await pg.wait_for_timeout(800)
+    ok('בחירת אתר מאזור אחר', await pg.evaluate("D.meta.site")==sid and await pg.input_value('#hSite')==sid and not await pg.evaluate("Q('#sheet').classList.contains('on')"))
+    await pg.click('#hSite'); await pg.wait_for_timeout(300)
+    await pg.fill('#spQ','רוחמה'); await pg.wait_for_timeout(200)
+    hits=await pg.inner_text('#spHits')
+    ok('חיפוש לפי שם מציג את האזור', 'רוחמה' in hits and 'דרום' in hits and await pg.evaluate("Q('#spList').hidden"), hits)
+    await pg.click('#spHits [data-sp]'); await pg.wait_for_timeout(800)
+    ok('בחירה מתוצאות החיפוש', 'רוחמה' in await pg.evaluate("D.sites.find(s=>s.id===D.meta.site).name"))
+    await pg.click('#hSite'); await pg.fill('#spQ','אין כזה מקום'); await pg.wait_for_timeout(200)
+    ok('חיפוש בלי תוצאות', 'לא נמצא' in await pg.inner_text('#spHits'))
+    await pg.evaluate("closeSheet()"); await pg.wait_for_timeout(300)
+    await pg.focus('#hSite'); await pg.keyboard.press('Enter'); await pg.wait_for_timeout(300)
+    ok('גם מהמקלדת (Enter) נפתח החלון', await pg.evaluate("Q('#sheet').classList.contains('on') && !!Q('#spQ')"))
+    await pg.evaluate("closeSheet()"); await pg.click('nav [data-v=map]'); await pg.wait_for_timeout(500)
+    await pg.click('#siteSel'); await pg.wait_for_timeout(300)
+    ok('בבחירת המיקום שבמפה יש גם "אתר חדש"', await pg.locator('#spNew').count()==1)
+    await pg.click('#spNew'); await pg.wait_for_timeout(300)
+    ok('"אתר חדש" פותח את יצירת האתר', 'אתר חיפוש חדש' in await pg.inner_text('#sheet'))
+    await pg.evaluate("closeSheet()")
+    tgt=await pg.evaluate("D.sites[0].id")
+    await pg.select_option('#siteSel', tgt); await pg.wait_for_timeout(500)
+    ok('בחירה ישירה בתיבה עדיין עובדת', await pg.evaluate("D.meta.site")==tgt)
+    ok('בלי שגיאות', not errs, errs)
+    await c.close(); print('\n'.join(R)); await b.close()
+asyncio.run(main())

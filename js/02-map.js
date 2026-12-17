@@ -88,6 +88,38 @@ function siteOptions(withNew) {
   const cur = D.meta.site && D.sites.some(s => s.id === D.meta.site) ? D.meta.site : '';
   return `<option value="" disabled${cur ? '' : ' selected'}>📍 בחרו מיקום…</option>` + REGIONS.map(r => { const ss = D.sites.filter(s => regionOf(s) === r).sort((a, b) => a.name.localeCompare(b.name, 'he')); return ss.length ? `<optgroup label="${r}">${ss.map(s => `<option value="${esc(s.id)}"${s.id === cur ? ' selected' : ''}>${s.tag === 'מנדט' ? '🎖 ' : ''}${esc(s.name)}</option>`).join('')}</optgroup>` : ''; }).join('') + (withNew ? '<option value="__new">＋ אתר חדש (מרכז המפה)</option>' : '');
 }
+/* Site picker: instead of one long list, a sheet with North / Center / South that open on tap, plus a search box.
+   The <select> stays (for keyboard and screen readers); tapping it opens this sheet. */
+function sitePicker(sel) {
+  const cur = D.meta.site, curR = (D.sites.find(s => s.id === cur) || {}).lat ? regionOf(D.sites.find(s => s.id === cur)) : '';
+  const row = s => `<button class="spItem${s.id === cur ? ' on' : ''}" data-sp="${esc(s.id)}">${s.tag === 'מנדט' ? '🎖 ' : ''}${esc(s.name)}</button>`;
+  openSheet(`<h2>📍 בחרו מיקום</h2>
+    <input id="spQ" type="search" placeholder="חיפוש לפי שם…" aria-label="חיפוש אתר" style="width:100%;margin-bottom:8px">
+    <div id="spList">${REGIONS.map(r => { const ss = D.sites.filter(s => regionOf(s) === r).sort((a, b) => a.name.localeCompare(b.name, 'he'));
+      return ss.length ? `<details class="spReg" data-r="${r}"${r === curR ? ' open' : ''}><summary><b>${r}</b> <span class="muted">(${ss.length})</span></summary>${ss.map(row).join('')}</details>` : ''; }).join('')}</div>
+    <div id="spHits" hidden></div>
+    ${sel.id === 'siteSel' ? '<button id="spNew" style="width:100%;margin-top:10px">＋ אתר חדש (מרכז המפה)</button>' : ''}`);
+  const pick = id => { closeSheet(); sel.value = id; sel.dispatchEvent(new Event('change', {bubbles:true})); };
+  const bind = box => box.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => pick(b.dataset.sp));
+  bind(Q('#spList'));
+  Q('#spQ').oninput = e => {
+    const q = e.target.value.trim(), hits = Q('#spHits');
+    Q('#spList').hidden = !!q; hits.hidden = !q;
+    if (!q) return;
+    const f = D.sites.filter(s => s.name.includes(q)).sort((a, b) => a.name.localeCompare(b.name, 'he'));
+    hits.innerHTML = f.length ? f.map(s => row(s).replace('</button>', ` <span class="muted">· ${regionOf(s)}</span></button>`)).join('') : '<p class="muted">לא נמצא אתר בשם הזה</p>';
+    bind(hits);
+  };
+  if (Q('#spNew')) Q('#spNew').onclick = () => { closeSheet(); newSite(); };
+}
+for (const ev of ['mousedown', 'click']) document.addEventListener(ev, e => {
+  const s = e.target.closest && e.target.closest('#siteSel, #hSite'); if (!s) return;
+  e.preventDefault(); e.stopPropagation(); if (ev === 'click') sitePicker(s);
+}, true);
+document.addEventListener('keydown', e => {
+  const s = e.target.closest && e.target.closest('#siteSel, #hSite');
+  if (s && ['Enter', ' ', 'ArrowDown', 'ArrowUp'].includes(e.key)) { e.preventDefault(); sitePicker(s); }
+}, true);
 function renderSites() { Q('#siteSel').innerHTML = siteOptions(true); }
 async function setSite(id) { await setMeta('site', id); renderSites(); goSite(); conds = null; renderHome(); drawCoverage(); }
 Q('#siteSel').onchange = async e => {
