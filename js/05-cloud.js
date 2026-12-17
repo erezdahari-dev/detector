@@ -1,6 +1,6 @@
 // ILDetect · 05-cloud
 /* ---------- cloud sync & groups (Supabase) ---------- */
-let sb = null, me = null, myGroups = [], syncing = false, flushTimer = null, access = {allowed:false, admin:false, checked:false}, allowList = [], requests = [], myRequest = null;
+let sb = null, me = null, myGroups = [], syncing = false, flushTimer = null, access = {allowed:false, admin:false, checked:false}, allowList = [], requests = [], myRequest = null, myGroupReqs = [], ownerReqs = [];
 const sbCfg = () => window.APP_CONFIG || {};
 function queueSync(store, id) {
   if (!sb) return;
@@ -63,15 +63,8 @@ async function checkAccess() {
     allowList = al || []; const before = requests.length; requests = rq || [];
     if (requests.length && requests.length !== before) toast(`🔔 ${requests.length} בקשות הצטרפות ממתינות (מסך "עוד")`, 3500);
   }
-  if (!access.allowed) {
-    const {data} = await sb.from('access_requests').select('*').eq('user_id', me.id).maybeSingle(); myRequest = data || null;
-    const code = pendingJoin();
-    if (!myRequest && code && me.email) {
-      const row = {email:me.email.toLowerCase(), display_name:myName().slice(0, 100), message:`הגעתי מקישור הזמנה לקבוצה (קוד ${code})`.slice(0, 300), join_code:code};
-      const {data:ins, error} = await sb.from('access_requests').insert(row).select().maybeSingle();
-      if (!error) { myRequest = ins || row; toast('👥 בקשת ההצטרפות נשלחה למנהל הקבוצה. אחרי האישור תצורפו לקבוצה לבד.', 6000); }
-    }
-  }
+  if (!access.allowed) { const {data} = await sb.from('access_requests').select('*').eq('user_id', me.id).maybeSingle(); myRequest = data || null; }
+  await loadGroupReqs();
   tryPendingJoin();
 }
 /* invite links: ?join=CODE */
@@ -80,15 +73,43 @@ const pendingJoin = () => { try { return localStorage.getItem('pendingJoin'); } 
 const inviteText = g => `הצטרפו לקבוצת "${g.name}" ב־ILDetect 🔎\n${APP_URL}?join=${encodeURIComponent(g.join_code)}\nאם עוד אין לכם גישה, הקישור ישלח בקשה למנהל.`;
 async function shareInvite(g) { const t = inviteText(g); if (!(await shareData({text:t}))) copy(t); }
 let joinBusy = false;
+async function loadGroupReqs() {
+  if (!sb || !me) { myGroupReqs = []; ownerReqs = []; return; }
+  const {data} = await sb.from('group_requests').select('*').order('created_at');
+  const rows = data || [], before = ownerReqs.length;
+  myGroupReqs = rows.filter(r => r.user_id === me.id);
+  ownerReqs = rows.filter(r => r.user_id !== me.id);
+  if (ownerReqs.length > before) toast(`🔔 ${ownerReqs.length} בקשות הצטרפות לקבוצה ממתינות לאישורך (לשונית "קבוצה")`, 5000);
+}
 async function tryPendingJoin() {
-  const code = pendingJoin(); if (!code || joinBusy || !sb || !me || !access.allowed) return;
+  const code = pendingJoin(); if (!code || joinBusy || !sb || !me) return;
   joinBusy = true;
   try {
-    const {error} = await sb.rpc('join_group', {code});
+    const {data:g, error} = await sb.rpc('join_group', {code});
     try { localStorage.removeItem('pendingJoin'); } catch {}
-    if (error) { toast('ההצטרפות לקבוצה לא הצליחה: ' + error.message, 5000); return; }
-    toast('👥 הצטרפתם לקבוצה!', 4000); await loadGroups().catch(() => {}); renderGroup(true); renderMore();
+    if (error) { toast(error.message.includes('invalid') ? 'קוד ההזמנה לא נמצא. בקשו מהחבר קישור חדש.' : 'ההצטרפות לקבוצה לא הצליחה: ' + error.message, 5000); return; }
+    await loadGroupReqs().catch(() => {});
+    if (myGroupReqs.some(r => r.group_id === g?.id)) toast(`⏳ הבקשה להצטרף ל"${g?.name || 'קבוצה'}" נשלחה למנהל הקבוצה. אחרי האישור תראו את הקבוצה.`, 6000);
+    else toast('👥 אתם כבר בקבוצה', 3000);
+    await loadGroups().catch(() => {}); renderGroup(true); renderMore();
   } finally { joinBusy = false; }
+}
+async function approveGroupReq(r) {
+  const {error} = await sb.rpc('approve_group_request', {gid:r.group_id, uid:r.user_id});
+  if (error) return toast('האישור נכשל: ' + error.message, 5000);
+  toast(`✅ ${r.display_name || r.email || 'החבר'} צורף לקבוצה`); await loadGroupReqs(); renderGroup(true);
+}
+async function rejectGroupReq(r) {
+  if (!(await ask(`לדחות את הבקשה של ${r.display_name || r.email || 'החבר'}?`, 'דחה'))) return;
+  const {error} = await sb.from('group_requests').delete().eq('group_id', r.group_id).eq('user_id', r.user_id);
+  if (error) return toast(error.message);
+  await loadGroupReqs(); renderGroup(true);
+}
+async function cancelMyGroupReq(gid) { await sb.from('group_requests').delete().eq('group_id', gid).eq('user_id', me.id); await loadGroupReqs(); renderGroup(true); renderMore(); }
+const pendingCards = () => myGroupReqs.map(r => `<div class="card" style="border-color:var(--acc)"><b>⏳ <span>ממתין לאישור מנהל הקבוצה</span></b><p style="margin:6px 0">${esc(r.group_name || 'קבוצה')}</p><p class="muted" style="margin:0 0 8px">אחרי שהמנהל יאשר, הקבוצה וחבריה יופיעו כאן.</p><div class="row"><button data-grchk="1">בדוק שוב</button><button data-grcancel="${esc(r.group_id)}">בטל בקשה</button></div></div>`).join('');
+function bindPending(root) {
+  root.querySelectorAll('[data-grchk]').forEach(b => b.onclick = async () => { await fullSync(); await loadGroupReqs(); renderGroup(true); renderMore(); if (!myGroupReqs.length) toast('✅ אושרתם! הקבוצה מוצגת עכשיו'); else toast('עדיין ממתין לאישור'); });
+  root.querySelectorAll('[data-grcancel]').forEach(b => b.onclick = () => cancelMyGroupReq(b.dataset.grcancel));
 }
 async function fullSync(manual) {
   if (!sb || !me) return;
@@ -197,6 +218,7 @@ async function showGroupFeed(g) {
 function cloudHtml() {
   if (!sb) return '';
   if (!me) return `<h2 class="sec">חשבון ושיתוף</h2><div class="card"><p style="margin-top:0">התחברו כדי לגבות את הנתונים לענן, לסנכרן בין מכשירים ולשתף ממצאים עם קבוצת חברים.</p><label style="display:flex;gap:10px;align-items:flex-start;color:var(--ink);margin:6px 0 10px"><input type="checkbox" id="cAgree" style="width:24px;min-height:24px;flex:none"${D.meta.consent ? ' checked' : ''}><span>קראתי ואני מסכים/ה ל<a href="terms.html" target="_blank" rel="noopener">תקנון</a> ול<a href="privacy.html" target="_blank" rel="noopener">מדיניות הפרטיות</a>, כולל שמירת המידע שלי בשרת בגרמניה.</span></label><label for="cMail">כניסה עם מייל (בלי סיסמה)</label><div class="row"><input id="cMail" type="email" inputmode="email" autocomplete="email" placeholder="name@gmail.com" style="flex:1"><button class="pri" id="cMailOk">שלח לי מייל</button></div>${sbCfg().googleLogin ? '<button id="cIn" style="margin-top:8px">התחברות עם Google</button>' : ''}<p class="muted">הנתונים נשמרים בשרת באירופה. כל משתמש רואה רק את הנתונים שלו ואת מה שחברים שיתפו בקבוצה משותפת.</p></div>`;
+  if (access.checked && !access.allowed && myGroupReqs.length) return `<h2 class="sec">חשבון ושיתוף</h2><div class="card"><b>${esc(me.email || myName())}</b></div>${pendingCards()}<div class="row"><button id="cOut">התנתק</button></div>`;
   if (access.checked && !access.allowed) return `<h2 class="sec">חשבון ושיתוף</h2><div class="card"><b>${esc(me.email || myName())}</b><p>החשבון הזה עוד לא מאושר לגיבוי ולשיתוף.</p>${myRequest ? `<p>✅ בקשת ההצטרפות נשלחה ב־${fmtDate(new Date(myRequest.created_at).getTime())} וממתינה לאישור המנהל.</p><div class="row"><button id="cRe">בדוק שוב</button><button id="rqCancel">בטל בקשה</button><button id="cOut">התנתק</button></div>` : `<label for="rqMsg">בקשת הצטרפות (מי אתם, מי הזמין אתכם)</label><textarea id="rqMsg" rows="2" maxlength="300" placeholder="למשל: אני יוסי, חבר של ערז מהשרון">${pendingJoin() ? esc(`הגעתי מקישור הזמנה לקבוצה (קוד ${pendingJoin()})`) : ''}</textarea><div class="row" style="margin-top:8px"><button class="pri" id="rqSend">בקש להצטרף</button><button id="cRe">בדוק שוב</button><button id="cOut">התנתק</button></div>`}<p class="muted">בינתיים האפליקציה עובדת כרגיל, והנתונים נשמרים בטלפון.</p></div>`;
   const pend = (D.meta.outbox || []).length;
   const reqHtml = access.admin && requests.length ? `<div class="card" style="border-color:var(--acc)"><h3>🔔 בקשות הצטרפות (${requests.length})</h3>${requests.map(r => `<div style="margin-bottom:10px"><b>${esc(r.display_name || r.email)}</b><div class="muted">${esc(r.email)} · ${fmtDate(new Date(r.created_at).getTime())}</div>${r.message ? `<div>${esc(r.message)}</div>` : ''}<div class="row" style="margin-top:6px"><button class="pri" data-ok="${esc(r.email)}">אשר</button><button data-no="${esc(r.email)}">דחה</button></div></div>`).join('')}</div>` : '';
@@ -213,8 +235,10 @@ function bindCloud() {
   if (!me) { const agreed = async () => { if (!q('#cAgree').checked) { toast('צריך לאשר את התקנון ואת מדיניות הפרטיות', 3500); return false; } await setMeta('consent', {v:1, ts:Date.now()}); return true; };
     if (q('#cIn')) q('#cIn').onclick = async () => { if (await agreed()) signIn(); }; q('#cMailOk').onclick = async () => { if (await agreed()) emailSignIn(); }; return; }
   if (access.checked && !access.allowed) {
-    q('#cRe').onclick = () => fullSync(true); q('#cOut').onclick = signOut;
-    if (q('#rqSend')) q('#rqSend').onclick = async () => { const {error} = await sb.from('access_requests').insert({email:(me.email || '').toLowerCase(), display_name:myName().slice(0, 100), message:q('#rqMsg').value.trim().slice(0, 300) || null, ...(pendingJoin() ? {join_code:pendingJoin()} : {})}); if (error) return toast(error.code === '23505' ? 'כבר נשלחה בקשה מהמייל הזה' : 'השליחה נכשלה: ' + error.message, 4000); await checkAccess(); renderMore(); toast('הבקשה נשלחה למנהל'); };
+    q('#cOut').onclick = signOut; bindPending(Q('#v-more'));
+    if (!q('#cRe')) return;
+    q('#cRe').onclick = () => fullSync(true);
+    if (q('#rqSend')) q('#rqSend').onclick = async () => { const {error} = await sb.from('access_requests').insert({email:(me.email || '').toLowerCase(), display_name:myName().slice(0, 100), message:q('#rqMsg').value.trim().slice(0, 300) || null}); if (error) return toast(error.code === '23505' ? 'כבר נשלחה בקשה מהמייל הזה' : 'השליחה נכשלה: ' + error.message, 4000); await checkAccess(); renderMore(); toast('הבקשה נשלחה למנהל'); };
     if (q('#rqCancel')) q('#rqCancel').onclick = async () => { await sb.from('access_requests').delete().eq('user_id', me.id); await checkAccess(); renderMore(); };
     return;
   }
@@ -229,7 +253,7 @@ function bindCloud() {
   q('#cOut').onclick = signOut;
   if (q('#cDel')) q('#cDel').onclick = deleteAccount;
   if (q('#ngOk')) q('#ngOk').onclick = async () => { const name = q('#ngName').value.trim(); if (!name) return toast('צריך שם לקבוצה'); const {error} = await sb.from('groups').insert({name}); if (error) return toast(error.message); await loadGroups(); renderMore(); toast('הקבוצה נוצרה. פתחו אותה כדי לקבל קוד הזמנה.'); };
-  if (q('#jgOk')) q('#jgOk').onclick = async () => { const code = q('#jgCode').value.trim(); if (!code) return toast('צריך קוד'); const {error} = await sb.rpc('join_group', {code}); if (error) return toast(error.message.includes('invalid') ? 'הקוד לא נמצא' : error.message); await loadGroups(); renderMore(); toast('הצטרפתם לקבוצה'); };
+  if (q('#jgOk')) q('#jgOk').onclick = async () => { const code = q('#jgCode').value.trim(); if (!code) return toast('צריך קוד'); const {data, error} = await sb.rpc('join_group', {code}); if (error) return toast(error.message.includes('invalid') ? 'הקוד לא נמצא' : error.message); await loadGroupReqs(); await loadGroups(); renderMore(); renderGroup(true); toast(myGroupReqs.some(r => r.group_id === data?.id) ? '⏳ הבקשה נשלחה למנהל הקבוצה. אחרי האישור תראו את הקבוצה.' : '👥 אתם כבר בקבוצה', 5000); };
   const sp = q('#shPl'); if (sp) sp.onclick = sharePlaces;
 }
 

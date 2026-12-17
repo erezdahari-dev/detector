@@ -1,3 +1,25 @@
+/* ---------- app updates: a new version waits for the user's tap ---------- */
+let swReg = null, swNew = null, userUpdate = false;
+function swFound(w) { swNew = w; updUi(); if (!rec) toast('🔄 גרסה חדשה זמינה', 8000, {label:'עדכן', fn:applyUpdate}); }
+function applyUpdate() {
+  if (rec && !confirm(T('יש יציאה פעילה. העדכון ייטען מחדש את האפליקציה (המסלול שמור). לעדכן עכשיו?'))) return;
+  userUpdate = true; toast('🔄 מעדכן…', 4000);
+  if (swNew) swNew.postMessage('skipWaiting');
+  setTimeout(() => location.reload(), 4000);
+}
+async function checkUpdate() {
+  if (!swReg) return toast(`גרסה ${APP_VER}`);
+  toast('בודק עדכונים…', 2000);
+  try { await swReg.update(); } catch {}
+  setTimeout(() => { if (swReg.waiting) swFound(swReg.waiting); else if (!swNew && !swReg.installing) toast(`✅ יש לכם את הגרסה האחרונה (${APP_VER})`, 3500); }, 2500);
+}
+function updUi() {
+  const b = Q('#updBox'); if (!b) return;
+  b.innerHTML = swNew
+    ? `<div class="card" style="border-color:var(--acc);display:flex;align-items:center;justify-content:space-between;gap:10px"><div><b>🔄 גרסה חדשה זמינה</b><div class="muted" style="font-size:.85em"><span>הגרסה שלכם:</span> ${APP_VER}</div></div><button class="pri" id="updGo">עדכן עכשיו</button></div>`
+    : `<div class="row muted" style="justify-content:space-between;align-items:center;margin:0 0 8px"><span><span>גרסה</span> ${APP_VER}</span>${IS_NATIVE ? '' : '<button id="updChk" style="min-height:36px">בדוק עדכונים</button>'}</div>`;
+  if (Q('#updGo')) Q('#updGo').onclick = applyUpdate; if (Q('#updChk')) Q('#updChk').onclick = checkUpdate;
+}
 // ILDetect · 09-guides-boot
 /* guides & tour */
 const L3 = o => (o && (o[LANG] || o.he)) || '';
@@ -183,11 +205,15 @@ async function consentGate() { if (!consentOk()) await consentScreen(false); }
   try { if (!act && !localStorage.getItem('toured') && !D.finds.length) setTimeout(() => { if (!Q('#sheet').classList.contains('on')) tour(0); }, 900); } catch {}
   if ('serviceWorker' in navigator && location.protocol === 'https:' && !IS_NATIVE) {
     const had = !!navigator.serviceWorker.controller;
-    navigator.serviceWorker.register('sw.js').then(r => { setInterval(() => r.update().catch(() => {}), 3600000); }).catch(() => {});
+    navigator.serviceWorker.register('sw.js').then(r => {
+      swReg = r; if (r.waiting && navigator.serviceWorker.controller) swFound(r.waiting);
+      r.addEventListener('updatefound', () => { const w = r.installing; if (w) w.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) swFound(w); }); });
+      setInterval(() => r.update().catch(() => {}), 3600000);
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') r.update().catch(() => {}); });
+    }).catch(() => {});
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (!had) return;
-      if (rec || Q('#sheet').classList.contains('on')) { toast('🔄 גרסה חדשה מוכנה. היא תיטען בפתיחה הבאה.', 5000); return; }
-      try { if (sessionStorage.getItem('swReloaded')) return; sessionStorage.setItem('swReloaded', '1'); } catch {}
+      if (!had && !userUpdate) return;
+      try { if (sessionStorage.getItem('swReloaded') && !userUpdate) return; sessionStorage.setItem('swReloaded', '1'); } catch {}
       location.reload();
     });
   }

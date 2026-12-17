@@ -207,6 +207,8 @@ async function pollGroupNews() {
   finally { groupPollBusy = false; }
 }
 setInterval(() => { if (document.visibilityState === 'visible' || notifCfg().sys) pollGroupNews(); }, 180000);
+/* pending group requests: the waiting user and the owner see changes without reopening */
+setInterval(async () => { if (document.visibilityState !== 'visible' || !sb || !me) return; const had = myGroupReqs.length, hadO = ownerReqs.length; await loadGroupReqs().catch(() => {}); if (had && myGroupReqs.length < had) { await fullSync(); toast('✅ אושרתם לקבוצה! הקבוצה וחבריה מוצגים עכשיו', 6000); renderGroup(true); } else if (hadO !== ownerReqs.length && Q('#v-group.on')) renderGroup(true); }, 60000);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') pollGroupNews(); });
 
 /* historic map overlay */

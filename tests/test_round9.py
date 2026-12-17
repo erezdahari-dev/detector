@@ -62,10 +62,10 @@ async def main():
     # --- קישור הזמנה: משתמש לא מאושר ---
     c,pg,errs,t=await mk(b); await pg.add_init_script("window.__allowed=false")
     await pg.goto('https://app/?join=PEND01'); await pg.wait_for_timeout(3000)
-    ok('לא מאושר: הקוד נשמר להמשך', await pg.evaluate("localStorage.getItem('pendingJoin')")=='PEND01' and not any(r[0]=='join_group' for r in await pg.evaluate("window.__rpc||[]")))
+    ok('לא מאושר: בקשת הצטרפות לקבוצה נשלחת עם הקוד', ['join_group',{'code':'PEND01'}] in await pg.evaluate("window.__rpc||[]"))
     ok('לא מאושר: הודעה על ההזמנה', 'הוזמנתם לקבוצה' in await pg.inner_text('#toast'))
     m=await pg.evaluate("__T.access_requests")
-    ok('בקשת הגישה נשלחת לבד עם הקוד', len(m)==1 and m[0].get('join_code')=='PEND01' and 'PEND01' in m[0].get('message',''), m)
+    ok('בלי בקשת גישה כללית כפולה', len(m)==0, m)
     await c.close()
     # --- מחיקת חשבון ---
     c,pg,errs,t=await mk(b); await pg.add_init_script("window.__files=['a.jpg','b.jpg']; window.__T&&0")

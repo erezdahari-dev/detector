@@ -531,6 +531,7 @@ function challengeSheet(g, c) {
 async function renderGroup(fetchNow) {
   const v = Q('#v-group'); if (!v) return;
   if (!sb) { v.innerHTML = '<h2 class="sec">קבוצה</h2><div class="card muted">השיתוף בקבוצות לא מוגדר.</div>'; return; }
+  if (me && !access.allowed && myGroupReqs.length) { v.innerHTML = `<h2 class="sec">קבוצה</h2>${pendingCards()}`; bindPending(v); return; }
   if (!me || !access.allowed) { v.innerHTML = `<h2 class="sec">קבוצה</h2><div class="card"><p style="margin-top:0">${!me ? 'התחברו במסך "עוד" כדי לשתף ממצאים עם חברים.' : 'החשבון שלכם ממתין לאישור. אפשר לשלוח בקשת הצטרפות במסך "עוד".'}</p><button class="pri" id="grMore">למסך "עוד"</button></div>`; Q('#grMore').onclick = () => show('more'); return; }
   if (!activeGroup || !myGroups.some(g => g.id === activeGroup)) activeGroup = D.meta.activeGroup && myGroups.some(g => g.id === D.meta.activeGroup) ? D.meta.activeGroup : myGroups[0]?.id || null;
   const g = myGroups.find(x => x.id === activeGroup);
@@ -539,6 +540,12 @@ async function renderGroup(fetchNow) {
       <label for="jgCode">הצטרפות עם קוד</label><div class="row"><input id="jgCode" placeholder="קוד מהחבר" style="flex:1" autocapitalize="off"><button id="jgOk">הצטרף</button></div>
       ${g ? `<div class="row" style="margin-top:10px">${g.owner === me.id ? `<button id="gInv">🔗 שלח הזמנה</button>` : ''}<button id="gShP">שתף את האתרים שלי</button><button id="gImp">ייבא אתרים</button><button id="gLeave">${g.owner === me.id ? 'מחק קבוצה' : 'עזוב'}</button></div>${g.owner === me.id ? `<p class="muted">קוד הצטרפות: <b>${esc(g.join_code)}</b></p>` : ''}` : ''}</details>`;
   v.innerHTML = `<h2 class="sec">קבוצה</h2>${myGroups.length > 1 ? `<div class="chips" style="margin-bottom:10px">${myGroups.map(x => `<button data-gs="${esc(x.id)}" class="${x.id === activeGroup ? 'on' : ''}">${esc(x.name)}</button>`).join('')}</div>` : ''}${g ? `<div class="seg" id="grTabs">${[['finds','ממצאים'],['events','יציאות'],['lost','אבדות']].map(([k, t]) => `<button data-gt="${k}" class="${grTab === k ? 'on' : ''}">${t}</button>`).join('')}</div>` : ''}<div id="grExtra"${grTab === 'finds' ? ' hidden' : ''}></div><div id="grFeed"${grTab !== 'finds' ? ' hidden' : ''}>${g ? '<p class="muted">טוען…</p>' : ''}</div>${manage}`;
+  { const mine = ownerReqs.filter(r => myGroups.some(x => x.id === r.group_id && x.owner === me.id));
+    const box = document.createElement('div');
+    box.innerHTML = pendingCards() + (mine.length ? `<div class="card" id="grReqs" style="border-color:var(--acc)"><b>🔔 <span>בקשות הצטרפות לאישור</span> (${mine.length})</b>${mine.map((r, k) => `<div class="row" style="justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)"><div><b>${esc(r.display_name || 'חבר')}</b><div class="muted" style="font-size:.85em">${esc(r.email || '')}${myGroups.length > 1 ? ' · ' + esc(r.group_name || '') : ''}</div></div><div class="row"><button class="pri" data-rqa="${k}">אשר</button><button data-rqr="${k}">דחה</button></div></div>`).join('')}</div>` : '');
+    v.querySelector('h2.sec').after(...box.childNodes); bindPending(v);
+    v.querySelectorAll('[data-rqa]').forEach(b => b.onclick = () => approveGroupReq(mine[+b.dataset.rqa]));
+    v.querySelectorAll('[data-rqr]').forEach(b => b.onclick = () => rejectGroupReq(mine[+b.dataset.rqr])); }
   v.querySelectorAll('[data-gs]').forEach(b => b.onclick = async () => { activeGroup = b.dataset.gs; await setMeta('activeGroup', activeGroup); renderGroup(true); });
   bindGroupManage(v, g);
   if (!g) return;
@@ -583,7 +590,7 @@ async function renderGroup(fetchNow) {
 function bindGroupManage(v, g) {
   const q = s => v.querySelector(s);
   q('#ngOk').onclick = async () => { const name = q('#ngName').value.trim(); if (!name) return toast('צריך שם לקבוצה'); const {data, error} = await sb.from('groups').insert({name}).select().single(); if (error) return toast(error.message); await loadGroups(); activeGroup = data.id; await setMeta('activeGroup', data.id); renderGroup(true); toast('הקבוצה נוצרה'); };
-  q('#jgOk').onclick = async () => { const code = q('#jgCode').value.trim(); if (!code) return toast('צריך קוד'); const {data, error} = await sb.rpc('join_group', {code}); if (error) return toast(error.message.includes('invalid') ? 'הקוד לא נמצא' : error.message); await loadGroups(); activeGroup = data.id; await setMeta('activeGroup', data.id); renderGroup(true); toast('הצטרפתם לקבוצה'); };
+  q('#jgOk').onclick = async () => { const code = q('#jgCode').value.trim(); if (!code) return toast('צריך קוד'); const {data, error} = await sb.rpc('join_group', {code}); if (error) return toast(error.message.includes('invalid') ? 'הקוד לא נמצא' : error.message); await loadGroupReqs(); await loadGroups(); if (myGroupReqs.some(r => r.group_id === data.id)) { renderGroup(true); return toast('⏳ הבקשה נשלחה למנהל הקבוצה. אחרי האישור תראו את הקבוצה.', 5000); } activeGroup = data.id; await setMeta('activeGroup', data.id); renderGroup(true); toast('👥 אתם כבר בקבוצה'); };
   if (!g) return;
   if (q('#gInv')) q('#gInv').onclick = () => shareInvite(g); if (false) copy(`הצטרפו לקבוצת "${g.name}" ב־ILDetect 🔎\n${APP_URL}\nהתחברו במסך "עוד", ואז בלשונית "קבוצה" → הצטרפות עם קוד: ${g.join_code}`);
   q('#gShP').onclick = async () => { const rows = [...D.sites.map(o => ({kind:'site', o})), ...D.pois.map(o => ({kind:'poi', o})), ...D.zones.map(o => ({kind:'zone', o}))].map(({kind, o}) => ({group_id:g.id, kind, data:{...plain(o), by:myName()}})); const {error} = await sb.from('shared').insert(rows); toast(error ? 'השיתוף נכשל: ' + error.message : `שותפו ${rows.length} פריטים`); };

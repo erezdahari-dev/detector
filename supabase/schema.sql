@@ -399,3 +399,8 @@ alter table public.groups add column if not exists auto_challenge boolean not nu
 -- ===== 18. join on approval (v16): an access request remembers the invite code; approving the user adds them to that group =====
 alter table public.access_requests add column if not exists join_code text check (join_code is null or join_code ~ '^[A-Za-z0-9_-]{4,40}$');
 -- private.join_on_approve(): trigger after insert on public.allowed_users -> group_members row for the request's join_code (see migration v16_join_on_approve)
+
+-- ===== 19. group join requests (v17): joining with a code waits for the group owner =====
+-- table public.group_requests (group_id, user_id, email, display_name, group_name, created_at); select/delete: the requester or the group owner
+-- join_group(code): owner/member -> the group; anyone else -> a pending row in group_requests
+-- approve_group_request(gid, uid): owner only -> allowed_users (email) + group_members, request removed (see migration v17_group_join_requests)
