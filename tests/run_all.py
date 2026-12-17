@@ -1,8 +1,8 @@
 """מריץ את כל הבדיקות. יוצא עם קוד שגיאה אם משהו נכשל."""
 import subprocess, sys, os, time
 HERE = os.path.dirname(os.path.abspath(__file__))
-TESTS = ['check_static.py', 'test_round9.py', 'test_notif.py', 'test_move.py', 'test_native.py', 'test_offline.py', 'test_challenges.py', 'test_find.py', 'test_core.py', 'test_field.py', 'test_guides.py', 'test_v8.py', 'test_legal.py', 'test_consent.py', 'test_a11y.py']
-EXPECT = {'test_core.py': 30, 'test_field.py': 13, 'test_guides.py': 36, 'test_v8.py': 12, 'test_legal.py': 14, 'test_consent.py': 14, 'test_round9.py': 28, 'test_notif.py': 30, 'test_move.py': 14, 'test_native.py': 30, 'test_offline.py': 16, 'test_challenges.py': 34, 'test_find.py': 9}
+TESTS = ['check_static.py', 'test_round9.py', 'test_notif.py', 'test_move.py', 'test_native.py', 'test_offline.py', 'test_challenges.py', 'test_find.py', 'test_sites.py', 'test_core.py', 'test_field.py', 'test_guides.py', 'test_v8.py', 'test_legal.py', 'test_consent.py', 'test_a11y.py']
+EXPECT = {'test_sites.py': 13, 'test_core.py': 30, 'test_field.py': 13, 'test_guides.py': 36, 'test_v8.py': 12, 'test_legal.py': 14, 'test_consent.py': 14, 'test_round9.py': 28, 'test_notif.py': 30, 'test_move.py': 14, 'test_native.py': 30, 'test_offline.py': 16, 'test_challenges.py': 34, 'test_find.py': 9}
 fail = False
 for t in TESTS:
     t0 = time.time()

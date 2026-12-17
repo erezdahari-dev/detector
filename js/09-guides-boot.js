@@ -148,7 +148,7 @@ function consentScreen(review) {
 async function consentGate() { if (!consentOk()) await consentScreen(false); }
 
 (async () => {
-  try { dbh = await openDb(); await loadAll(); seeding = true; await seed(); await seed2(); await seed3(); await seed4(); await seed5(); await seed6(); await seed7(); seeding = false; }
+  try { dbh = await openDb(); await loadAll(); seeding = true; await seed(); await seed2(); await seed3(); await seed4(); await seed5(); await seed6(); await seed7(); await seed8(); seeding = false; }
   catch (e) { toast('האחסון בטלפון לא זמין: ' + e.message, 5000); return; }
   try { navigator.storage?.persist?.(); } catch {}
   setBase(!!D.meta.sat); applyDisplay();
