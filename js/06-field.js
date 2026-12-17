@@ -542,11 +542,9 @@ async function renderGroup(fetchNow) {
   v.innerHTML = `<h2 class="sec">קבוצה</h2>${myGroups.length > 1 ? `<div class="chips" style="margin-bottom:10px">${myGroups.map(x => `<button data-gs="${esc(x.id)}" class="${x.id === activeGroup ? 'on' : ''}">${esc(x.name)}</button>`).join('')}</div>` : ''}${g ? `<div class="seg" id="grTabs">${[['finds','ממצאים'],['events','יציאות'],['lost','אבדות']].map(([k, t]) => `<button data-gt="${k}" class="${grTab === k ? 'on' : ''}">${t}</button>`).join('')}</div>` : ''}<div id="grExtra"${grTab === 'finds' ? ' hidden' : ''}></div><div id="grFeed"${grTab !== 'finds' ? ' hidden' : ''}>${g ? '<p class="muted">טוען…</p>' : ''}</div>${manage}`;
   { const mine = ownerReqs.filter(r => myGroups.some(x => x.id === r.group_id && x.owner === me.id));
     const box = document.createElement('div');
-    box.innerHTML = pendingCards() + (mine.length ? `<div class="card" id="grReqs" style="border-color:var(--acc)"><b>🔔 <span>בקשות הצטרפות לאישור</span> (${mine.length})</b>${mine.map((r, k) => `<div class="row" style="justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)"><div><b>${esc(r.display_name || 'חבר')}</b><div class="muted" style="font-size:.85em">${esc(r.email || '')}${myGroups.length > 1 ? ' · ' + esc(r.group_name || '') : ''}</div></div><div class="row"><button class="pri" data-rqa="${k}">אשר</button><button data-rqr="${k}">דחה</button></div></div>`).join('')}</div>` : '');
+    box.innerHTML = pendingCards() + `<div class="row" id="grNav" style="margin-bottom:10px"><button id="grAll" style="flex:1">👥 <span>הקבוצות שלי</span>${mine.length ? `<span class="badge">${mine.length}</span>` : ''}</button>${access.admin ? `<button id="grUsers" style="flex:1">🛠 <span>ניהול משתמשים</span>${requests.length ? `<span class="badge">${requests.length}</span>` : ''}</button>` : ''}</div>`;
     v.querySelector('h2.sec').after(...box.childNodes); bindPending(v);
-    v.querySelectorAll('[data-rqa]').forEach(b => b.onclick = () => approveGroupReq(mine[+b.dataset.rqa]));
-    v.querySelectorAll('[data-rqr]').forEach(b => b.onclick = () => rejectGroupReq(mine[+b.dataset.rqr])); }
-  adminPanel(v).catch(e => console.warn('admin', e));
+    Q('#grAll').onclick = () => openScreen('groups'); if (Q('#grUsers')) Q('#grUsers').onclick = () => openScreen('users'); }
   v.querySelectorAll('[data-gs]').forEach(b => b.onclick = async () => { activeGroup = b.dataset.gs; await setMeta('activeGroup', activeGroup); renderGroup(true); });
   bindGroupManage(v, g);
   if (!g) return;

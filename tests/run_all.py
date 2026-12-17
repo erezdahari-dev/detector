@@ -2,7 +2,7 @@
 import subprocess, sys, os, time
 HERE = os.path.dirname(os.path.abspath(__file__))
 TESTS = ['check_static.py', 'test_round9.py', 'test_notif.py', 'test_move.py', 'test_native.py', 'test_offline.py', 'test_challenges.py', 'test_find.py', 'test_sites.py', 'test_gov.py', 'test_sheetback.py', 'test_join.py', 'test_groupreq.py', 'test_update.py', 'test_admin.py', 'test_sites.py', 'test_core.py', 'test_field.py', 'test_guides.py', 'test_v8.py', 'test_legal.py', 'test_consent.py', 'test_a11y.py']
-EXPECT = {'test_sites.py': 13, 'test_core.py': 30, 'test_field.py': 13, 'test_guides.py': 36, 'test_v8.py': 12, 'test_legal.py': 14, 'test_consent.py': 14, 'test_round9.py': 28, 'test_notif.py': 30, 'test_move.py': 14, 'test_native.py': 30, 'test_offline.py': 16, 'test_challenges.py': 34, 'test_find.py': 9, 'test_sites.py': 11, 'test_gov.py': 11, 'test_sheetback.py': 8, 'test_join.py': 10, 'test_groupreq.py': 10, 'test_update.py': 7, 'test_admin.py': 12}
+EXPECT = {'test_sites.py': 13, 'test_core.py': 30, 'test_field.py': 13, 'test_guides.py': 36, 'test_v8.py': 12, 'test_legal.py': 14, 'test_consent.py': 14, 'test_round9.py': 28, 'test_notif.py': 30, 'test_move.py': 14, 'test_native.py': 30, 'test_offline.py': 16, 'test_challenges.py': 34, 'test_find.py': 9, 'test_sites.py': 11, 'test_gov.py': 11, 'test_sheetback.py': 8, 'test_join.py': 10, 'test_groupreq.py': 11, 'test_update.py': 7, 'test_admin.py': 16}
 fail = False
 for t in TESTS:
     t0 = time.time()
