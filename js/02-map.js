@@ -165,7 +165,7 @@ function checkZones() {
     if (d <= z.radius) { hits.push(z.name); if (!inZones.has(z.id)) { inZones.add(z.id); notify('zone', '⛔ אתם בתוך אזור אסור לחיפוש', z.name, [300, 150, 300]); } }
     else if (d > z.radius + 15) inZones.delete(z.id);
   }
-  if (typeof antiHit !== 'undefined' && antiHit) { hits.push('אתר עתיקות מוכרז (GovMap)'); if (!inZones.has('_gov')) { inZones.add('_gov'); notify('zone', '⛔ אתם בתוך אזור אסור לחיפוש', 'אתר עתיקות מוכרז (GovMap)', [300, 150, 300]); } } else inZones.delete('_gov');
+  if (typeof antiHit !== 'undefined' && antiHit) { const gn = typeof antiName === 'string' && antiName ? T('אתר עתיקות מוכרז:') + ' ' + antiName : 'אתר עתיקות מוכרז (GovMap)'; hits.push(gn); if (!inZones.has('_gov')) { inZones.add('_gov'); notify('zone', '⛔ אתם בתוך אזור אסור לחיפוש', gn, [300, 150, 300]); } } else inZones.delete('_gov');
   const w = Q('#warn');
   if (hits.length) { w.textContent = '⛔ אתם בתוך אזור אסור לחיפוש: ' + hits.join(', ') + '. כבו את הגלאי וצאו מהאזור.'; w.classList.add('on'); }
   else w.classList.remove('on');

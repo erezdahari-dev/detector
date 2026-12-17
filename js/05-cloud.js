@@ -218,7 +218,7 @@ const CFG = window.APP_CONFIG || {};
 const ITM = '+proj=tmerc +lat_0=31.7343936111111 +lon_0=35.2045169444444 +k=1.0000067 +x_0=219529.584 +y_0=626907.39 +ellps=GRS80 +towgs84=-24.0024,-17.1032,-17.8444,-0.33077,-1.85269,1.66969,5.4248 +units=m +no_defs';
 const toItm = (lat, lng) => { const [x, y] = proj4('EPSG:4326', ITM, [lng, lat]); return {x, y}; };
 const govLink = () => 'https://www.govmap.gov.il/?lay=' + encodeURIComponent(CFG.antiquitiesLayer || '246737');
-let gmState = 'none', gmLoading = null, antiHit = false;
+let gmState = 'none', gmLoading = null, antiHit = false, antiName = '';
 const LIBS = {proj:['https://cdnjs.cloudflare.com/ajax/libs/proj4js/2.9.0/proj4.js', () => window.proj4], heat:['https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js', () => window.L && L.heatLayer], guides:['guides.js', () => window.GUIDES]}, libP = {};
 const ensureLib = k => LIBS[k][1]() ? Promise.resolve() : (libP[k] ||= loadScript(LIBS[k][0]).catch(e => { delete libP[k]; throw e; }));
 const loadScript = src => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('טעינה נכשלה: ' + src)); document.head.append(s); });
@@ -242,15 +242,15 @@ Q('#bGov').onclick = async () => {
     openSheet(`<h2>אתרי עתיקות</h2><p>החיבור ל־GovMap יופעל אחרי שתוסיפו מפתח לקובץ <b>config.js</b> במאגר.</p><p class="muted">בינתיים אפשר לפתוח את שכבת העתיקות ישירות ב־GovMap ולבדוק את האזור.</p><div class="row"><a href="${govLink()}" target="_blank" rel="noopener"><button class="acc">פתח ב־GovMap</button></a><button id="gX">סגור</button></div>`);
     Q('#gX').onclick = closeSheet; return;
   }
-  Q('#gmWrap').classList.add('on'); Q('#gmMsg').textContent = 'טוען את GovMap…';
-  try { await loadGov(); Q('#gmMsg').textContent = 'אתרי עתיקות מוכרזים (GovMap)'; if (pos) { const c = toItm(pos.lat, pos.lng); try { govmap.zoomToXY({x:c.x, y:c.y, level:9, marker:true}); } catch {} } }
+  Q('#gmWrap').classList.remove('bg'); Q('#gmWrap').classList.add('on'); Q('#gmMsg').textContent = 'טוען את GovMap…';
+  try { await loadGov(); Q('#gmMsg').textContent = 'אתרי עתיקות מוכרזים (GovMap)'; { const ctr = map.getCenter(), c = toItm(ctr.lat, ctr.lng); try { govmap.zoomToXY({x:c.x, y:c.y, level:Math.max(4, Math.min(10, map.getZoom() - 6)), marker:false}); } catch {} } }
   catch (e) { Q('#gmMsg').textContent = 'GovMap לא נטען: ' + e.message; }
 };
-Q('#gmClose').onclick = () => Q('#gmWrap').classList.remove('on');
+Q('#gmClose').onclick = () => { Q('#gmWrap').classList.remove('on'); if (gmState === 'ready') Q('#gmWrap').classList.add('bg'); };
 /* Diagnostics for the antiquities check: ?gmtest=lat,lng shows GovMap's raw answer for that point. */
 async function gmTest(lat, lng, r) {
   try {
-    Q('#gmWrap').classList.add('on'); await loadGov(); await new Promise(r => setTimeout(r, 4000)); const c = toItm(lat, lng);
+    if (!Q('#gmWrap').classList.contains('on')) Q('#gmWrap').classList.add('bg'); await loadGov(); await new Promise(r => setTimeout(r, 4000)); const c = toItm(lat, lng);
     const out = {};
     const tmo = p => Promise.race([p, new Promise((_, j) => setTimeout(() => j(new Error('timeout 15s')), 15000))]);
     for (const [k, f] of [['getLayerData', () => govmap.getLayerData({LayerName:String(CFG.antiquitiesLayer), Point:{x:c.x, y:c.y}, Radius:r || 15})]]) {
@@ -260,16 +260,21 @@ async function gmTest(lat, lng, r) {
     Q('#gmOut').textContent = JSON.stringify(out, null, 1).slice(0, 20000);
   } catch (e) { toast('gmtest: ' + e.message, 6000); }
 }
+const gmTimeout = p => Promise.race([p, new Promise((_, j) => setTimeout(() => j(new Error('GovMap timeout')), 15000))]);
+const gmField = (f, name) => { const x = (f && f.Fields || []).find(y => y.FieldName === name); return x ? String(x.Value ?? '') : ''; };
 let lastAntiCheck = 0;
 async function checkAntiquities() {
   if (!CFG.govmapToken || !pos || pos.acc > 60 || Date.now() - lastAntiCheck < 30000) return;
   lastAntiCheck = Date.now();
   try {
+    if (!Q('#gmWrap').classList.contains('on')) Q('#gmWrap').classList.add('bg');
     await loadGov();
     const c = toItm(pos.lat, pos.lng);
-    const r = await govmap.getLayerData({LayerName:String(CFG.antiquitiesLayer), Point:{x:c.x, y:c.y}, Radius:15});
-    const list = r && (r.data || r.Data || r.entities || r.Entities || r);
-    antiHit = Array.isArray(list) ? list.length > 0 : !!(list && Object.keys(list).length);
+    const r = await gmTimeout(govmap.getLayerData({LayerName:String(CFG.antiquitiesLayer), Point:{x:c.x, y:c.y}, Radius:15}));
+    // GovMap answers {data:null, message:'אין תוצאות'} outside a site, and {data:[{Fields:[…]}]} inside one
+    const list = r && Array.isArray(r.data) ? r.data : [];
+    antiHit = list.length > 0;
+    antiName = antiHit ? gmField(list[0], 'שם אתר') : '';
     checkZones();
   } catch (e) { console.warn('antiquities check', e); }
 }
