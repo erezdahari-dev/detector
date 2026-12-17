@@ -350,48 +350,41 @@ async function deleteAccount() {
 /* ---------- user management (app admin) in the Group tab ---------- */
 async function adminPanel(host) {
   if (!access.admin || !sb) return;
-  const own = myGroups.filter(x => x.owner === me.id);
   const {data, error} = await sb.rpc('admin_users'); if (error) { host.innerHTML = `<div class="card">הטעינה נכשלה: ${esc(error.message)}</div>`; return; }
   const U = data || [], waiting = U.filter(u => !u.allowed && (u.requested || u.signed_up)), ok = U.filter(u => u.allowed);
-  const tgt = own.some(x => x.id === activeGroup) ? activeGroup : own[0]?.id;
-  const sel = own.length > 1 ? `<select id="admG" style="min-height:40px">${own.map(x => `<option value="${esc(x.id)}"${x.id === tgt ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select>` : '';
-  const gname = id => (own.find(x => x.id === id) || {}).name || '';
   const row = (u, btns) => `<div style="padding:8px 0;border-bottom:1px solid var(--line)"><div class="row" style="justify-content:space-between;align-items:center"><div style="min-width:0"><b>${esc(u.name || u.email)}</b>${u.is_admin ? ' · <span class="muted">מנהל</span>' : ''}<div class="muted" style="font-size:.85em;overflow-wrap:anywhere">${esc(u.email)}${u.group_names?.length ? ' · 👥 ' + u.group_names.map(esc).join(', ') : ''}${!u.signed_up ? ' · <span>עוד לא התחבר</span>' : ''}</div>${u.req_message ? `<div style="font-size:.9em">${esc(u.req_message)}</div>` : ''}</div><div class="row" style="flex:none">${btns}</div></div></div>`;
-  const inMine = u => (u.group_ids || []).some(id => own.some(x => x.id === id));
   const box = document.createElement('div'); box.id = 'admUsers';
-  box.innerHTML = `${!own.length ? '<div class="card muted">כדי לצרף משתמשים לקבוצה, צרו קבוצה בלשונית "קבוצה".</div>' : own.length > 1 ? `<div class="card"><label for="admG" style="margin-top:0">צירוף לקבוצה</label>${sel}</div>` : `<p class="muted" style="margin:0 0 8px">צירוף לקבוצה: <b>${esc(own[0].name)}</b></p>`}
-    ${waiting.length ? `<div class="card" style="border-color:var(--acc)"><h3 style="margin:0 0 4px">⏳ <span>ממתינים לאישור</span> (${waiting.length})</h3>${waiting.map(u => row(u, u.signed_up ? `<button class="pri" data-adj="${esc(u.email)}">אשר וצרף</button>${u.requested ? `<button data-adn="${esc(u.email)}">דחה</button>` : ''}` : `<button data-adn="${esc(u.email)}">דחה</button>`)).join('')}</div>` : ''}
-    <div class="card"><h3 style="margin:0 0 4px">✅ <span>משתמשים מאושרים</span> (${ok.length})</h3>${ok.map(u => row(u, `${own.length && u.signed_up && !inMine(u) ? `<button class="pri" data-adj="${esc(u.email)}">צרף לקבוצה</button>` : ''}${u.email === (me.email || '').toLowerCase() ? '' : `<button data-adr="${esc(u.email)}">הסר</button>`}`)).join('')}
-</div>
-    <div class="card"><label for="admMail" style="margin-top:0">הוספת חבר לפי מייל</label><div class="row"><input id="admMail" type="email" inputmode="email" placeholder="friend@gmail.com" style="flex:1" autocapitalize="off"><button class="pri" id="admAdd">הוסף</button></div>
-    <p class="muted">"הסר" חוסם גישה לשרת מיד, בלי למחוק את מה שהמשתמש כבר שמר. להוצאה מקבוצה בלבד — מסך "הקבוצות שלי".</p></div>`;
+  box.innerHTML = `${waiting.length ? `<div class="card" style="border-color:var(--acc)"><h3 style="margin:0 0 4px">⏳ <span>ממתינים לאישור</span> (${waiting.length})</h3>${waiting.map(u => row(u, `<button class="pri" data-ado="${esc(u.email)}">אשר</button><button data-adn="${esc(u.email)}">דחה</button>`)).join('')}</div>` : ''}
+    <div class="card"><h3 style="margin:0 0 4px">✅ <span>משתמשים מאושרים</span> (${ok.length})</h3>${ok.map(u => row(u, u.email === (me.email || '').toLowerCase() ? '' : `<button data-adr="${esc(u.email)}">הסר</button>`)).join('')}</div>
+    <div class="card"><label for="admMail" style="margin-top:0">אישור חבר לפי מייל</label><div class="row"><input id="admMail" type="email" inputmode="email" placeholder="friend@gmail.com" style="flex:1" autocapitalize="off"><button class="pri" id="admAdd">אשר</button></div>
+    <p class="muted">כאן מאשרים מי יכול להשתמש בגיבוי ובשיתוף. "הסר" חוסם את הגישה מיד, בלי למחוק את מה שהמשתמש כבר שמר. צירוף לקבוצה והוצאה ממנה — במסך "הקבוצות שלי".</p></div>`;
   host.replaceChildren(box);
-  const gid = () => (box.querySelector('#admG') || {}).value || tgt;
-  const join = async mail => { const g = gid(); if (!g) { await sb.from('allowed_users').insert({email:mail}); toast('נוסף לרשימת המאושרים'); return renderUsersScreen(); } const {data:r, error:e} = await sb.rpc('add_member_by_email', {gid:g, mail}); if (e) return toast('הפעולה נכשלה: ' + e.message, 5000); if (r === 'no_user') { await sb.from('allowed_users').insert({email:mail}); toast('נוסף לרשימה. כשיתחבר לראשונה, צרפו אותו מכאן לקבוצה', 6000); } else toast(`✅ ${mail} צורף ל"${gname(g)}"`, 4000); await checkAccess().catch(() => {}); await loadGroupReqs().catch(() => {}); renderUsersScreen(); };
-  box.querySelectorAll('[data-adj]').forEach(b => b.onclick = () => join(b.dataset.adj));
+  const allow = async mail => { const {error:e} = await sb.from('allowed_users').insert({email:mail}); if (e && e.code !== '23505') return toast(e.message, 5000); await sb.from('access_requests').delete().eq('email', mail); toast(`✅ ${mail} אושר`); await checkAccess().catch(() => {}); renderUsersScreen(); };
+  box.querySelectorAll('[data-ado]').forEach(b => b.onclick = () => allow(b.dataset.ado));
   box.querySelectorAll('[data-adn]').forEach(b => b.onclick = async () => { if (!(await ask(`לדחות את ${b.dataset.adn}?`, 'דחה'))) return; await sb.from('access_requests').delete().eq('email', b.dataset.adn); await checkAccess().catch(() => {}); renderUsersScreen(); });
   box.querySelectorAll('[data-adr]').forEach(b => b.onclick = async () => { if (!(await ask(`להסיר את הגישה של ${b.dataset.adr}?`, 'הסר'))) return; const {error:e} = await sb.from('allowed_users').delete().eq('email', b.dataset.adr); if (e) return toast(e.message); await checkAccess().catch(() => {}); renderUsersScreen(); });
-  box.querySelector('#admAdd').onclick = () => { const m = box.querySelector('#admMail').value.trim().toLowerCase(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m)) return toast('כתובת המייל לא תקינה'); join(m); };
+  box.querySelector('#admAdd').onclick = () => { const m = box.querySelector('#admMail').value.trim().toLowerCase(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m)) return toast('כתובת המייל לא תקינה'); allow(m); };
 }
 
 /* ---------- separate screens: my groups / user management ---------- */
 function openScreen(name) { show(name); document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.v === 'group')); (name === 'users' ? renderUsersScreen : renderGroupsScreen)(); Q('#v-' + name).scrollTop = 0; }
-const scrHead = t => `<div class="scrHead"><button id="scrBack">› <span>חזרה</span></button><h2>${t}</h2></div>`;
+const scrHead = t => `<div class="scrHead"><button id="scrBack" class="scrBack">› <span>חזרה</span></button><h2>${t}</h2></div>`;
 async function renderUsersScreen() {
   const v = Q('#v-users'); if (!v) return;
   v.innerHTML = scrHead('🛠 ניהול משתמשים') + '<div id="usrBody"><div class="card muted">טוען…</div></div>';
-  Q('#scrBack').onclick = () => { show('group'); renderGroup(true); };
+  v.querySelector('#scrBack').onclick = () => { show('group'); renderGroup(true); };
   if (!access.admin) { Q('#usrBody').innerHTML = '<div class="card muted">רק מנהל האפליקציה רואה את המסך הזה.</div>'; return; }
   await adminPanel(Q('#usrBody')).catch(e => { Q('#usrBody').innerHTML = `<div class="card">${esc(e.message || e)}</div>`; });
 }
 async function renderGroupsScreen() {
   const v = Q('#v-groups'); if (!v) return;
   v.innerHTML = scrHead('👥 הקבוצות שלי') + '<div id="grsBody"><div class="card muted">טוען…</div></div>';
-  Q('#scrBack').onclick = () => { show('group'); renderGroup(true); };
+  v.querySelector('#scrBack').onclick = () => { show('group'); renderGroup(true); };
   await loadGroups().catch(() => {}); await loadGroupReqs().catch(() => {});
   const ids = myGroups.map(g => g.id);
   const {data:mem} = ids.length ? await sb.from('group_members').select('group_id,user_id,display_name,joined_at').in('group_id', ids) : {data:[]};
   const M = mem || [], body = Q('#grsBody'); if (!body) return;
+  let cand = []; if (access.admin) { const {data:au} = await sb.rpc('admin_users'); cand = (au || []).filter(u => u.allowed && u.signed_up); }
   const card = g => {
     const ms = M.filter(m => m.group_id === g.id), own = ms.find(m => m.user_id === g.owner), rest = ms.filter(m => m.user_id !== g.owner).sort((a, b) => String(a.display_name || '').localeCompare(String(b.display_name || '')));
     const amOwner = g.owner === me.id, reqs = ownerReqs.filter(r => r.group_id === g.id);
@@ -399,6 +392,7 @@ async function renderGroupsScreen() {
       <div class="gOwn">👑 <span><span>מנהל הקבוצה:</span> <b>${esc(own?.display_name || (amOwner ? myName() : 'מנהל'))}</b>${amOwner ? ' <span class="muted">(אני)</span>' : ''}</span></div>
       ${reqs.length ? `<div style="margin:8px 0;padding:8px;border:1px solid var(--acc);border-radius:10px"><b>🔔 <span>ממתינים לאישור</span> (${reqs.length})</b>${reqs.map((r, k) => `<div class="row" style="justify-content:space-between;align-items:center;padding:6px 0"><div><b>${esc(r.display_name || 'חבר')}</b><div class="muted" style="font-size:.85em">${esc(r.email || '')}</div></div><div class="row"><button class="pri" data-ga="${esc(g.id)}:${k}">אשר</button><button data-gr="${esc(g.id)}:${k}">דחה</button></div></div>`).join('')}</div>` : ''}
       ${rest.map(m => `<div class="row" style="justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)"><div><b>${esc(m.display_name || 'חבר')}</b>${m.user_id === me.id ? ' <span class="muted">(אני)</span>' : ''}<div class="muted" style="font-size:.85em">${m.joined_at ? `<span>הצטרפות:</span> ${new Date(m.joined_at).toLocaleDateString(LOC)}` : ''}</div></div>${amOwner ? `<button class="like" data-gm="${esc(g.id)}" data-gu="${esc(m.user_id)}" data-gn="${esc(m.display_name || '')}">הסר</button>` : ''}</div>`).join('') || '<p class="muted" style="margin:6px 0">עוד אין חברים מלבד המנהל.</p>'}
+      ${amOwner ? `<div class="row" style="margin-top:10px">${cand.length ? `<select data-gsel="${esc(g.id)}" style="flex:1;min-height:40px"><option value="">➕ הוספת חבר…</option>${cand.filter(u => !(u.group_ids || []).includes(g.id)).map(u => `<option value="${esc(u.email)}">${esc(u.name || u.email)}</option>`).join('')}</select>` : `<input data-gmail="${esc(g.id)}" type="email" inputmode="email" placeholder="מייל של חבר" style="flex:1" autocapitalize="off">`}<button class="pri" data-gadd="${esc(g.id)}">הוסף</button></div>` : ''}
       <div class="row" style="margin-top:10px"><button data-gopen="${esc(g.id)}">לפיד הקבוצה</button>${amOwner ? `<button data-ginv="${esc(g.id)}">🔗 שלח הזמנה</button>` : ''}</div></div>`;
   };
   const sorted = myGroups.slice().sort((a, b) => (b.owner === me.id) - (a.owner === me.id) || String(a.name).localeCompare(String(b.name)));
@@ -412,5 +406,12 @@ async function renderGroupsScreen() {
     const {error} = await sb.from('group_members').delete().eq('group_id', b.dataset.gm).eq('user_id', b.dataset.gu);
     if (error) return toast('ההסרה נכשלה: ' + error.message, 5000); toast('החבר הוסר מהקבוצה'); feedCache = {}; renderGroupsScreen(); });
   body.querySelectorAll('[data-gopen]').forEach(b => b.onclick = async () => { activeGroup = b.dataset.gopen; await setMeta('activeGroup', activeGroup); show('group'); renderGroup(true); });
+  body.querySelectorAll('[data-gadd]').forEach(b => b.onclick = async () => {
+    const gid = b.dataset.gadd, el = body.querySelector(`[data-gsel="${gid}"]`) || body.querySelector(`[data-gmail="${gid}"]`), mail = (el?.value || '').trim().toLowerCase();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) return toast(el?.tagName === 'SELECT' ? 'בחרו חבר מהרשימה' : 'כתובת המייל לא תקינה');
+    const {data:r, error} = await sb.rpc('add_member_by_email', {gid, mail});
+    if (error) return toast('ההוספה נכשלה: ' + error.message, 5000);
+    if (r === 'no_user') return toast('החבר עוד לא התחבר לאפליקציה. שלחו לו קישור הזמנה.', 5000);
+    toast('✅ נוסף לקבוצה'); feedCache = {}; renderGroupsScreen(); });
   body.querySelectorAll('[data-ginv]').forEach(b => b.onclick = () => shareInvite(myGroups.find(x => x.id === b.dataset.ginv)));
 }
