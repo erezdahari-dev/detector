@@ -18,6 +18,12 @@ function carFor(site) {
   if (site) { const p = D.pois.filter(x => x.type === 'חנייה' && !x.poly).map(x => ({x, d:hav([x.lat, x.lng], [site.lat, site.lng])})).sort((a, b) => a.d - b.d)[0]; if (p && p.d < 3000) return [p.x.lat, p.x.lng]; }
   return pos ? [pos.lat, pos.lng] : null;
 }
+/* Where to drive for a site: its own parking point, else the nearest parking within 3 km, else the site itself. */
+function driveTo(site) {
+  const ps = D.pois.filter(x => x.type === 'חנייה' && !x.poly).map(x => ({x, d:hav([x.lat, x.lng], [site.lat, site.lng])})).sort((a, b) => a.d - b.d);
+  const p = ps.find(q => q.x.siteId === site.id) || ps.find(q => q.d < 3000);
+  return p ? p.x : site;
+}
 const walkMin = m => Math.round(m * 1.4 / 75); // ~4.5 קמ״ש, פי 1.4 על קו אווירי
 function sunHud() {
   if (!rec) return '';

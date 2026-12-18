@@ -108,7 +108,7 @@ python3 tools/csp.py
 ## בדיקות ופריסה
 - מריצים מקומית: `cd tests && npm install && cd .. && python tests/run_all.py` (צריך `pip install playwright` ו־`python -m playwright install chromium`).
 - **פריסה:** דוחפים לענף `dev`. GitHub Actions מריץ את כל הבדיקות, ורק אם הכול עובר — `main` מתקדם והאתר מתעדכן.
-- הבדיקות הסטטיות דורשות להעלות את `SHELL` ב־sw.js ואת `APP_VER` ב־js/00-lang.js יחד בכל פריסה.
+- יש שני מספרים: הגרסה שהמשתמש רואה (`APP_VER` ב־js/00-lang.js, זהה ל־`VER` ב־sw.js, התחילה מ־1.0) ומספר המטמון הטכני (`SHELL` ב־sw.js). בכל פריסה חובה להעלות את `SHELL`, ואסור להחזיר אותו אחורה. את `APP_VER` ו־`VER` מעלים יחד (1.1, 1.2…).
 
 ## התראות דחיפה (Web Push)
 - פונקציית השרת: `supabase/functions/push` (נפרסת ל־Supabase, בלי JWT; מאומתת בסוד פנימי שנשמר במסד).

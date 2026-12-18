@@ -243,7 +243,7 @@ async function renderHome() {
   v.innerHTML = `<div class="hero"><div class="muted">היעד שלי</div>
       <select id="hSite" aria-label="אתר">${siteOptions(false)}</select>
       <div id="hSum" class="sum">${site ? '<span class="muted">טוען תנאים…</span>' : '<span>👆 בחרו מיקום כדי לראות תנאים וציון יום.</span>'}</div>
-      <button class="go" id="hGo">${ic(rec ? 'square' : 'play')} ${rec ? 'המשך יציאה' : 'התחל יציאה'}</button>
+      <div class="goRow"><button class="go" id="hGo">${ic(rec ? 'square' : 'play')} ${rec ? 'המשך יציאה' : 'התחל יציאה'}</button>${site && !rec ? (d => `<a class="goWz" id="hWaze" href="${waze(d.lat, d.lng)}" target="_blank" rel="noopener" aria-label="ניווט בווייז">🚗 <span>ווייז</span></a>`)(driveTo(site)) : ''}</div>
       ${site ? `<div class="hrow"><button id="hAna">${ic('chart-column')}ניתוח האתר</button><button id="hPr">${ic('settings')}${pr ? esc(pr.name) : 'הגדר גלאי'}</button></div>
       <details id="hMore"${homeOpen ? ' open' : ''}><summary>תחזית מלאה ותנאים</summary>${site.notes ? `<div class="muted" style="font-size:14px;margin:6px 0">${esc(site.notes)}</div>` : ''}<div id="hCond"><div class="tip">טוען…</div></div></details>` : ''}</div>
     ${sess}

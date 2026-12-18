@@ -147,7 +147,7 @@ function bugReport() {
     <p class="muted" style="margin:0 0 8px">הפרטים לא כוללים מיקומים, ממצאים או תמונות. כתובות מייל מוסתרות. ההודעה תישלח רק כשתלחצו על "שלח".</p>
     <div class="row"><button class="pri" id="bgS">✉ שלח במייל</button><button id="bgC">📋 העתק</button>${errs.length ? '<button id="bgClr">נקה שגיאות</button>' : ''}</div>`);
   const text = () => {
-    let t = `ILDetect ${APP_VER}\n${Q('#bgT').value.trim()}`;
+    let t = `ILDetect v${APP_VER}\n${Q('#bgT').value.trim()}`;
     if (Q('#bgD').checked) t += `\n\n— ${navigator.userAgent}\nlang=${LANG} online=${navigator.onLine} sw=${!!(navigator.serviceWorker && navigator.serviceWorker.controller)} logged=${!!me}\n` + errs.slice(-8).map(e => `[${new Date(e.t).toISOString()}] ${e.v} ${e.view} ${e.m}\n  ${(e.s || '').split('\n').slice(0, 3).join(' | ')}`).join('\n');
     return t;
   };

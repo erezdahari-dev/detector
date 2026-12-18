@@ -6,8 +6,9 @@ def ok(name, cond, extra=''): R.append(('✅' if cond else '❌') + ' ' + name +
 rd = lambda p: open(os.path.join(ROOT, p), encoding='utf-8').read()
 
 sw = rd('sw.js'); shell = re.search(r"SHELL = 'shell-(v\d+)'", sw).group(1)
-ver = re.search(r"APP_VER = '(v\d+)'", rd('js/00-lang.js')).group(1)
-ok('מספר הגרסה ב־sw.js תואם לאפליקציה', shell == ver, (shell, ver))
+ver = re.search(r"APP_VER = '(\d+\.\d+)'", rd('js/00-lang.js')).group(1)
+swver = re.search(r"VER = '(\d+\.\d+)'", sw).group(1)
+ok('מספר הגרסה ב־sw.js תואם לאפליקציה', swver == ver, (swver, ver))
 base = os.environ.get('BASE_REF')
 if base:
     try:

@@ -50,7 +50,7 @@ function drawMap() {
   for (const p of D.pois) {
     if (p.poly) { L.polygon(p.poly, {color:'#2e86de', weight:2, dashArray:'6 4', fillOpacity:.06}).bindPopup(() => areaPopup(p)).addTo(layers.pois); continue; }
     L.marker([p.lat, p.lng], {title:p.name, alt:p.name, icon:dot('#1f4d3a', 26, POI_ICON[p.type] || '•')})
-      .bindPopup(`<b>${esc(p.name)}</b><br><span class="muted">${esc(p.type)}</span><br>${esc(p.notes || '')}<br><button data-act="digpoi" data-id="${esc(p.id)}">⛏ חפירה כאן</button> <button data-act="navpoi" data-id="${esc(p.id)}">🧭 נווט</button> <button data-act="delpoi" data-id="${esc(p.id)}">מחק</button>`).addTo(layers.pois);
+      .bindPopup(`<b>${esc(p.name)}</b><br><span class="muted">${esc(p.type)}</span><br>${esc(p.notes || '')}<br><button data-act="digpoi" data-id="${esc(p.id)}">⛏ חפירה כאן</button> <button data-act="navpoi" data-id="${esc(p.id)}">🧭 נווט</button> <a class="wzBtn" href="${waze(p.lat, p.lng)}" target="_blank" rel="noopener" aria-label="ניווט בווייז">🚗 <span>ווייז</span></a> <button data-act="delpoi" data-id="${esc(p.id)}">מחק</button>`).addTo(layers.pois);
   }
   junkLayer.clearLayers(); const many = D.finds.filter(f => !isJunk(f)).length > 300;
   for (const f of D.finds) {
